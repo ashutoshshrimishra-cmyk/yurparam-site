@@ -23,6 +23,12 @@ import xml.etree.ElementTree as ET
 import requests
 
 SCHEMA_VERSION = "1.0"
+# Commercial-deployment policy: non-commercial or no-derivatives terms reject a file even
+# when its availability text also contains an allowlisted phrase.
+LICENSE_DENY_RE = re.compile(
+    r"non[\s-]?commercial|\bby[\s-]nc\b|\bnc[\s-]?(?:sa|nd)\b|no[\s-]?deriv|\bby[\s-]nd\b|/by-nc|/by-nd",
+    re.IGNORECASE,
+)
 DEFAULT_USER_AGENT = (
     "AyurParam-Classical-Ingest/1.0 "
     "(+https://github.com/ashutoshshrimishra-cmyk/yurparam-site)"
@@ -367,6 +373,23 @@ def validate_tei_license(
     )
     if not license_text:
         raise LicenseRejectedError(f"Empty teiHeader availability text in {source_id}")
+    # Licence URLs often live only in ref/@target, so attributes are checked as well as text.
+    targets = " ".join(
+        value
+        for element in availability_elements
+        for node in element.iter()
+        for value in node.attrib.values()
+    )
+    denied = LICENSE_DENY_RE.search(f"{license_text} {targets}")
+    if denied:
+        raise LicenseRejectedError(
+            f"teiHeader availability for {source_id} has non-commercial or no-derivatives terms "
+            f"({denied.group(0)!r})"
+        )
+    availability_status = next(
+        (str(element.attrib["status"]) for element in availability_elements if element.attrib.get("status")),
+        None,
+    )
     folded = license_text.casefold()
     for allowed in allowlist:
         phrases = [normalize_whitespace(str(item)).casefold() for item in allowed["required_phrases"]]
@@ -377,6 +400,9 @@ def validate_tei_license(
                 "license_name": str(allowed.get("name") or allowed["license_id"]),
                 "matched_phrase": matched,
                 "availability_text": license_text,
+                # TEI availability/@status (SARIT and Saktumiva 2 say "restricted"). Recorded
+                # for human licence review; it does not by itself reject the file.
+                "availability_status": availability_status,
             }
     raise LicenseRejectedError(
         f"teiHeader availability for {source_id} has no allowlisted reusable license"
