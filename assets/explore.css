@@ -1689,18 +1689,7 @@ body.chat-is-open.chat-launcher-ready .chat-launcher {
 
 @media (max-width: 620px) {
   :root {
-    --chat-drawer-width: 100vw;
-  }
-
-  .chat-drawer {
-    border-left: 0;
-  }
-
-  body.chat-is-open.chat-launcher-ready .chat-launcher {
-    right: 0;
-    opacity: 0;
-    transform: translate(110%, -50%);
-    pointer-events: none;
+    --chat-drawer-width: calc(100vw - 54px);
   }
 
   .chat-launcher {
