@@ -11,7 +11,6 @@
   const menuButton = document.querySelector("#menuButton");
   const sidebarScrim = document.querySelector("#sidebarScrim");
   const toast = document.querySelector("#toast");
-  const chatDrawer = document.querySelector("#chatDrawer");
   const chatLauncher = document.querySelector("#chatLauncher");
   const chatBackdrop = document.querySelector("#chatBackdrop");
   const chatCloseButton = document.querySelector("#chatCloseButton");
@@ -123,7 +122,6 @@
     }
 
     document.body.classList.toggle("chat-is-open", open);
-    chatDrawer?.setAttribute("aria-hidden", String(!open));
     chatLauncher?.setAttribute("aria-expanded", String(open));
     document.querySelectorAll("[data-open-chat]").forEach((button) => {
       button.setAttribute("aria-expanded", String(open));
