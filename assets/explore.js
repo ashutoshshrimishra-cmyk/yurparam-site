@@ -21,8 +21,10 @@
   const chatThread = document.querySelector("#chatThread");
   const drawerSuggestions = document.querySelector("#drawerSuggestions");
   let toastTimer;
+  let chatBackdropTimer;
   let chatPending = false;
   let lastChatTrigger = chatLauncher;
+  const chatTransitionDuration = 560;
 
   const topicQuestions = {
     sleep: "What is the ideal time to wake up?",
@@ -75,9 +77,15 @@
   }
 
   function setChatDrawer(open, trigger = chatLauncher) {
+    window.clearTimeout(chatBackdropTimer);
+
     if (open) {
       setSidebar(false);
       lastChatTrigger = trigger ?? chatLauncher;
+      if (chatBackdrop) {
+        chatBackdrop.hidden = false;
+        void chatBackdrop.offsetWidth;
+      }
     }
 
     document.body.classList.toggle("chat-is-open", open);
@@ -86,13 +94,19 @@
     document.querySelectorAll("[data-open-chat]").forEach((button) => {
       button.setAttribute("aria-expanded", String(open));
     });
-    if (chatBackdrop) chatBackdrop.hidden = !open;
+
+    if (!open && chatBackdrop) {
+      chatBackdropTimer = window.setTimeout(() => {
+        if (!document.body.classList.contains("chat-is-open")) chatBackdrop.hidden = true;
+      }, chatTransitionDuration);
+    }
+
     syncBodyScroll();
 
     window.setTimeout(() => {
       if (open) drawerChatInput?.focus();
       else lastChatTrigger?.focus();
-    }, open ? 270 : 0);
+    }, chatTransitionDuration);
   }
 
   function scrollChatToEnd() {
