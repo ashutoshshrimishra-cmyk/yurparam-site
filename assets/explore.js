@@ -26,8 +26,16 @@
   const askTrigger = document.querySelector("#askTrigger");
   const askStrip = document.querySelector("#askStrip");
   const askInput = document.querySelector("#askInput");
+  const askStripInner = askStrip?.querySelector(".ask-strip-inner");
+  const askMeasureContext = document.createElement("canvas").getContext("2d");
   const desktopLayout = window.matchMedia("(min-width: 821px)");
+  const askDuration = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ask-duration")) || 800;
+  const askEdgeMargin = 16; // gap kept between the grown strip and the right edge of the screen
+  const askTextSlack = 32; // room for the caret and the native clear button
+  const askGrowStep = 80;
   let toastTimer;
+  let askBaseWidth = 0;
+  let askClosingTimer;
   let askOpenedByKeyboard = false;
   let signInHideTimer;
   let chatBackdropTimer;
@@ -103,12 +111,56 @@
     root.setProperty("--ask-slide", `${Math.max(0, sidebar.clientWidth - triggerRight)}px`);
   }
 
+  // The strip's resting width comes from CSS. Reading it back from the inner row avoids
+  // duplicating those numbers here. Called while the override is cleared (strip closed or on resize).
+  function measureAskBase() {
+    askStrip.style.removeProperty("--ask-width");
+    return askStripInner.offsetWidth;
+  }
+
+  function measureAskText(text) {
+    const style = getComputedStyle(askInput);
+    askMeasureContext.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    return askMeasureContext.measureText(text).width;
+  }
+
+  // Grows the strip toward the right edge of the visible screen as the text gets longer, in
+  // steps so the Search button is not nudged on every keystroke, and shrinks it back when text is removed.
+  function fitAskStrip({ animate = false } = {}) {
+    const left = askStrip.getBoundingClientRect().left;
+    const max = Math.max(askBaseWidth, document.documentElement.clientWidth - left - askEdgeMargin);
+    const chrome = askStripInner.offsetWidth - askInput.clientWidth;
+    const needed = chrome + measureAskText(askInput.value) + askTextSlack;
+    const stepped = Math.ceil(needed / askGrowStep) * askGrowStep;
+    const target = Math.min(max, Math.max(askBaseWidth, stepped));
+
+    if (animate) askStrip.style.setProperty("--ask-width-duration", "240ms");
+
+    if (target === askBaseWidth) askStrip.style.removeProperty("--ask-width");
+    else askStrip.style.setProperty("--ask-width", `${target}px`);
+  }
+
   function setAskStrip(open, { restoreFocus = false } = {}) {
     if (open === isAskOpen()) return;
+
+    window.clearTimeout(askClosingTimer);
 
     if (open) {
       setSidebar(false);
       placeAskStrip();
+      askStrip.style.removeProperty("--ask-width-duration");
+      askBaseWidth = measureAskBase();
+      fitAskStrip();
+      document.body.classList.remove("ask-closing");
+    } else {
+      // Retract at the full opening pace, and keep the sidebar open until the strip is
+      // completely back inside it. Only then is the typed-width override cleared.
+      askStrip.style.removeProperty("--ask-width-duration");
+      document.body.classList.add("ask-closing");
+      askClosingTimer = window.setTimeout(() => {
+        document.body.classList.remove("ask-closing");
+        askStrip.style.removeProperty("--ask-width");
+      }, askDuration + 60);
     }
 
     document.body.classList.toggle("ask-is-open", open);
@@ -357,7 +409,14 @@
     setAskStrip(false);
   });
 
+  askInput?.addEventListener("input", () => {
+    if (isAskOpen()) fitAskStrip({ animate: true });
+  });
+
   sidebar?.addEventListener("scroll", () => {
+    // The decorative arcs give the sidebar a hidden sideways overflow. If anything scrolls it
+    // (selection drag, focus), the Ask pill would drift away from the strip, so pin it at 0.
+    if (sidebar.scrollLeft) sidebar.scrollLeft = 0;
     if (isAskOpen()) placeAskStrip();
   }, { passive: true });
 
@@ -409,7 +468,12 @@
 
   window.addEventListener("resize", () => {
     if (window.innerWidth > 820 && sidebar.classList.contains("is-open")) setSidebar(false);
-    if (isAskOpen()) placeAskStrip();
+
+    if (isAskOpen()) {
+      placeAskStrip();
+      askBaseWidth = measureAskBase();
+      fitAskStrip({ animate: true });
+    }
   });
 
   document.querySelectorAll("[data-topic]").forEach((button) => {
