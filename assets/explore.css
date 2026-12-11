@@ -23,6 +23,8 @@
   --soft-shadow: 0 5px 16px rgba(24, 65, 60, 0.075);
   --chat-launcher-width: 46px;
   --chat-drawer-width: min(440px, calc(100vw - var(--chat-launcher-width) - 6px));
+  /* Gentle ease-in-out (sine). The previous curve peaked near 2.9x average speed, which read as a sudden burst mid-slide. */
+  --chat-ease: cubic-bezier(0.37, 0, 0.63, 1);
   color-scheme: light;
   font-family: "DM Sans", "Segoe UI", sans-serif;
 }
@@ -627,11 +629,14 @@ svg {
   transform: scale(1.035);
 }
 
+/* The thumbnails are wide, short crops. Anchor them near the top so the faces stay visible at any card width. */
 .story-image--warm img {
+  object-position: 50% 10%;
   filter: saturate(0.86) contrast(0.93) brightness(1.04);
 }
 
 .story-image--cool img {
+  object-position: 50% 20%;
   filter: saturate(0.9) contrast(0.96) brightness(1.02);
 }
 
@@ -1360,7 +1365,7 @@ body.chat-is-open .chat-backdrop {
   pointer-events: none;
   will-change: transform;
   transition:
-    transform 1500ms cubic-bezier(0.65, 0, 0.35, 1),
+    transform 1500ms var(--chat-ease),
     box-shadow 500ms ease;
 }
 
@@ -1706,7 +1711,7 @@ body.chat-is-open .chat-drawer > :not(.chat-launcher) {
   cursor: pointer;
   will-change: transform, opacity;
   transition:
-    transform 1800ms cubic-bezier(0.65, 0, 0.35, 1),
+    transform 1800ms var(--chat-ease),
     background 180ms ease,
     opacity 1400ms ease;
 }
