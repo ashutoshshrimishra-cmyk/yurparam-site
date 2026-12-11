@@ -4,11 +4,17 @@ const path = require("node:path");
 
 const port = Number(process.env.PORT) || 5173;
 const pagePath = path.join(__dirname, "index.html");
-const imagePath = path.join(__dirname, "assets", "9028195-clean.jpg");
+const explorePagePath = path.join(__dirname, "explore.html");
+const assetsPath = path.join(__dirname, "assets");
 const files = new Map([
   ["/", { path: pagePath, type: "text/html; charset=utf-8" }],
   ["/index.html", { path: pagePath, type: "text/html; charset=utf-8" }],
-  ["/assets/9028195-clean.jpg", { path: imagePath, type: "image/jpeg" }]
+  ["/explore", { path: explorePagePath, type: "text/html; charset=utf-8" }],
+  ["/explore.html", { path: explorePagePath, type: "text/html; charset=utf-8" }],
+  ["/assets/9028195-clean.jpg", { path: path.join(assetsPath, "9028195-clean.jpg"), type: "image/jpeg" }],
+  ["/assets/9028195.jpg", { path: path.join(assetsPath, "9028195.jpg"), type: "image/jpeg" }],
+  ["/assets/explore.css", { path: path.join(assetsPath, "explore.css"), type: "text/css; charset=utf-8" }],
+  ["/assets/explore.js", { path: path.join(assetsPath, "explore.js"), type: "text/javascript; charset=utf-8" }]
 ]);
 
 const server = http.createServer((request, response) => {

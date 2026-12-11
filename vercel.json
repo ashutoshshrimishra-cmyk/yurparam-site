@@ -3,10 +3,13 @@
   "builds": [
     { "src": "api/*.mjs", "use": "@vercel/node" },
     { "src": "index.html", "use": "@vercel/static" },
+    { "src": "explore.html", "use": "@vercel/static" },
     { "src": "assets/**", "use": "@vercel/static" }
   ],
   "routes": [
     { "src": "/api/chat", "dest": "/api/chat.mjs" },
+    { "src": "/explore", "dest": "/explore.html" },
+    { "src": "/explore.html", "dest": "/explore.html" },
     { "src": "/assets/(.*)", "dest": "/assets/$1" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]
