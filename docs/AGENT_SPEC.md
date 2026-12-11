@@ -1,0 +1,42 @@
+# Agent spec: AyurParam / Anvesha — Backend Audit, Research-RAG Completion, Frontend Wiring
+
+> **Status: INCOMPLETE.** The owner's message of 11 Dec 2026 said the full spec (Pages 1–6) was pasted below it, but the text was not in the message. The spec has **not** been reconstructed from memory. Paste it and it will be inserted here unchanged, with the addendum below moved under Page 3.
+>
+> Until then this file holds only text the owner actually sent, copied verbatim. Re-read it before starting each page.
+
+## Pages 1–6
+
+_Not received yet._
+
+## Page 2 instructions from the owner (11 Dec 2026, verbatim)
+
+Page 2 शुरू करो। पहले ये 3 काम:
+
+1) मैं नीचे पूरा spec (Pages 1–6) paste कर रहा हूँ। इसे बिना बदले docs/AGENT_SPEC.md में save और commit करो। हर Page शुरू करने से पहले इसे दोबारा पढ़ना, क्योंकि पुरानी बातचीत summary हो जाती है।
+
+2) docs/AUDIT_REPORT.md बनाओ। Table columns: ID, file:line, severity (Critical/High/Medium/Low), क्या गलत है, reproduce कैसे करें, fix, test। ARCHITECTURE_CURRENT.md के आखिर वाले 7 bugs इसमें लाओ। Author-order bug fixed मानो (तुमने सही पकड़ा: arXiv v2, 8 Oct 2026 में authors का order बदला है)।
+
+3) Critical/High fix करो, हर fix के साथ regression test। अभी repo में test suite नहीं है, इसलिए पहले छोटा test setup बनाओ (Node routes के लिए, Python helpers के लिए pytest)।
+
+मेरी severity राय (code देखकर confirm या बदल सकते हो):
+- Vercel chat function में validation/timeout नहीं + raw errors browser को जा रहे हैं: High
+- classical_output/ gitignore में नहीं (CC BY-SA text गलती से commit हो सकता है): High
+- Duplicate-text papers में दूसरा paper cite नहीं हो सकता: Medium/High (dedupe text-hash पर न हो; दोनों IDs alias में रखो)
+- Vercel deep link पर relative asset paths: Medium, पर Vercel पर test नहीं हुआ, इसलिए "unverified" लिखो
+
+दो और बातें:
+- AyurParam reference record में arXiv version (v2) और retrieved_at भी store करो। Authors/claims code में hardcode मत करो।
+- Charaka के लिए अभी कोई source ingest मत करना। पहले docs/AGENT_SPEC.md के Page 3 में नीचे वाला "CHARAKA SOURCE RULES" जोड़ो।
+
+## Page 3 addendum (owner, 11 Dec 2026, verbatim)
+
+CHARAKA SOURCE RULES (Page 3 में जोड़ो):
+- लक्ष्य: commercial deployment। Allowed: CC0, CC BY, OGL-India, CC BY-SA (share-alike track करके)। Excluded: कोई भी NC या ND license।
+- Excluded (verified): GRETIL की Carakasaṃhitā-parts file (CC BY-NC-SA 4.0, सिर्फ कुछ हिस्से) और Āyurjñānam, IIT Kanpur (CC BY-NC-SA 4.0)।
+- File-level verify करने वाले candidates:
+  (a) Digital Corpus of Sanskrit (github.com/OliverHellwig/sanskrit): readme.md में license पढ़ो, देखो Caraka किन sthānas तक है। GRETIL पर Hellwig-input वाली Caraka file NC है, इसलिए हर text का license अलग जाँचो।
+  (b) SARIT repo: file list देखकर confirm करो कि कोई Caraka file है या नहीं, और उसका licence element क्या है।
+  (c) AIKosh dataset "Charak Samhita Chikitsa" (OGL-India): URL से लगता है सिर्फ Chikitsāsthāna है। Underlying edition और coverage जाँचो।
+  (d) Source Library की 1900 scan (CC0, site के label के अनुसार): सिर्फ OCR cross-check के लिए, पहले Internet Archive item पर licence/provenance verify करो।
+- vedicsamhita.in जैसे viewer sites scrape मत करो।
+- Output: table (source, coverage sthāna/adhyāya, script, verse-ID scheme, licence का text + URL, decision)।
