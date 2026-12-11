@@ -1633,13 +1633,21 @@ body.chat-is-open .chat-drawer {
   color: #fff;
   background: linear-gradient(180deg, #062f2e, #071e1e);
   box-shadow: -8px 7px 22px rgba(3, 35, 34, 0.24);
-  transform: translateY(-50%);
+  opacity: 0;
+  transform: translate(110%, -50%);
+  pointer-events: none;
   cursor: pointer;
+  will-change: transform, opacity;
   transition:
-    right 480ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 720ms cubic-bezier(0.16, 1, 0.3, 1),
     background 180ms ease,
-    opacity 360ms ease;
+    opacity 560ms ease;
+}
+
+body.chat-launcher-ready:not(.chat-is-open) .chat-launcher {
+  opacity: 1;
+  transform: translateY(-50%);
+  pointer-events: auto;
 }
 
 .chat-launcher:hover,
