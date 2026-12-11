@@ -306,6 +306,55 @@
     </div>
   </div>
 
+  <div class="signin-overlay" id="signInOverlay" aria-hidden="true" hidden>
+    <section class="signin-modal" id="signInModal" role="dialog" aria-modal="true" aria-labelledby="signInTitle" aria-describedby="signInDescription" tabindex="-1">
+      <button class="signin-close" id="signInClose" type="button" aria-label="Close sign-in popup">
+        <svg><use href="#icon-close"/></svg>
+      </button>
+
+      <div class="signin-art" aria-hidden="true">
+        <img src="assets/9028195-clean.jpg" alt="">
+        <div class="signin-art-overlay">
+          <span><svg><use href="#icon-lotus"/></svg></span>
+          <strong>AyurParam</strong>
+          <p>Traditional knowledge.<br>Contemporary understanding.</p>
+        </div>
+      </div>
+
+      <div class="signin-content">
+        <div class="signin-brandline">
+          <svg><use href="#icon-lotus"/></svg>
+          <span>AYURPARAM</span>
+        </div>
+        <p class="signin-eyebrow">Welcome to your knowledge space</p>
+        <h2 id="signInTitle">Sign in to continue</h2>
+        <p id="signInDescription">Save topics, organise notes and personalise your Ayurveda research journey.</p>
+
+        <form class="signin-form" id="signInForm">
+          <label for="signInEmail">Email address</label>
+          <input id="signInEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+
+          <label for="signInPassword">Password</label>
+          <div class="signin-password-field">
+            <input id="signInPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="6" required>
+            <button id="passwordToggle" type="button" aria-controls="signInPassword" aria-label="Show password">Show</button>
+          </div>
+
+          <div class="signin-options">
+            <label><input type="checkbox" name="remember"> <span>Remember me</span></label>
+            <button type="button" data-toast="Password recovery can be connected with the authentication backend.">Forgot password?</button>
+          </div>
+
+          <button class="signin-submit" type="submit">Sign In</button>
+        </form>
+
+        <div class="signin-divider"><span>or</span></div>
+        <button class="signin-guest" id="continueAsGuest" type="button">Continue as guest</button>
+        <p class="signin-prototype-note">Prototype sign-in UI. Your credentials are not sent or stored.</p>
+      </div>
+    </section>
+  </div>
+
   <button class="chat-backdrop" id="chatBackdrop" type="button" aria-label="Close chatbot panel" hidden></button>
 
   <aside class="chat-drawer" id="chatDrawer" aria-label="AyurParam chatbot" aria-hidden="true">

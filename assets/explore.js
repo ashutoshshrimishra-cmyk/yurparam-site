@@ -20,11 +20,21 @@
   const drawerSendButton = document.querySelector("#drawerSendButton");
   const chatThread = document.querySelector("#chatThread");
   const drawerSuggestions = document.querySelector("#drawerSuggestions");
+  const signInOverlay = document.querySelector("#signInOverlay");
+  const signInModal = document.querySelector("#signInModal");
+  const signInClose = document.querySelector("#signInClose");
+  const signInForm = document.querySelector("#signInForm");
+  const signInEmail = document.querySelector("#signInEmail");
+  const signInPassword = document.querySelector("#signInPassword");
+  const passwordToggle = document.querySelector("#passwordToggle");
+  const continueAsGuest = document.querySelector("#continueAsGuest");
   let toastTimer;
+  let signInHideTimer;
   let chatBackdropTimer;
   let chatPending = false;
   let lastChatTrigger = chatLauncher;
   const chatTransitionDuration = 1500;
+  const signInTransitionDuration = 460;
 
   const topicQuestions = {
     sleep: "What is the ideal time to wake up?",
@@ -66,7 +76,8 @@
   function syncBodyScroll() {
     const sidebarOpen = sidebar?.classList.contains("is-open");
     const chatOpen = document.body.classList.contains("chat-is-open");
-    document.body.style.overflow = sidebarOpen || chatOpen ? "hidden" : "";
+    const signInOpen = document.body.classList.contains("signin-is-open");
+    document.body.style.overflow = sidebarOpen || chatOpen || signInOpen ? "hidden" : "";
   }
 
   function setSidebar(open) {
@@ -74,6 +85,29 @@
     menuButton?.setAttribute("aria-expanded", String(open));
     if (sidebarScrim) sidebarScrim.hidden = !open;
     syncBodyScroll();
+  }
+
+  function setSignInModal(open) {
+    window.clearTimeout(signInHideTimer);
+
+    if (open) {
+      setSidebar(false);
+      signInOverlay.hidden = false;
+      void signInOverlay.offsetWidth;
+    }
+
+    document.body.classList.toggle("signin-is-open", open);
+    signInOverlay?.setAttribute("aria-hidden", String(!open));
+    syncBodyScroll();
+
+    if (open) {
+      window.setTimeout(() => signInEmail?.focus(), signInTransitionDuration);
+      return;
+    }
+
+    signInHideTimer = window.setTimeout(() => {
+      if (!document.body.classList.contains("signin-is-open")) signInOverlay.hidden = true;
+    }, signInTransitionDuration);
   }
 
   function setChatDrawer(open, trigger = chatLauncher) {
@@ -258,6 +292,32 @@
   });
 
   sidebarScrim?.addEventListener("click", () => setSidebar(false));
+  signInClose?.addEventListener("click", () => setSignInModal(false));
+  continueAsGuest?.addEventListener("click", () => {
+    signInForm?.reset();
+    setSignInModal(false);
+  });
+  signInOverlay?.addEventListener("click", (event) => {
+    if (event.target === signInOverlay) setSignInModal(false);
+  });
+  signInForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!signInForm.checkValidity()) {
+      signInForm.reportValidity();
+      return;
+    }
+
+    signInForm.reset();
+    setSignInModal(false);
+    showToast("Sign-in interface is ready. Connect an authentication backend to enable accounts.");
+  });
+  passwordToggle?.addEventListener("click", () => {
+    const showPassword = signInPassword.type === "password";
+    signInPassword.type = showPassword ? "text" : "password";
+    passwordToggle.textContent = showPassword ? "Hide" : "Show";
+    passwordToggle.setAttribute("aria-label", showPassword ? "Hide password" : "Show password");
+  });
+
   chatLauncher?.addEventListener("click", () => {
     const isOpen = document.body.classList.contains("chat-is-open");
     setChatDrawer(!isOpen, chatLauncher);
@@ -292,6 +352,11 @@
 
   window.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
+
+    if (document.body.classList.contains("signin-is-open")) {
+      setSignInModal(false);
+      return;
+    }
 
     if (document.body.classList.contains("chat-is-open")) {
       setChatDrawer(false);
@@ -346,4 +411,7 @@
   window.setTimeout(() => {
     window.requestAnimationFrame(() => document.body.classList.add("chat-launcher-ready"));
   }, 180);
+  window.setTimeout(() => {
+    if (!document.body.classList.contains("chat-is-open")) setSignInModal(true);
+  }, 900);
 })();
