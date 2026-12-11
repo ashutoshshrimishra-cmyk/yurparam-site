@@ -248,6 +248,8 @@ Observed, not changed in this snapshot:
 
 ## Issues found while verifying this document
 
+These findings are now tracked, with severities and fix status, in [`AUDIT_REPORT.md`](AUDIT_REPORT.md). The rest of this file still describes commit `f78988b`.
+
 Checked on 11 Dec 2026 by running `server.js` locally and probing every route, and by exercising the Python helpers directly. These are inputs for the Page 2 audit. None is fixed here, and severity is not yet assigned.
 
 1. **Vercel deep links likely lose their CSS and JS.** `explore.html` uses relative URLs (`assets/explore.css`, `assets/explore.js`, `assets/…jpg`). The catch-all route serves `explore.html` for paths such as `/explore/` or `/a/b`, where the browser then requests `/explore/assets/explore.css`. That path also hits the catch-all and returns HTML. This follows from `vercel.json`. It has not been reproduced on a Vercel deployment.
