@@ -105,18 +105,6 @@
       </header>
 
       <main class="workspace">
-        <form class="question-bar" id="questionForm">
-          <label class="search-field" for="questionInput">
-            <svg><use href="#icon-search"/></svg>
-            <span class="sr-only">Ask a research question</span>
-            <input id="questionInput" name="question" type="search" value="What is the ideal time to wake up?" autocomplete="off">
-          </label>
-          <button class="ask-button" id="askButton" type="submit">
-            <svg><use href="#icon-sparkles"/></svg>
-            <span>Ask AI</span>
-          </button>
-        </form>
-
         <nav class="answer-tabs" aria-label="Answer views" role="tablist">
           <button class="answer-tab is-active" id="tab-integrated" type="button" role="tab" aria-selected="true" aria-controls="panel-integrated" data-tab="integrated">
             <svg><use href="#icon-layers"/></svg><span>Integrated Answer</span>
@@ -139,8 +127,6 @@
         </nav>
 
         <section class="tab-panel" id="panel-integrated" role="tabpanel" aria-labelledby="tab-integrated">
-          <p class="result-context" id="resultContext"><span>Integrated response for</span> “What is the ideal time to wake up?”</p>
-
           <div class="dashboard-grid">
             <article class="perspective-card ayurveda-card" id="ayurveda-view">
               <header class="card-heading card-heading--ayurveda">

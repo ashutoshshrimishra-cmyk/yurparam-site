@@ -3,10 +3,6 @@
 
   const tabButtons = Array.from(document.querySelectorAll("[data-tab]"));
   const tabPanels = Array.from(document.querySelectorAll(".tab-panel"));
-  const questionForm = document.querySelector("#questionForm");
-  const questionInput = document.querySelector("#questionInput");
-  const askButton = document.querySelector("#askButton");
-  const resultContext = document.querySelector("#resultContext");
   const sidebar = document.querySelector("#sidebar");
   const menuButton = document.querySelector("#menuButton");
   const sidebarScrim = document.querySelector("#sidebarScrim");
@@ -34,14 +30,6 @@
   let lastChatTrigger = chatLauncher;
   const chatTransitionDuration = 1500;
   const signInTransitionDuration = 460;
-
-  const topicQuestions = {
-    sleep: "What is the ideal time to wake up?",
-    skin: "How do Ayurveda and modern research approach daily skin care?",
-    lifestyle: "What should a balanced morning Dinacharya include?",
-    prevention: "Which daily habits support preventive health?",
-    other: "Compare an Ayurveda concept with modern research"
-  };
 
   function showToast(message) {
     window.clearTimeout(toastTimer);
@@ -259,32 +247,6 @@
     });
   });
 
-  questionForm?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const question = questionInput.value.trim();
-
-    if (!question) {
-      questionInput.focus();
-      showToast("Type a question to explore.");
-      return;
-    }
-
-    const label = askButton.querySelector("span");
-    askButton.disabled = true;
-    if (label) label.textContent = "Preparing";
-
-    window.setTimeout(() => {
-      activateTab("integrated");
-      resultContext.replaceChildren();
-      const prefix = document.createElement("span");
-      prefix.textContent = "Integrated response for ";
-      resultContext.append(prefix, `“${question}”`);
-      askButton.disabled = false;
-      if (label) label.textContent = "Ask AI";
-      showToast("Frontend demo updated. Open AyurParam Chat for a generated response.");
-    }, 520);
-  });
-
   menuButton?.addEventListener("click", () => {
     setSidebar(!sidebar.classList.contains("is-open"));
   });
@@ -375,10 +337,9 @@
     button.addEventListener("click", () => {
       document.querySelectorAll("[data-topic]").forEach((item) => item.classList.remove("is-active"));
       button.classList.add("is-active");
-      questionInput.value = topicQuestions[button.dataset.topic] ?? topicQuestions.other;
-      questionInput.focus();
       setSidebar(false);
-      showToast("Focus area selected. Edit the question or choose Ask AI.");
+      const areaName = button.querySelector("span")?.textContent.trim();
+      showToast(areaName ? `Focus area: ${areaName}` : "Focus area selected.");
     });
   });
 
