@@ -2460,3 +2460,57 @@ body.signin-is-open .signin-modal {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Mouse-driven desktops: the sidebar rests just past the left edge (only a slim handle shows)
+   and glides out while the pointer is over it or a keyboard user focuses inside it.
+   Touch devices and narrow screens keep their existing always-visible / hamburger behaviour. */
+@media (min-width: 821px) and (hover: hover) and (pointer: fine) {
+  :root {
+    --sidebar-width: 200px;
+    --sidebar-peek: 12px;
+    --sidebar-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .app-shell {
+    display: block;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--sidebar-width);
+    padding-inline: 13px;
+    scrollbar-width: none;
+    box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.14);
+    transform: translate3d(calc(var(--sidebar-peek) - 100%), 0, 0);
+    will-change: transform;
+    /* The trailing 250ms is a grace period so a stray mouse move does not snap it shut. */
+    transition:
+      transform 900ms var(--sidebar-ease) 250ms,
+      box-shadow 600ms ease 250ms;
+  }
+
+  .sidebar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sidebar:hover {
+    box-shadow: 18px 0 46px rgba(2, 36, 34, 0.26);
+    transform: translate3d(0, 0, 0);
+    transition-delay: 0s;
+  }
+
+  /* Separate rule on purpose: a browser without :has() drops only this one. */
+  .sidebar:has(:focus-visible) {
+    box-shadow: 18px 0 46px rgba(2, 36, 34, 0.26);
+    transform: translate3d(0, 0, 0);
+    transition-delay: 0s;
+  }
+
+  .main-shell {
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
