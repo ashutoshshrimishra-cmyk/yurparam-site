@@ -1,0 +1,205 @@
+{
+  "schema_version": "1.0",
+  "license_allowlist": [
+    {
+      "license_id": "CC-BY-SA-3.0",
+      "name": "Creative Commons Attribution-ShareAlike 3.0 Unported",
+      "required_phrases": [
+        "creative commons attribution-sharealike 3.0",
+        "creativecommons.org/licenses/by-sa/3.0"
+      ]
+    },
+    {
+      "license_id": "CC-BY-SA-4.0",
+      "name": "Creative Commons Attribution-ShareAlike 4.0 International",
+      "required_phrases": [
+        "creative commons attribution-sharealike 4.0",
+        "creativecommons.org/licenses/by-sa/4.0"
+      ]
+    },
+    {
+      "license_id": "CC-BY-4.0",
+      "name": "Creative Commons Attribution 4.0 International",
+      "required_phrases": [
+        "creative commons attribution 4.0",
+        "creativecommons.org/licenses/by/4.0"
+      ]
+    },
+    {
+      "license_id": "PUBLIC-DOMAIN",
+      "name": "Public Domain",
+      "required_phrases": [
+        "public domain",
+        "creativecommons.org/publicdomain/"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "source_id": "sushruta_saktumiva2_sutrasthana_01_31",
+      "parser": "sushruta",
+      "work": "Suśrutasaṃhitā",
+      "repository": "sushrutaproject1/Sushrutasamhita_Saktumiva2",
+      "ref": "main",
+      "file_path": "01-su.su-1-31/provisional-edition_sutrasthana-1-31_new.xml",
+      "url": "https://raw.githubusercontent.com/sushrutaproject1/Sushrutasamhita_Saktumiva2/main/01-su.su-1-31/provisional-edition_sutrasthana-1-31_new.xml",
+      "sthana_number": "1",
+      "sthana_name": "Sūtrasthāna",
+      "language": "sa-Latn-t-sa-Deva",
+      "edition_status": "provisional",
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+    },
+    {
+      "source_id": "sushruta_saktumiva2_sutrasthana_32_end",
+      "parser": "sushruta",
+      "work": "Suśrutasaṃhitā",
+      "repository": "sushrutaproject1/Sushrutasamhita_Saktumiva2",
+      "ref": "main",
+      "file_path": "01-su.su-32-end/provisional-edition_sutrasthana-32-end_new.xml",
+      "url": "https://raw.githubusercontent.com/sushrutaproject1/Sushrutasamhita_Saktumiva2/main/01-su.su-32-end/provisional-edition_sutrasthana-32-end_new.xml",
+      "sthana_number": "1",
+      "sthana_name": "Sūtrasthāna",
+      "language": "sa-Latn-t-sa-Deva",
+      "edition_status": "provisional",
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+    },
+    {
+      "source_id": "sushruta_saktumiva2_nidanasthana",
+      "parser": "sushruta",
+      "work": "Suśrutasaṃhitā",
+      "repository": "sushrutaproject1/Sushrutasamhita_Saktumiva2",
+      "ref": "main",
+      "file_path": "02-su.ni/provisional-edition_nidanasthana_new.xml",
+      "url": "https://raw.githubusercontent.com/sushrutaproject1/Sushrutasamhita_Saktumiva2/main/02-su.ni/provisional-edition_nidanasthana_new.xml",
+      "sthana_number": "2",
+      "sthana_name": "Nidānasthāna",
+      "language": "sa-Latn-t-sa-Deva",
+      "edition_status": "provisional",
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+    },
+    {
+      "source_id": "sushruta_saktumiva2_sarirasthana",
+      "parser": "sushruta",
+      "work": "Suśrutasaṃhitā",
+      "repository": "sushrutaproject1/Sushrutasamhita_Saktumiva2",
+      "ref": "main",
+      "file_path": "03-su.sa/provisional-edition_sarirasthana_new.xml",
+      "url": "https://raw.githubusercontent.com/sushrutaproject1/Sushrutasamhita_Saktumiva2/main/03-su.sa/provisional-edition_sarirasthana_new.xml",
+      "sthana_number": "3",
+      "sthana_name": "Śārīrasthāna",
+      "language": "sa-Latn-t-sa-Deva",
+      "edition_status": "provisional",
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+    },
+    {
+      "source_id": "sushruta_saktumiva2_cikitsasthana_01_20",
+      "parser": "sushruta",
+      "work": "Suśrutasaṃhitā",
+      "repository": "sushrutaproject1/Sushrutasamhita_Saktumiva2",
+      "ref": "main",
+      "file_path": "04-su.ci-1-20/provisional-edition_cikitsasthana_01-20_new.xml",
+      "url": "https://raw.githubusercontent.com/sushrutaproject1/Sushrutasamhita_Saktumiva2/main/04-su.ci-1-20/provisional-edition_cikitsasthana_01-20_new.xml",
+      "sthana_number": "4",
+      "sthana_name": "Cikitsāsthāna",
+      "language": "sa-Latn-t-sa-Deva",
+      "edition_status": "provisional",
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+    },
+    {
+      "source_id": "sushruta_saktumiva2_cikitsasthana_21_40",
+      "parser": "sushruta",
+      "work": "Suśrutasaṃhitā",
+      "repository": "sushrutaproject1/Sushrutasamhita_Saktumiva2",
+      "ref": "main",
+      "file_path": "04-su.ci-21-40/provisional-edition_cikitsasthana_21-40_new.xml",
+      "url": "https://raw.githubusercontent.com/sushrutaproject1/Sushrutasamhita_Saktumiva2/main/04-su.ci-21-40/provisional-edition_cikitsasthana_21-40_new.xml",
+      "sthana_number": "4",
+      "sthana_name": "Cikitsāsthāna",
+      "language": "sa-Latn-t-sa-Deva",
+      "edition_status": "provisional",
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+    },
+    {
+      "source_id": "sushruta_saktumiva2_kalpasthana",
+      "parser": "sushruta",
+      "work": "Suśrutasaṃhitā",
+      "repository": "sushrutaproject1/Sushrutasamhita_Saktumiva2",
+      "ref": "main",
+      "file_path": "05-su.ka/provisional-edition_kalpasthana_new.xml",
+      "url": "https://raw.githubusercontent.com/sushrutaproject1/Sushrutasamhita_Saktumiva2/main/05-su.ka/provisional-edition_kalpasthana_new.xml",
+      "sthana_number": "5",
+      "sthana_name": "Kalpasthāna",
+      "language": "sa-Latn-t-sa-Deva",
+      "edition_status": "provisional",
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+    },
+    {
+      "source_id": "sushruta_saktumiva2_uttaratantra_01_26",
+      "parser": "sushruta",
+      "work": "Suśrutasaṃhitā",
+      "repository": "sushrutaproject1/Sushrutasamhita_Saktumiva2",
+      "ref": "main",
+      "file_path": "06-su.ut-01-26-salakya/provisional-edition_uttaratantra-01-26_new.xml",
+      "url": "https://raw.githubusercontent.com/sushrutaproject1/Sushrutasamhita_Saktumiva2/main/06-su.ut-01-26-salakya/provisional-edition_uttaratantra-01-26_new.xml",
+      "sthana_number": "6",
+      "sthana_name": "Uttaratantra",
+      "language": "sa-Latn-t-sa-Deva",
+      "edition_status": "provisional",
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+    },
+    {
+      "source_id": "sushruta_saktumiva2_uttaratantra_27_37",
+      "parser": "sushruta",
+      "work": "Suśrutasaṃhitā",
+      "repository": "sushrutaproject1/Sushrutasamhita_Saktumiva2",
+      "ref": "main",
+      "file_path": "06-su.ut-27-37-kumara/provisional-edition_uttaratantra-27-37_new.xml",
+      "url": "https://raw.githubusercontent.com/sushrutaproject1/Sushrutasamhita_Saktumiva2/main/06-su.ut-27-37-kumara/provisional-edition_uttaratantra-27-37_new.xml",
+      "sthana_number": "6",
+      "sthana_name": "Uttaratantra",
+      "language": "sa-Latn-t-sa-Deva",
+      "edition_status": "provisional",
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+    },
+    {
+      "source_id": "sushruta_saktumiva2_uttaratantra_39_57",
+      "parser": "sushruta",
+      "work": "Suśrutasaṃhitā",
+      "repository": "sushrutaproject1/Sushrutasamhita_Saktumiva2",
+      "ref": "main",
+      "file_path": "06-su.ut-39-24-57-kayacikitsa/provisional-edition_uttaratantra-39-24-57_new.xml",
+      "url": "https://raw.githubusercontent.com/sushrutaproject1/Sushrutasamhita_Saktumiva2/main/06-su.ut-39-24-57-kayacikitsa/provisional-edition_uttaratantra-39-24-57_new.xml",
+      "sthana_number": "6",
+      "sthana_name": "Uttaratantra",
+      "language": "sa-Latn-t-sa-Deva",
+      "edition_status": "provisional",
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+    },
+    {
+      "source_id": "sushruta_saktumiva2_uttaratantra_58_66",
+      "parser": "sushruta",
+      "work": "Suśrutasaṃhitā",
+      "repository": "sushrutaproject1/Sushrutasamhita_Saktumiva2",
+      "ref": "main",
+      "file_path": "06-su.ut-58-38-66-dasaka/provisional-edition_uttaratantra-58-38-66_new.xml",
+      "url": "https://raw.githubusercontent.com/sushrutaproject1/Sushrutasamhita_Saktumiva2/main/06-su.ut-58-38-66-dasaka/provisional-edition_uttaratantra-58-38-66_new.xml",
+      "sthana_number": "6",
+      "sthana_name": "Uttaratantra",
+      "language": "sa-Latn-t-sa-Deva",
+      "edition_status": "provisional",
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+    },
+    {
+      "source_id": "sarit_astangahrdayasamhita",
+      "parser": "astangahrdaya",
+      "work": "Aṣṭāṅgahṛdayasaṃhitā",
+      "repository": "sarit/SARIT-corpus",
+      "ref": "master",
+      "file_path": "astangahrdayasamhita.xml",
+      "url": "https://raw.githubusercontent.com/sarit/SARIT-corpus/master/astangahrdayasamhita.xml",
+      "language": "sa-Latn",
+      "edition_status": "SARIT edition; machine-readable transcription",
+      "attribution": "SARIT; base e-text compiled and edited by R. P. Das and R. E. Emmerick; TEI editing by Richard Mahoney, Patrick McAllister, Dominik Wujastyk, and Jinkyoung Choi as named in the TEI header."
+    }
+  ]
+}

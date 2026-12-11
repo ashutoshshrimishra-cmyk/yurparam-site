@@ -30,8 +30,24 @@ JATS is parsed with Python's standard-library XML parser. Abstract/body text exc
 - `retriever.py`: dense + FTS5 hybrid retrieval and CLI search.
 - `prompting.py`: grounded Hindi/English prompt builder with numbered citations and medical safety boundaries.
 - `pinned_sources.json`: reviewed trusted sources that must always be indexed (currently the official AyurParam paper).
+- `classical_sources.json`: reviewed Suśruta Saktumiva 2 and SARIT Aṣṭāṅgahṛdaya TEI registry plus license allowlist.
+- `classical_ingest.py`: license-gated TEI downloader, parser, checkpoint manager, and retrieval-document helper.
+- `CLASSICAL_LIBRARY.md`: classical source scope, provenance, output schema, licensing, and Kaggle instructions.
 - `kaggle_quickstart.md`: notebook-oriented commands and code cells.
 - `requirements.txt`: direct runtime dependencies; no LangChain or other orchestration framework.
+
+## Classical library ingestion
+
+The classical pipeline is separate from the current Europe PMC index. It ingests only the 11 requested Saktumiva 2 provisional `_new.xml` files and SARIT's Aṣṭāṅgahṛdaya TEI; it does not use Saktumiva 1, alignment files, or Wisdomlib. Every individual XML file must contain an allowlisted reusable license in its own `teiHeader/availability`, otherwise that source is rejected and the command fails. Exact license text, attribution, URL, repository/ref/path, SHA-256, and fetch time are retained.
+
+```bash
+cd /kaggle/working/yurparam-site/rag
+python classical_ingest.py \
+  --output-dir /kaggle/working/classical_library \
+  --write-documents
+```
+
+Downloads checkpoint under `classical_library/raw/` and are reused without network access unless `--refresh` is supplied. The command writes verse-level `classical_passages.jsonl`, `classical_manifest.json`, and optionally chapter-grouped `classical_documents.jsonl` with a complete passage-reference list. Suśruta records remain `provisional` unless the TEI itself explicitly supplies a stronger status. Classical statements are labeled separately from modern scientific evidence. See [`CLASSICAL_LIBRARY.md`](CLASSICAL_LIBRARY.md) for the schema, license policy, source limits, and more Kaggle examples.
 
 ## Build strategy
 
