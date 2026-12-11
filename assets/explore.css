@@ -1613,7 +1613,7 @@ body.chat-is-open .chat-drawer {
   box-shadow: -8px 7px 22px rgba(3, 35, 34, 0.24);
   transform: translateY(-50%);
   cursor: pointer;
-  transition: right 260ms ease, background 160ms ease, opacity 160ms ease;
+  transition: right 260ms ease, transform 260ms ease, background 160ms ease, opacity 160ms ease;
 }
 
 .chat-launcher:hover,
@@ -1646,7 +1646,10 @@ body.chat-is-open .chat-drawer {
 }
 
 body.chat-is-open .chat-launcher {
-  right: var(--chat-drawer-width);
+  right: 0;
+  opacity: 0;
+  transform: translate(110%, -50%);
+  pointer-events: none;
 }
 
 @media (max-width: 620px) {
