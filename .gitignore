@@ -1,3 +1,7 @@
 .vercel
 ayurparam-api/
 *.zip
+
+__pycache__/
+*.py[cod]
+rag/index_output/
