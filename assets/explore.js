@@ -11,7 +11,18 @@
   const menuButton = document.querySelector("#menuButton");
   const sidebarScrim = document.querySelector("#sidebarScrim");
   const toast = document.querySelector("#toast");
+  const chatDrawer = document.querySelector("#chatDrawer");
+  const chatLauncher = document.querySelector("#chatLauncher");
+  const chatBackdrop = document.querySelector("#chatBackdrop");
+  const chatCloseButton = document.querySelector("#chatCloseButton");
+  const drawerChatForm = document.querySelector("#drawerChatForm");
+  const drawerChatInput = document.querySelector("#drawerChatInput");
+  const drawerSendButton = document.querySelector("#drawerSendButton");
+  const chatThread = document.querySelector("#chatThread");
+  const drawerSuggestions = document.querySelector("#drawerSuggestions");
   let toastTimer;
+  let chatPending = false;
+  let lastChatTrigger = chatLauncher;
 
   const topicQuestions = {
     sleep: "What is the ideal time to wake up?",
@@ -48,6 +59,143 @@
     });
 
     if (moveFocus) selectedButton.focus();
+  }
+
+  function syncBodyScroll() {
+    const sidebarOpen = sidebar?.classList.contains("is-open");
+    const chatOpen = document.body.classList.contains("chat-is-open");
+    document.body.style.overflow = sidebarOpen || chatOpen ? "hidden" : "";
+  }
+
+  function setSidebar(open) {
+    sidebar.classList.toggle("is-open", open);
+    menuButton?.setAttribute("aria-expanded", String(open));
+    if (sidebarScrim) sidebarScrim.hidden = !open;
+    syncBodyScroll();
+  }
+
+  function setChatDrawer(open, trigger = chatLauncher) {
+    if (open) {
+      setSidebar(false);
+      lastChatTrigger = trigger ?? chatLauncher;
+    }
+
+    document.body.classList.toggle("chat-is-open", open);
+    chatDrawer?.setAttribute("aria-hidden", String(!open));
+    chatLauncher?.setAttribute("aria-expanded", String(open));
+    document.querySelectorAll("[data-open-chat]").forEach((button) => {
+      button.setAttribute("aria-expanded", String(open));
+    });
+    if (chatBackdrop) chatBackdrop.hidden = !open;
+    syncBodyScroll();
+
+    window.setTimeout(() => {
+      if (open) drawerChatInput?.focus();
+      else lastChatTrigger?.focus();
+    }, open ? 270 : 0);
+  }
+
+  function scrollChatToEnd() {
+    if (!chatThread) return;
+    const content = chatThread.closest(".chat-drawer-content");
+    if (content) content.scrollTop = content.scrollHeight;
+  }
+
+  function createAssistantAvatar() {
+    const avatar = document.createElement("span");
+    avatar.className = "drawer-avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", "#icon-lotus");
+    icon.append(use);
+    avatar.append(icon);
+    return avatar;
+  }
+
+  function appendChatMessage(text, type) {
+    const message = document.createElement("article");
+    message.className = `drawer-message drawer-message--${type}`;
+
+    if (type !== "user") message.append(createAssistantAvatar());
+
+    const bubble = document.createElement("div");
+    const paragraph = document.createElement("p");
+    paragraph.textContent = text;
+    bubble.append(paragraph);
+    message.append(bubble);
+    chatThread.append(message);
+    scrollChatToEnd();
+    return message;
+  }
+
+  function appendTypingIndicator() {
+    const message = document.createElement("article");
+    message.className = "drawer-message drawer-message--assistant";
+    message.setAttribute("aria-label", "AyurParam is responding");
+    message.append(createAssistantAvatar());
+
+    const bubble = document.createElement("div");
+    const dots = document.createElement("span");
+    dots.className = "drawer-typing-dots";
+    dots.setAttribute("aria-hidden", "true");
+    dots.append(document.createElement("i"), document.createElement("i"), document.createElement("i"));
+    bubble.append(dots);
+    message.append(bubble);
+    chatThread.append(message);
+    scrollChatToEnd();
+    return message;
+  }
+
+  async function getChatAnswer(question) {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ data: [question, []] })
+    });
+
+    const responseText = await response.text();
+    let payload;
+    try {
+      payload = JSON.parse(responseText);
+    } catch {
+      throw new Error(`Unexpected response (${response.status})`);
+    }
+
+    if (!response.ok || typeof payload.answer !== "string" || !payload.answer.trim()) {
+      throw new Error(payload.error || `Request failed (${response.status})`);
+    }
+
+    return payload.answer.trim();
+  }
+
+  async function submitChatQuestion(rawQuestion) {
+    const question = rawQuestion.trim();
+    if (!question || chatPending) return;
+
+    chatPending = true;
+    drawerSendButton.disabled = true;
+    drawerChatInput.disabled = true;
+    drawerSuggestions.hidden = true;
+    appendChatMessage(question, "user");
+    drawerChatInput.value = "";
+    drawerChatInput.style.height = "";
+    const typingMessage = appendTypingIndicator();
+
+    try {
+      const answer = await getChatAnswer(question);
+      typingMessage.remove();
+      appendChatMessage(answer, "assistant");
+    } catch (error) {
+      console.error("AyurParam chat request failed", error);
+      typingMessage.remove();
+      appendChatMessage("Abhi response nahi mil pa raha hai. Kripya thodi der baad dobara try karein.", "error");
+    } finally {
+      chatPending = false;
+      drawerSendButton.disabled = false;
+      drawerChatInput.disabled = false;
+      drawerChatInput.focus();
+    }
   }
 
   tabButtons.forEach((button, index) => {
@@ -87,25 +235,53 @@
       resultContext.append(prefix, `“${question}”`);
       askButton.disabled = false;
       if (label) label.textContent = "Ask AI";
-      showToast("Frontend demo updated. Connect this form to an AI endpoint for generated answers.");
+      showToast("Frontend demo updated. Open AyurParam Chat for a generated response.");
     }, 520);
   });
-
-  function setSidebar(open) {
-    sidebar.classList.toggle("is-open", open);
-    menuButton?.setAttribute("aria-expanded", String(open));
-    if (sidebarScrim) sidebarScrim.hidden = !open;
-    document.body.style.overflow = open ? "hidden" : "";
-  }
 
   menuButton?.addEventListener("click", () => {
     setSidebar(!sidebar.classList.contains("is-open"));
   });
 
   sidebarScrim?.addEventListener("click", () => setSidebar(false));
+  chatLauncher?.addEventListener("click", () => setChatDrawer(true, chatLauncher));
+  chatCloseButton?.addEventListener("click", () => setChatDrawer(false));
+  chatBackdrop?.addEventListener("click", () => setChatDrawer(false));
+
+  document.querySelectorAll("[data-open-chat]").forEach((button) => {
+    button.addEventListener("click", () => setChatDrawer(true, button));
+  });
+
+  drawerChatForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    submitChatQuestion(drawerChatInput.value);
+  });
+
+  drawerChatInput?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      drawerChatForm.requestSubmit();
+    }
+  });
+
+  drawerChatInput?.addEventListener("input", () => {
+    drawerChatInput.style.height = "auto";
+    drawerChatInput.style.height = `${Math.min(drawerChatInput.scrollHeight, 112)}px`;
+  });
+
+  document.querySelectorAll("[data-chat-prompt]").forEach((button) => {
+    button.addEventListener("click", () => submitChatQuestion(button.dataset.chatPrompt));
+  });
 
   window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && sidebar.classList.contains("is-open")) {
+    if (event.key !== "Escape") return;
+
+    if (document.body.classList.contains("chat-is-open")) {
+      setChatDrawer(false);
+      return;
+    }
+
+    if (sidebar.classList.contains("is-open")) {
       setSidebar(false);
       menuButton?.focus();
     }

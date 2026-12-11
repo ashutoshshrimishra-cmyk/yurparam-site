@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const port = Number(process.env.PORT) || 5173;
+const maxApiBodyBytes = 64 * 1024;
 const pagePath = path.join(__dirname, "index.html");
 const explorePagePath = path.join(__dirname, "explore.html");
 const assetsPath = path.join(__dirname, "assets");
@@ -20,10 +21,92 @@ const files = new Map([
   ["/assets/explore.js", { path: path.join(assetsPath, "explore.js"), type: "text/javascript; charset=utf-8" }]
 ]);
 
+function sendJson(response, statusCode, payload) {
+  if (response.writableEnded) return;
+  response.writeHead(statusCode, { "Content-Type": "application/json; charset=utf-8" });
+  response.end(JSON.stringify(payload));
+}
+
+function readJsonBody(request) {
+  return new Promise((resolve, reject) => {
+    let body = "";
+    let receivedBytes = 0;
+    let bodyTooLarge = false;
+
+    request.setEncoding("utf8");
+    request.on("data", (chunk) => {
+      receivedBytes += Buffer.byteLength(chunk);
+      if (receivedBytes > maxApiBodyBytes) {
+        bodyTooLarge = true;
+        return;
+      }
+      body += chunk;
+    });
+    request.on("end", () => {
+      if (bodyTooLarge) {
+        const error = new Error("Request body is too large");
+        error.statusCode = 413;
+        reject(error);
+        return;
+      }
+
+      try {
+        resolve(JSON.parse(body));
+      } catch {
+        const error = new Error("Request body must be valid JSON");
+        error.statusCode = 400;
+        reject(error);
+      }
+    });
+    request.on("error", reject);
+  });
+}
+
+async function handleChatApi(request, response) {
+  if (request.method !== "POST") {
+    response.setHeader("Allow", "POST");
+    sendJson(response, 405, { error: "Method not allowed" });
+    return;
+  }
+
+  try {
+    const body = await readJsonBody(request);
+    const question = body?.data?.[0];
+    if (typeof question !== "string" || !question.trim() || question.length > 600) {
+      sendJson(response, 400, { error: "A question of 1 to 600 characters is required" });
+      return;
+    }
+
+    const { default: chatHandler } = await import("./api/chat.mjs");
+    const adaptedResponse = {
+      status(statusCode) {
+        response.statusCode = statusCode;
+        return adaptedResponse;
+      },
+      json(payload) {
+        sendJson(response, response.statusCode || 200, payload);
+      }
+    };
+
+    await chatHandler({ method: "POST", body }, adaptedResponse);
+  } catch (error) {
+    const statusCode = Number(error.statusCode) || 500;
+    sendJson(response, statusCode, {
+      error: statusCode < 500 ? error.message : "Could not complete the chat request"
+    });
+  }
+}
+
 const server = http.createServer((request, response) => {
   const pathname = new URL(request.url, `http://${request.headers.host}`).pathname;
 
+  if (pathname === "/api/chat") {
+    void handleChatApi(request, response);
+    return;
+  }
+
   if (request.method !== "GET") {
+    response.setHeader("Allow", "GET");
     response.writeHead(405, { "Content-Type": "text/plain; charset=utf-8" });
     response.end("Method not allowed");
     return;

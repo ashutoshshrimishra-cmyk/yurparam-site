@@ -38,10 +38,10 @@
   <div class="app-shell">
     <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
       <nav class="primary-nav">
-        <a class="nav-item nav-item--prominent" href="/chat" aria-label="Open the chatbot">
+        <button class="nav-item nav-item--prominent" type="button" data-open-chat aria-controls="chatDrawer" aria-label="Open the chatbot panel">
           <svg><use href="#icon-message"/></svg>
           <span>Ask a Question</span>
-        </a>
+        </button>
         <a class="nav-item is-active" href="/explore" aria-current="page">
           <svg><use href="#icon-compass"/></svg>
           <span>Topic Explorer</span>
@@ -301,11 +301,57 @@
 
         <footer class="page-footer">
           <p>Educational prototype. The content shown here is illustrative and is not medical advice.</p>
-          <a href="/chat">Return to chatbot <svg><use href="#icon-arrow"/></svg></a>
         </footer>
       </main>
     </div>
   </div>
+
+  <button class="chat-backdrop" id="chatBackdrop" type="button" aria-label="Close chatbot panel" hidden></button>
+
+  <aside class="chat-drawer" id="chatDrawer" aria-label="AyurParam chatbot" aria-hidden="true">
+    <header class="chat-drawer-header">
+      <span class="chat-drawer-brand" aria-hidden="true"><svg><use href="#icon-lotus"/></svg></span>
+      <div>
+        <strong>AyurParam Assistant</strong>
+        <span><i></i> Educational AI guide</span>
+      </div>
+      <button class="chat-close-button" id="chatCloseButton" type="button" aria-label="Close chatbot">
+        <svg><use href="#icon-close"/></svg>
+      </button>
+    </header>
+
+    <div class="chat-drawer-content">
+      <div class="chat-thread" id="chatThread" role="log" aria-live="polite" aria-relevant="additions">
+        <article class="drawer-message drawer-message--assistant">
+          <span class="drawer-avatar" aria-hidden="true"><svg><use href="#icon-lotus"/></svg></span>
+          <div>
+            <strong>Namaste!</strong>
+            <p>Main AyurParam hoon. Ayurveda concepts aur terminology ko educational context mein samajhne mein aapki madad kar sakta hoon.</p>
+          </div>
+        </article>
+      </div>
+
+      <div class="drawer-suggestions" id="drawerSuggestions" aria-label="Suggested questions">
+        <button type="button" data-chat-prompt="Ayurveda mein dinacharya kya hoti hai?">Dinacharya kya hoti hai?</button>
+        <button type="button" data-chat-prompt="Achchi neend ke liye Ayurveda kya kehta hai?">Achchi neend ke liye?</button>
+        <button type="button" data-chat-prompt="Brahma Muhurta ka kya arth hai?">Brahma Muhurta ka arth?</button>
+      </div>
+    </div>
+
+    <form class="drawer-composer" id="drawerChatForm">
+      <label class="sr-only" for="drawerChatInput">Ask AyurParam a question</label>
+      <textarea id="drawerChatInput" rows="1" maxlength="600" placeholder="Ask an Ayurveda question…" required></textarea>
+      <button id="drawerSendButton" type="submit" aria-label="Send question">
+        <svg><use href="#icon-arrow"/></svg>
+      </button>
+    </form>
+    <p class="drawer-disclaimer">Educational prototype only. Do not use for diagnosis, treatment, or medical decisions.</p>
+  </aside>
+
+  <button class="chat-launcher" id="chatLauncher" type="button" aria-controls="chatDrawer" aria-expanded="false">
+    <span class="chat-launcher-icon"><svg><use href="#icon-message"/></svg></span>
+    <span class="chat-launcher-label">AYURPARAM CHAT</span>
+  </button>
 
   <button class="sidebar-scrim" id="sidebarScrim" type="button" aria-label="Close navigation" hidden></button>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
