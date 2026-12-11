@@ -61,7 +61,7 @@ yurparam-site/
 
 There is no `docs/` history before this file, no test suite, no `CONTRIBUTING.md`, and no Python package (`rag/` has no `__init__.py`; scripts are run as files).
 
-`.gitignore` excludes `.vercel`, `ayurparam-api/`, `*.zip`, `__pycache__/`, `*.py[cod]`, and `rag/index_output/`. Built indexes are not meant to be committed.
+`.gitignore` excludes `.vercel`, `ayurparam-api/`, `*.zip`, `__pycache__/`, `*.py[cod]`, and `rag/index_output/`. Built indexes are not meant to be committed. Only that one path is ignored: `index_output/` created from the repo root, and the classical default `classical_output/` from any directory, are not ignored.
 
 ## Entry points
 
@@ -88,7 +88,9 @@ Local `server.js` and `vercel.json` agree on the page map. The local server is n
 | `/assets/explore.js` | JS | GET | Explorer behavior. |
 | `/assets/image.png`, `/assets/9028195.jpg`, `/assets/9028195-clean.jpg` | images | GET | Card images. |
 | `/api/chat` | `api/chat.mjs` | POST | Chat proxy. Other methods: 405. |
-| anything else | — | — | Local: 404. Vercel: rewritten to `explore.html`. |
+| anything else | — | — | Local: GET returns 404, any other method returns 405 (including `POST /api/chat/` with a trailing slash). Vercel: rewritten to `explore.html`. |
+
+Local path matching is exact. `/explore/` (trailing slash) is 404, and `/assets/../server.js` is 404. A query string such as `/explore?x=1` is ignored and serves the page.
 
 `POST /api/chat` body expected by both frontends:
 
@@ -243,3 +245,17 @@ Observed, not changed in this snapshot:
 - The Space URL, Gradio body shape, and dataset repo id are constants.
 - Index build has not been run as part of this snapshot; `rag/index_output/` is absent and gitignored.
 - No automated tests are in the tree.
+
+## Issues found while verifying this document
+
+Checked on 11 Dec 2026 by running `server.js` locally and probing every route, and by exercising the Python helpers directly. These are inputs for the Page 2 audit. None is fixed here, and severity is not yet assigned.
+
+1. **Vercel deep links likely lose their CSS and JS.** `explore.html` uses relative URLs (`assets/explore.css`, `assets/explore.js`, `assets/…jpg`). The catch-all route serves `explore.html` for paths such as `/explore/` or `/a/b`, where the browser then requests `/explore/assets/explore.css`. That path also hits the catch-all and returns HTML. This follows from `vercel.json`. It has not been reproduced on a Vercel deployment.
+2. **The Vercel chat function has no input validation.** The 1–600 character question check and the 64 KiB body cap exist only in `server.js`. On Vercel, any JSON body is forwarded to the Space.
+3. **The chat proxy has no upstream timeout.** Neither `fetch` call in `api/chat.mjs` sets a timeout or abort signal, so a stalled Space holds the request until the platform kills it.
+4. **The chat proxy returns internal detail to the browser.** A Gradio error returns the full upstream SSE text as `raw`, and an exception returns `String(err)`.
+5. **README author order is wrong.** `README.md` lists “Mohd Nauman, Sravan Gvm, …”. The arXiv API record for 2511.02374 lists Sravan Gorugantu first, then Mohd Nauman, matching `rag/pinned_sources.json`.
+6. **Chunk deduplication is global across papers.** `chunk_papers` drops a chunk whose text matches an earlier chunk from any paper. A second record with identical text, such as a duplicate or reprint, therefore gets no chunks and can never be cited. This matches the documented rule but may not be the intended citation behavior.
+7. **The classical output directory is not gitignored.** A default run writes about 3 MB of CC BY-SA TEI under `classical_output/raw/`, which `git add .` would pick up.
+
+Verified as described above, with no issue found: page and asset routes and content types; 405, 400, 413 API errors; a live `/api/chat` answer from the Space; FTS input capped at 32 quoted tokens with operator text neutralised; model-identity detection; deterministic chunk IDs; tiny-section drop; the prompt context budget; classical ingestion returning status 2 when any source is rejected.
