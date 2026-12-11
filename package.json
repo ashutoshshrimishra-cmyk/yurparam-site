@@ -2,7 +2,12 @@
   "name": "ayurparam-chat",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "test": "node --test \"tests/node/*.test.mjs\"",
+    "test:py": "python -m pytest rag/tests"
   }
 }
