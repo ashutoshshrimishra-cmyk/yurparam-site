@@ -237,16 +237,6 @@ svg {
   box-shadow: 0 4px 10px rgba(1, 38, 37, 0.2);
 }
 
-/* Ask a Question is already raised, so on hover it just brightens and lifts a little more. */
-.nav-item--prominent::before {
-  background: linear-gradient(135deg, #3bbcaf, #2b9c91);
-}
-
-.nav-item--prominent:hover,
-.nav-item--prominent:focus-visible {
-  box-shadow: 0 9px 18px rgba(1, 38, 37, 0.28);
-}
-
 .nav-item:active,
 .focus-item:active {
   transform: translateY(1px);
@@ -259,16 +249,15 @@ svg {
   height: 17px;
 }
 
+/* Resting state is flat for every item. Only the hovered or keyboard-focused one rises. */
 .nav-item--prominent {
   margin-bottom: 3px;
   color: #fff;
-  background: linear-gradient(135deg, #2fa89c, #258c82);
-  box-shadow: 0 6px 13px rgba(1, 38, 37, 0.2);
 }
 
+/* Current page: brighter label only, no pill. */
 .nav-item.is-active {
   color: #fff;
-  background: rgba(255, 255, 255, 0.08);
 }
 
 .sidebar-divider {
