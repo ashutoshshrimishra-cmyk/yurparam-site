@@ -46,8 +46,8 @@ This limitation is not a guess — it is based on both the model publisher's own
 
 ### Research paper
 
-**"AyurParam: A State-of-the-Art Bilingual Language Model for Ayurveda"** — Mohd Nauman, Sravan Gvm, Vijay Devane, Shyam Pawar, Viraj Thakur, Kundeshwar Pundalik, Piyush Sawarkar, Rohit Saluja, Maunendra Desarkar, Ganesh Ramakrishnan (BharatGen Team), submitted 4 Nov 2025.
-📄 https://arxiv.org/abs/2511.02374
+**"AyurParam: A State-of-the-Art Bilingual Language Model for Ayurveda"** — Sravan Gorugantu, Mohd Nauman, Vijay Devane, Shyam Pawar, Viraj Thakur, Kundeshwar Pundalik, Piyush Sawarkar, Rohit Saluja, Maunendra Desarkar, Ganesh Ramakrishnan (BharatGen Team). Submitted 4 Nov 2025; version 2 posted 8 Oct 2026. Author order is as listed by arXiv for v2; v1 listed Mohd Nauman first.
+📄 https://arxiv.org/abs/2511.02374v2
 
 ## 6. Benchmark: the publisher's own numbers
 
