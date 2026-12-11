@@ -70,15 +70,14 @@ async function handleChatApi(request, response) {
   }
 
   try {
+    // The body cap is enforced here while streaming; question rules live in api/chat.mjs.
     const body = await readJsonBody(request);
-    const question = body?.data?.[0];
-    if (typeof question !== "string" || !question.trim() || question.length > 600) {
-      sendJson(response, 400, { error: "A question of 1 to 600 characters is required" });
-      return;
-    }
-
     const { default: chatHandler } = await import("./api/chat.mjs");
     const adaptedResponse = {
+      setHeader(name, value) {
+        response.setHeader(name, value);
+        return adaptedResponse;
+      },
       status(statusCode) {
         response.statusCode = statusCode;
         return adaptedResponse;
@@ -97,8 +96,8 @@ async function handleChatApi(request, response) {
   }
 }
 
-const server = http.createServer((request, response) => {
-  const pathname = new URL(request.url, `http://${request.headers.host}`).pathname;
+function handleRequest(request, response) {
+  const pathname = new URL(request.url, "http://localhost").pathname;
 
   if (pathname === "/api/chat") {
     void handleChatApi(request, response);
@@ -129,8 +128,16 @@ const server = http.createServer((request, response) => {
     response.writeHead(200, { "Content-Type": file.type });
     response.end(content);
   });
-});
+}
 
-server.listen(port, "0.0.0.0", () => {
-  console.log(`AyurParam is running at http://localhost:${port}`);
-});
+function createServer() {
+  return http.createServer(handleRequest);
+}
+
+module.exports = { createServer };
+
+if (require.main === module) {
+  createServer().listen(port, "0.0.0.0", () => {
+    console.log(`AyurParam is running at http://localhost:${port}`);
+  });
+}
