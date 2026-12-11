@@ -1298,26 +1298,22 @@ body.chat-is-open .chat-backdrop {
   width: var(--chat-drawer-width);
   height: 100dvh;
   flex-direction: column;
-  overflow: hidden;
+  overflow: visible;
   border-left: 1px solid rgba(22, 103, 94, 0.24);
   color: var(--ink);
   background: #f7faf7;
-  box-shadow: -22px 0 55px rgba(5, 45, 43, 0.24);
+  box-shadow: none;
   transform: translateX(100%);
-  visibility: hidden;
   pointer-events: none;
   transition:
     transform 1500ms cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 1500ms;
+    box-shadow 300ms ease;
 }
 
 body.chat-is-open .chat-drawer {
+  box-shadow: -22px 0 55px rgba(5, 45, 43, 0.24);
   transform: translateX(0);
-  visibility: visible;
   pointer-events: auto;
-  transition:
-    transform 1500ms cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 0s;
 }
 
 .chat-drawer-header {
@@ -1615,10 +1611,11 @@ body.chat-is-open .chat-drawer {
 }
 
 .chat-launcher {
-  position: fixed;
-  z-index: 75;
+  position: absolute;
+  z-index: 2;
   top: 50%;
-  right: 0;
+  left: 0;
+  right: auto;
   display: flex;
   width: 46px;
   min-height: 174px;
@@ -1634,20 +1631,19 @@ body.chat-is-open .chat-drawer {
   background: linear-gradient(180deg, #062f2e, #071e1e);
   box-shadow: -8px 7px 22px rgba(3, 35, 34, 0.24);
   opacity: 0;
-  transform: translate(110%, -50%);
+  transform: translate(10%, -50%);
   pointer-events: none;
   cursor: pointer;
-  will-change: right, transform, opacity;
+  will-change: transform, opacity;
   transition:
-    right 1500ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 1800ms cubic-bezier(0.16, 1, 0.3, 1),
     background 180ms ease,
     opacity 1400ms ease;
 }
 
-body.chat-launcher-ready:not(.chat-is-open) .chat-launcher {
+body.chat-launcher-ready .chat-launcher {
   opacity: 1;
-  transform: translateY(-50%);
+  transform: translate(-100%, -50%);
   pointer-events: auto;
 }
 
@@ -1678,13 +1674,6 @@ body.chat-launcher-ready:not(.chat-is-open) .chat-launcher {
   font-weight: 700;
   letter-spacing: 0.14em;
   white-space: nowrap;
-}
-
-body.chat-is-open.chat-launcher-ready .chat-launcher {
-  right: var(--chat-drawer-width);
-  opacity: 1;
-  transform: translateY(-50%);
-  pointer-events: auto;
 }
 
 @media (max-width: 620px) {
