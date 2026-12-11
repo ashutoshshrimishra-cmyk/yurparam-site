@@ -1,6 +1,6 @@
 # Ayurveda literature RAG index
 
-A small, framework-free pipeline that builds a Kaggle-ready hybrid retrieval index from the **Europe PMC REST API only**. It combines normalized multilingual E5 embeddings in FAISS with SQLite FTS5 lexical search, then fuses ranks with reciprocal rank fusion (RRF).
+A small, framework-free pipeline that builds a Kaggle-ready hybrid retrieval index from the **Europe PMC REST API plus explicitly reviewed pinned sources**. It combines normalized multilingual E5 embeddings in FAISS with SQLite FTS5 lexical search, then fuses ranks with reciprocal rank fusion (RRF).
 
 The pipeline is intended for literature-grounded educational answers. It is not a medical device and must not be used to diagnose, prescribe, or choose dosage.
 
@@ -16,7 +16,11 @@ You can replace it with `--query`. Search results use cursor pagination, retry t
 
 **Full text is OA only.** `build_index.py` requests Europe PMC `fullTextXML` only when the search record is marked open access and has a PMCID. Otherwise it indexes abstract metadata. It never downloads or scrapes publisher PDFs. An OA flag is not a blanket reuse license: inspect each record's stored `license` and source page before redistribution.
 
-Stored paper metadata includes source URL, PMID, PMCID, DOI, title, journal, year, author string, OA flag, citation count, publication type, extracted license, and whether content came from abstract metadata or Europe PMC OA XML.
+Stored paper metadata includes source URL, PMID, PMCID, DOI, title, journal, year, author string, OA flag, citation count, publication type, extracted license, pinned/trusted status, and whether content came from abstract metadata or OA full text.
+
+### Pinned official model paper
+
+`pinned_sources.json` always adds the CC BY official paper **AyurParam: A State-of-the-Art Bilingual Language Model for Ayurveda** (arXiv:2511.02374). At build time the pipeline fetches its public arXiv HTML, removes bibliography/author-detail material, and indexes the remaining sections. If that request fails, a short reviewed fallback summary is indexed instead. Questions about AyurParam's identity, architecture, training, benchmark, or limitations force this trusted paper above ordinary search results. Disable this only for controlled experiments with `--no-pinned-sources`.
 
 JATS is parsed with Python's standard-library XML parser. Abstract/body text excludes references, acknowledgments, tables, supplementary material, and author/contact blocks. Whitespace is normalized.
 
@@ -25,6 +29,7 @@ JATS is parsed with Python's standard-library XML parser. Abstract/body text exc
 - `build_index.py`: fetch, checkpoint, parse, chunk, embed, and build all artifacts.
 - `retriever.py`: dense + FTS5 hybrid retrieval and CLI search.
 - `prompting.py`: grounded Hindi/English prompt builder with numbered citations and medical safety boundaries.
+- `pinned_sources.json`: reviewed trusted sources that must always be indexed (currently the official AyurParam paper).
 - `kaggle_quickstart.md`: notebook-oriented commands and code cells.
 - `requirements.txt`: direct runtime dependencies; no LangChain or other orchestration framework.
 
@@ -107,7 +112,7 @@ prompt, citations = build_grounded_prompt(
 )
 ```
 
-The retriever returns structured dictionaries with RRF score, section, snippet, source URL, IDs, bibliographic metadata, OA status, license, and content source. FTS input is reduced to quoted word tokens so user-supplied FTS operators cannot alter the query.
+The retriever returns structured dictionaries with RRF score, section, snippet, source URL, IDs, bibliographic metadata, OA status, license, pinned/trusted status, and content source. FTS input is reduced to quoted word tokens so user-supplied FTS operators cannot alter the query. Model-self queries such as `AyurParam क्या है?` or `Who are you?` explicitly prioritize the pinned official paper rather than relying on an accidental vector match.
 
 ## Optional Hugging Face dataset upload
 

@@ -17,6 +17,16 @@ from typing import Any, Sequence
 
 LOGGER = logging.getLogger("retriever")
 
+MODEL_IDENTITY_MARKERS = (
+    "ayurparam", "आयुरपरम", "who are you", "what are you", "about yourself",
+    "तुम कौन", "आप कौन", "अपने बारे", "model ke bare", "model ke baare", "मॉडल के बारे",
+)
+
+
+def is_model_identity_query(query: str) -> bool:
+    folded = unicodedata.normalize("NFKC", query.casefold())
+    return any(marker in folded for marker in MODEL_IDENTITY_MARKERS)
+
 
 def word_tokens(value: str) -> list[str]:
     """Extract Unicode letter/mark/number tokens, preserving Indic combining marks."""
@@ -54,6 +64,7 @@ class SearchHit:
     publication_type: str | None
     license: str | None
     content_source: str
+    is_pinned: bool
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -171,6 +182,28 @@ class HybridRetriever:
         ).fetchall()
         return [str(row["chunk_id"]) for row in rows]
 
+    def _pinned_ranking(self, candidates: int) -> list[str]:
+        rows = self.connection.execute(
+            """
+            SELECT c.chunk_id
+            FROM chunks AS c
+            JOIN papers AS p ON p.paper_id = c.paper_id
+            WHERE p.is_pinned = 1
+            ORDER BY
+                CASE
+                    WHEN lower(c.section) = 'abstract' THEN 0
+                    WHEN lower(c.section) LIKE '%model%' OR lower(c.section) LIKE '%architecture%' THEN 1
+                    WHEN lower(c.section) LIKE '%dataset%' OR lower(c.section) LIKE '%data%' THEN 2
+                    WHEN lower(c.section) LIKE '%experiment%' OR lower(c.section) LIKE '%evaluation%' OR lower(c.section) LIKE '%result%' THEN 3
+                    ELSE 4
+                END,
+                c.chunk_id
+            LIMIT ?
+            """,
+            (candidates,),
+        ).fetchall()
+        return [str(row["chunk_id"]) for row in rows]
+
     def _load_rows(self, chunk_ids: Sequence[str]) -> dict[str, sqlite3.Row]:
         if not chunk_ids:
             return {}
@@ -181,7 +214,7 @@ class HybridRetriever:
                 c.chunk_id, c.paper_id, c.section, c.text,
                 p.title, p.source_url, p.pmid, p.pmcid, p.doi, p.journal,
                 p.year, p.author_string, p.is_open_access, p.citation_count,
-                p.publication_type, p.license, p.content_source
+                p.publication_type, p.license, p.content_source, p.is_pinned
             FROM chunks AS c
             JOIN papers AS p ON p.paper_id = c.paper_id
             WHERE c.chunk_id IN ({placeholders})
@@ -214,6 +247,13 @@ class HybridRetriever:
             for rank, chunk_id in enumerate(ranking, start=1):
                 fused[chunk_id] = fused.get(chunk_id, 0.0) + 1.0 / (rrf_k + rank)
 
+        # Model-self questions must never depend on a lucky semantic match. Force chunks from
+        # the official pinned paper above ordinary literature, while still returning other hits.
+        identity_query = is_model_identity_query(query)
+        if identity_query:
+            for rank, chunk_id in enumerate(self._pinned_ranking(candidates), start=1):
+                fused[chunk_id] = max(fused.get(chunk_id, 0.0), 1.0 - rank * 0.001)
+
         ordered_ids = sorted(fused, key=lambda chunk_id: (-fused[chunk_id], chunk_id))
         rows = self._load_rows(ordered_ids)
         selected: list[tuple[str, sqlite3.Row]] = []
@@ -224,7 +264,8 @@ class HybridRetriever:
                 LOGGER.warning("Chunk %s is present in ranking but absent from SQLite", chunk_id)
                 continue
             paper_id = str(row["paper_id"])
-            if paper_counts.get(paper_id, 0) >= max_chunks_per_paper:
+            paper_limit = max(max_chunks_per_paper, 4) if identity_query and bool(row["is_pinned"]) else max_chunks_per_paper
+            if paper_counts.get(paper_id, 0) >= paper_limit:
                 continue
             paper_counts[paper_id] = paper_counts.get(paper_id, 0) + 1
             selected.append((chunk_id, row))
@@ -253,6 +294,7 @@ class HybridRetriever:
                 publication_type=row["publication_type"],
                 license=row["license"],
                 content_source=str(row["content_source"]),
+                is_pinned=bool(row["is_pinned"]),
             )
             hits.append(hit.to_dict())
         return hits

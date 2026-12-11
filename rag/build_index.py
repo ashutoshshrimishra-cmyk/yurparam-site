@@ -78,6 +78,7 @@ class Paper:
     publication_type: str | None
     license: str | None
     content_source: str
+    is_pinned: bool
     sections: list[Section]
 
 
@@ -278,6 +279,112 @@ def parse_jats(xml_text: str) -> tuple[list[Section], str | None]:
     return unique, extract_license(root)
 
 
+def parse_arxiv_html(document: str) -> list[Section]:
+    """Extract useful sections from arXiv's LaTeXML HTML without references or author details."""
+    try:
+        from bs4 import BeautifulSoup
+    except ImportError as exc:
+        raise RuntimeError("beautifulsoup4 is required for pinned arXiv sources") from exc
+
+    soup = BeautifulSoup(document, "html.parser")
+    for selector in (
+        "script", "style", "nav", "footer", "table", "figure", "math",
+        ".ltx_authors", ".ltx_bibliography", ".ltx_acknowledgements",
+        ".ltx_note", ".ltx_page_footer", ".ltx_dates",
+    ):
+        for node in soup.select(selector):
+            node.decompose()
+
+    sections: list[Section] = []
+    abstract = soup.select_one(".ltx_abstract")
+    if abstract is not None:
+        text = clean_whitespace(" ".join(node.get_text(" ", strip=True) for node in abstract.find_all("p")))
+        if text:
+            sections.append(Section("Abstract", text))
+        abstract.decompose()
+
+    for node in soup.select("section"):
+        heading = node.find(["h1", "h2", "h3", "h4", "h5", "h6"], recursive=False)
+        name = clean_whitespace(heading.get_text(" ", strip=True) if heading else "Body")
+        folded_name = name.casefold()
+        if any(term in folded_name for term in ("reference", "bibliography", "acknowledg")):
+            continue
+        paragraphs = [
+            paragraph.get_text(" ", strip=True)
+            for paragraph in node.find_all("p")
+            if paragraph.find_parent("section") is node
+        ]
+        text = clean_whitespace(" ".join(paragraphs))
+        if text:
+            sections.append(Section(name or "Body", text))
+
+    unique: list[Section] = []
+    seen: set[str] = set()
+    for section in sections:
+        digest = hashlib.sha256(section.text.casefold().encode("utf-8")).hexdigest()
+        if digest not in seen:
+            seen.add(digest)
+            unique.append(section)
+    return unique
+
+
+def load_pinned_papers(
+    path: Path, session: requests.Session, timeout: float
+) -> list[Paper]:
+    """Fetch trusted OA sources that must be present even when the Europe PMC query changes."""
+    if not path.exists():
+        raise FileNotFoundError(f"Pinned-source file not found: {path}")
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    specs = payload.get("sources", [])
+    if not isinstance(specs, list):
+        raise ValueError("pinned_sources.json must contain a sources list")
+
+    papers: list[Paper] = []
+    for spec in specs:
+        if not isinstance(spec, dict):
+            raise ValueError("Each pinned source must be an object")
+        title = clean_whitespace(spec.get("title")) or "Untitled pinned source"
+        fallback = clean_whitespace(spec.get("fallback_summary"))
+        sections: list[Section] = []
+        content_source = "pinned_fallback_summary"
+        content_url = clean_whitespace(spec.get("content_url"))
+        if content_url:
+            try:
+                response = session.get(content_url, timeout=timeout, headers={"Accept": "text/html"})
+                response.raise_for_status()
+                sections = parse_arxiv_html(response.text)
+                if sections:
+                    content_source = "arxiv_oa_html"
+            except (requests.RequestException, RuntimeError, ValueError) as exc:
+                LOGGER.warning("Pinned full text unavailable for %s; using summary: %s", title, exc)
+        if not sections and fallback:
+            sections = [Section("Official summary", fallback)]
+        if not sections:
+            raise ValueError(f"Pinned source has no usable content or fallback: {title}")
+
+        papers.append(
+            Paper(
+                paper_id=clean_whitespace(spec.get("paper_id")) or stable_paper_id(spec),
+                source_url=clean_whitespace(spec.get("source_url")) or content_url,
+                pmid=None,
+                pmcid=None,
+                doi=clean_whitespace(spec.get("doi")) or None,
+                title=title,
+                journal=clean_whitespace(spec.get("journal")) or None,
+                year=safe_int(spec.get("year")),
+                author_string=clean_whitespace(spec.get("authors")) or None,
+                is_open_access=bool(spec.get("is_open_access", True)),
+                citation_count=safe_int(spec.get("citation_count")),
+                publication_type=clean_whitespace(spec.get("publication_type")) or None,
+                license=clean_whitespace(spec.get("license")) or None,
+                content_source=content_source,
+                is_pinned=True,
+                sections=sections,
+            )
+        )
+    return papers
+
+
 def build_session(user_agent: str, retries: int, backoff: float) -> requests.Session:
     retry = Retry(
         total=retries,
@@ -359,6 +466,7 @@ def record_to_paper(
         publication_type=publication_type(record),
         license=license_value,
         content_source=content_source,
+        is_pinned=False,
         sections=sections,
     )
 
@@ -380,6 +488,7 @@ def load_corpus(path: Path) -> list[Paper]:
                 continue
             try:
                 payload = json.loads(line)
+                payload.setdefault("is_pinned", False)
                 payload["sections"] = [Section(**item) for item in payload.get("sections", [])]
                 papers.append(Paper(**payload))
             except (json.JSONDecodeError, TypeError) as exc:
@@ -542,7 +651,8 @@ def create_sqlite(path: Path, papers: Sequence[Paper], chunks: Sequence[Chunk]) 
                 citation_count INTEGER,
                 publication_type TEXT,
                 license TEXT,
-                content_source TEXT NOT NULL
+                content_source TEXT NOT NULL,
+                is_pinned INTEGER NOT NULL
             );
             CREATE TABLE chunks (
                 chunk_id TEXT PRIMARY KEY,
@@ -563,7 +673,7 @@ def create_sqlite(path: Path, papers: Sequence[Paper], chunks: Sequence[Chunk]) 
         )
         connection.executemany(
             """
-            INSERT INTO papers VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO papers VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             [
                 (
@@ -581,6 +691,7 @@ def create_sqlite(path: Path, papers: Sequence[Paper], chunks: Sequence[Chunk]) 
                     paper.publication_type,
                     paper.license,
                     paper.content_source,
+                    int(paper.is_pinned),
                 )
                 for paper in sorted(papers, key=lambda item: item.paper_id)
             ],
@@ -683,6 +794,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--fresh", action="store_true", help="Discard corpus checkpoint and refetch")
     parser.add_argument("--push-to-hub", action="store_true")
     parser.add_argument("--repo-id", default="ashutoshshrimishra/Anvesha")
+    parser.add_argument(
+        "--pinned-sources",
+        type=Path,
+        default=Path(__file__).with_name("pinned_sources.json"),
+        help="Trusted non-Europe-PMC sources that are always added to the index",
+    )
+    parser.add_argument("--no-pinned-sources", action="store_true")
     parser.add_argument("--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR"), default="INFO")
     return parser.parse_args(argv)
 
@@ -698,6 +816,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     started_at = utc_now()
     session = build_session(args.user_agent, args.retries, args.backoff)
+    pinned_papers: list[Paper] = []
     try:
         papers = fetch_corpus(
             output_dir=args.output_dir,
@@ -708,8 +827,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             timeout=args.timeout,
             fresh=args.fresh,
         )
+        if not args.no_pinned_sources:
+            pinned_papers = load_pinned_papers(args.pinned_sources, session, args.timeout)
     finally:
         session.close()
+
+    # Pinned records win on a deliberate ID collision, and remain independent of max-papers.
+    papers_by_id = {paper.paper_id: paper for paper in papers}
+    papers_by_id.update({paper.paper_id: paper for paper in pinned_papers})
+    papers = sorted(papers_by_id.values(), key=lambda paper: paper.paper_id)
 
     chunks = chunk_papers(
         papers,
@@ -723,15 +849,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     dimension = build_dense_index(args.output_dir, papers, chunks, args.model, args.batch_size)
     manifest = {
         "schema_version": SCHEMA_VERSION,
-        "source": "Europe PMC REST API",
+        "source": "Europe PMC REST API plus trusted pinned sources",
         "query": args.query,
+        "pinned_sources_file": None if args.no_pinned_sources else str(args.pinned_sources),
         "embedding_model": args.model,
         "embedding_dimension": dimension,
         "embedding_normalized": True,
         "dense_index": "IndexFlatIP",
         "paper_count": len(papers),
+        "pinned_source_count": sum(p.is_pinned for p in papers),
         "open_access_paper_count": sum(p.is_open_access for p in papers),
-        "full_text_paper_count": sum(p.content_source == "europe_pmc_oa_fulltext_xml" for p in papers),
+        "full_text_paper_count": sum(
+            p.content_source in {"europe_pmc_oa_fulltext_xml", "arxiv_oa_html"} for p in papers
+        ),
         "chunk_count": len(chunks),
         "chunk_words": args.chunk_words,
         "chunk_overlap": args.chunk_overlap,

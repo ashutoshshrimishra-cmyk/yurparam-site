@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "sources": [
+    {
+      "paper_id": "paper_ayurparam_arxiv_2511_02374",
+      "title": "AyurParam: A State-of-the-Art Bilingual Language Model for Ayurveda",
+      "authors": "Sravan Gorugantu, Mohd Nauman, Vijay Devane, Shyam Pawar, Viraj Thakur, Kundeshwar Pundalik, Piyush Sawarkar, Rohit Saluja, Maunendra Desarkar, Ganesh Ramakrishnan",
+      "year": 2025,
+      "journal": "arXiv",
+      "publication_type": "preprint; official model paper",
+      "doi": "10.48550/arXiv.2511.02374",
+      "arxiv_id": "2511.02374",
+      "source_url": "https://arxiv.org/abs/2511.02374",
+      "content_url": "https://arxiv.org/html/2511.02374v2",
+      "license": "CC BY 4.0",
+      "citation_count": 6,
+      "is_open_access": true,
+      "fallback_summary": "AyurParam-2.9B is a Hindi-English language model specialized for Ayurveda. The BharatGen team adapted the Param-1-2.9B base model using a curated bilingual dataset drawn from classical and clinical Ayurveda material, then evaluated it with BhashaBench-Ayur against instruction-tuned models in and above its parameter class. This official paper is the authoritative source for questions about the model's identity, training approach, dataset, evaluation and stated limitations."
+    }
+  ]
+}
