@@ -258,7 +258,10 @@
   });
 
   sidebarScrim?.addEventListener("click", () => setSidebar(false));
-  chatLauncher?.addEventListener("click", () => setChatDrawer(true, chatLauncher));
+  chatLauncher?.addEventListener("click", () => {
+    const isOpen = document.body.classList.contains("chat-is-open");
+    setChatDrawer(!isOpen, chatLauncher);
+  });
   chatCloseButton?.addEventListener("click", () => setChatDrawer(false));
   chatBackdrop?.addEventListener("click", () => setChatDrawer(false));
 
