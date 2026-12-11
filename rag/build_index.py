@@ -1,0 +1,756 @@
+#!/usr/bin/env python3
+"""Build a hybrid FAISS + SQLite FTS5 Ayurveda literature index.
+
+The initial corpus is fetched only from the Europe PMC REST API. Full text is
+requested only for records that Europe PMC marks open access and that have a
+PMCID; all other records use abstract metadata.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import html
+import json
+import logging
+import os
+import re
+import sqlite3
+import sys
+import time
+import xml.etree.ElementTree as ET
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+from html.parser import HTMLParser
+from pathlib import Path
+from typing import Any, Iterable, Iterator, Sequence
+
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+EUROPE_PMC_API = "https://www.ebi.ac.uk/europepmc/webservices/rest"
+DEFAULT_QUERY = "TITLE_ABS:(Ayurveda OR Ayurvedic OR Panchakarma OR Rasayana OR Prakriti)"
+DEFAULT_MODEL = "intfloat/multilingual-e5-small"
+DEFAULT_USER_AGENT = (
+    "AyurParam-RAG/1.0 (+https://github.com/ashutoshshrimishra-cmyk/yurparam-site)"
+)
+SCHEMA_VERSION = "1.0"
+EXCLUDED_JATS_TAGS = {
+    "ack",
+    "address",
+    "aff",
+    "author-notes",
+    "bio",
+    "contrib-group",
+    "fn-group",
+    "notes",
+    "ref-list",
+    "supplementary-material",
+    "supplementary-materials",
+    "table",
+    "table-wrap",
+    "table-wrap-group",
+}
+
+LOGGER = logging.getLogger("build_index")
+
+
+@dataclass(frozen=True)
+class Section:
+    name: str
+    text: str
+
+
+@dataclass(frozen=True)
+class Paper:
+    paper_id: str
+    source_url: str
+    pmid: str | None
+    pmcid: str | None
+    doi: str | None
+    title: str
+    journal: str | None
+    year: int | None
+    author_string: str | None
+    is_open_access: bool
+    citation_count: int | None
+    publication_type: str | None
+    license: str | None
+    content_source: str
+    sections: list[Section]
+
+
+@dataclass(frozen=True)
+class Chunk:
+    chunk_id: str
+    paper_id: str
+    section: str
+    text: str
+    word_count: int
+
+
+class _TextExtractor(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+
+    def handle_data(self, data: str) -> None:
+        self.parts.append(data)
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def clean_whitespace(value: str | None) -> str:
+    if not value:
+        return ""
+    return re.sub(r"\s+", " ", html.unescape(value)).strip()
+
+
+def strip_markup(value: str | None) -> str:
+    if not value:
+        return ""
+    parser = _TextExtractor()
+    try:
+        parser.feed(value)
+        parser.close()
+        return clean_whitespace(" ".join(parser.parts))
+    except Exception:
+        return clean_whitespace(re.sub(r"<[^>]+>", " ", value))
+
+
+def local_name(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1].lower()
+
+
+def safe_int(value: Any) -> int | None:
+    try:
+        return int(value) if value not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def stable_paper_id(record: dict[str, Any]) -> str:
+    identity = (
+        record.get("pmcid")
+        or record.get("pmid")
+        or record.get("doi")
+        or f"{record.get('source', 'MED')}:{record.get('id', '')}"
+    )
+    digest = hashlib.sha256(str(identity).strip().lower().encode("utf-8")).hexdigest()[:24]
+    return f"paper_{digest}"
+
+
+def make_source_url(record: dict[str, Any]) -> str:
+    source = str(record.get("source") or "MED")
+    identifier = str(record.get("id") or record.get("pmid") or record.get("pmcid") or "")
+    return f"https://europepmc.org/article/{source}/{identifier}"
+
+
+def publication_type(record: dict[str, Any]) -> str | None:
+    pub_type_list = record.get("pubTypeList")
+    values = pub_type_list.get("pubType", []) if isinstance(pub_type_list, dict) else []
+    if isinstance(values, str):
+        values = [values]
+    if not values and record.get("pubType"):
+        values = [record["pubType"]]
+    cleaned = [clean_whitespace(str(item)) for item in values if clean_whitespace(str(item))]
+    return "; ".join(cleaned) or None
+
+
+def node_text(node: ET.Element) -> str:
+    """Extract text while dropping excluded JATS subtrees."""
+    parts: list[str] = []
+
+    def walk(current: ET.Element) -> None:
+        if local_name(current.tag) in EXCLUDED_JATS_TAGS:
+            return
+        if current.text:
+            parts.append(current.text)
+        for child in current:
+            walk(child)
+            if child.tail:
+                parts.append(child.tail)
+
+    walk(node)
+    return clean_whitespace(" ".join(parts))
+
+
+def child_title(node: ET.Element) -> str:
+    for child in node:
+        if local_name(child.tag) == "title":
+            return node_text(child)
+    return ""
+
+
+def paragraph_texts_without_nested_sections(node: ET.Element) -> list[str]:
+    paragraphs: list[str] = []
+
+    def walk(current: ET.Element) -> None:
+        tag = local_name(current.tag)
+        if tag in EXCLUDED_JATS_TAGS or (current is not node and tag == "sec"):
+            return
+        if tag == "p":
+            text = node_text(current)
+            if text:
+                paragraphs.append(text)
+            return
+        for child in current:
+            walk(child)
+
+    walk(node)
+    return paragraphs
+
+
+def extract_license(root: ET.Element) -> str | None:
+    for node in root.iter():
+        if local_name(node.tag) != "license":
+            continue
+        kind = clean_whitespace(node.attrib.get("license-type"))
+        href = clean_whitespace(
+            node.attrib.get("{http://www.w3.org/1999/xlink}href") or node.attrib.get("href")
+        )
+        text = node_text(node)
+        parts = [part for part in (kind, href, text[:500]) if part]
+        if parts:
+            return " | ".join(dict.fromkeys(parts))
+    return None
+
+
+def parse_jats(xml_text: str) -> tuple[list[Section], str | None]:
+    """Parse JATS with stdlib ElementTree and omit non-article material."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError as exc:
+        raise ValueError(f"Europe PMC returned invalid JATS XML: {exc}") from exc
+
+    sections: list[Section] = []
+    abstract_number = 0
+    for abstract in (node for node in root.iter() if local_name(node.tag) == "abstract"):
+        abstract_number += 1
+        label = child_title(abstract) or ("Abstract" if abstract_number == 1 else f"Abstract {abstract_number}")
+        paragraphs = paragraph_texts_without_nested_sections(abstract)
+        text = clean_whitespace(" ".join(paragraphs)) or node_text(abstract)
+        if text:
+            sections.append(Section(label, text))
+
+    body = next((node for node in root.iter() if local_name(node.tag) == "body"), None)
+    if body is not None:
+        unnamed_counter = 0
+
+        def visit(node: ET.Element, inherited_name: str = "Body") -> None:
+            nonlocal unnamed_counter
+            tag = local_name(node.tag)
+            if tag in EXCLUDED_JATS_TAGS:
+                return
+            if tag == "sec":
+                unnamed_counter += 1
+                name = child_title(node) or f"{inherited_name} {unnamed_counter}"
+                paragraphs = paragraph_texts_without_nested_sections(node)
+                text = clean_whitespace(" ".join(paragraphs))
+                if text:
+                    sections.append(Section(name, text))
+                for child in node:
+                    if local_name(child.tag) == "sec":
+                        visit(child, name)
+                return
+            if tag == "p":
+                text = node_text(node)
+                if text:
+                    sections.append(Section(inherited_name, text))
+                return
+            for child in node:
+                visit(child, inherited_name)
+
+        for child in body:
+            visit(child)
+
+    # Remove exact section duplicates while preserving document order.
+    unique: list[Section] = []
+    seen: set[str] = set()
+    for section in sections:
+        digest = hashlib.sha256(section.text.lower().encode("utf-8")).hexdigest()
+        if digest not in seen:
+            seen.add(digest)
+            unique.append(section)
+    return unique, extract_license(root)
+
+
+def build_session(user_agent: str, retries: int, backoff: float) -> requests.Session:
+    retry = Retry(
+        total=retries,
+        connect=retries,
+        read=retries,
+        status=retries,
+        backoff_factor=backoff,
+        status_forcelist=(429, 500, 502, 503, 504),
+        allowed_methods=frozenset({"GET"}),
+        respect_retry_after_header=True,
+        raise_on_status=False,
+    )
+    adapter = HTTPAdapter(max_retries=retry)
+    session = requests.Session()
+    session.headers.update({"User-Agent": user_agent, "Accept": "application/json, application/xml"})
+    session.mount("https://", adapter)
+    return session
+
+
+def get_json(session: requests.Session, url: str, params: dict[str, Any], timeout: float) -> dict[str, Any]:
+    response = session.get(url, params=params, timeout=timeout)
+    response.raise_for_status()
+    try:
+        return response.json()
+    except requests.JSONDecodeError as exc:
+        raise RuntimeError(f"Europe PMC returned non-JSON content from {response.url}") from exc
+
+
+def get_full_text_xml(
+    session: requests.Session, pmcid: str, timeout: float
+) -> str:
+    url = f"{EUROPE_PMC_API}/{pmcid}/fullTextXML"
+    response = session.get(url, timeout=timeout, headers={"Accept": "application/xml"})
+    response.raise_for_status()
+    return response.text
+
+
+def record_to_paper(
+    record: dict[str, Any], session: requests.Session, timeout: float
+) -> Paper:
+    pmcid = clean_whitespace(record.get("pmcid")) or None
+    pmid = clean_whitespace(record.get("pmid")) or None
+    doi = clean_whitespace(record.get("doi")) or None
+    title = strip_markup(record.get("title")) or "Untitled"
+    abstract = strip_markup(record.get("abstractText"))
+    oa_flag = str(record.get("isOpenAccess") or "").strip().upper() in {"Y", "YES", "TRUE", "1"}
+    sections: list[Section] = []
+    license_value = clean_whitespace(record.get("license")) or None
+    content_source = "abstract_metadata"
+
+    # This is the sole full-text gate: both Europe PMC OA status and PMCID are required.
+    if oa_flag and pmcid:
+        try:
+            xml_text = get_full_text_xml(session, pmcid, timeout)
+            sections, xml_license = parse_jats(xml_text)
+            license_value = xml_license or license_value
+            if sections:
+                content_source = "europe_pmc_oa_fulltext_xml"
+        except (requests.RequestException, ValueError) as exc:
+            LOGGER.warning("Full text unavailable for %s; using abstract: %s", pmcid, exc)
+
+    if not sections and abstract:
+        sections = [Section("Abstract", abstract)]
+    if not sections:
+        sections = [Section("Metadata", title)]
+
+    return Paper(
+        paper_id=stable_paper_id(record),
+        source_url=make_source_url(record),
+        pmid=pmid,
+        pmcid=pmcid,
+        doi=doi,
+        title=title,
+        journal=clean_whitespace(record.get("journalTitle")) or None,
+        year=safe_int(record.get("pubYear")),
+        author_string=clean_whitespace(record.get("authorString")) or None,
+        is_open_access=oa_flag,
+        citation_count=safe_int(record.get("citedByCount")),
+        publication_type=publication_type(record),
+        license=license_value,
+        content_source=content_source,
+        sections=sections,
+    )
+
+
+def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporary.replace(path)
+
+
+def load_corpus(path: Path) -> list[Paper]:
+    if not path.exists():
+        return []
+    papers: list[Paper] = []
+    invalid_line = False
+    with path.open("r", encoding="utf-8") as handle:
+        for line_number, line in enumerate(handle, start=1):
+            if not line.strip():
+                continue
+            try:
+                payload = json.loads(line)
+                payload["sections"] = [Section(**item) for item in payload.get("sections", [])]
+                papers.append(Paper(**payload))
+            except (json.JSONDecodeError, TypeError) as exc:
+                invalid_line = True
+                LOGGER.warning("Ignoring invalid corpus line %d: %s", line_number, exc)
+    if invalid_line:
+        write_corpus(path, papers)
+    return papers
+
+
+def write_corpus(path: Path, papers: Sequence[Paper]) -> None:
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    with temporary.open("w", encoding="utf-8") as handle:
+        for paper in papers:
+            handle.write(json.dumps(asdict(paper), ensure_ascii=False) + "\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    temporary.replace(path)
+
+
+def fetch_corpus(
+    output_dir: Path,
+    query: str,
+    max_papers: int,
+    page_size: int,
+    session: requests.Session,
+    timeout: float,
+    fresh: bool,
+) -> list[Paper]:
+    corpus_path = output_dir / "corpus.jsonl"
+    checkpoint_path = output_dir / "checkpoint.json"
+    if fresh:
+        corpus_path.unlink(missing_ok=True)
+        checkpoint_path.unlink(missing_ok=True)
+
+    papers = load_corpus(corpus_path)
+    known_ids = {paper.paper_id for paper in papers}
+    cursor = "*"
+    complete = False
+    if checkpoint_path.exists():
+        checkpoint = json.loads(checkpoint_path.read_text(encoding="utf-8"))
+        if checkpoint.get("query") != query:
+            raise ValueError(
+                "Existing checkpoint uses a different query. Choose another output directory or pass --fresh."
+            )
+        cursor = str(checkpoint.get("next_cursor_mark") or "*")
+        complete = bool(checkpoint.get("complete", False))
+        LOGGER.info("Resuming at %d papers", len(papers))
+
+    while len(papers) < max_papers and not complete:
+        remaining = max_papers - len(papers)
+        requested_page_size = min(page_size, remaining)
+        data = get_json(
+            session,
+            f"{EUROPE_PMC_API}/search",
+            {
+                "query": query,
+                "format": "json",
+                "pageSize": requested_page_size,
+                "cursorMark": cursor,
+                "resultType": "core",
+            },
+            timeout,
+        )
+        records = data.get("resultList", {}).get("result", [])
+        next_cursor = data.get("nextCursorMark")
+        if not records:
+            complete = True
+        for record in records:
+            candidate_id = stable_paper_id(record)
+            if candidate_id in known_ids:
+                continue
+            paper = record_to_paper(record, session, timeout)
+            papers.append(paper)
+            known_ids.add(paper.paper_id)
+            if len(papers) >= max_papers:
+                break
+
+        if not next_cursor or next_cursor == cursor:
+            complete = True
+        else:
+            cursor = str(next_cursor)
+        write_corpus(corpus_path, papers)
+        atomic_write_json(
+            checkpoint_path,
+            {
+                "schema_version": SCHEMA_VERSION,
+                "query": query,
+                "next_cursor_mark": cursor,
+                "fetched_count": len(papers),
+                "complete": complete,
+                "updated_at": utc_now(),
+            },
+        )
+        LOGGER.info("Fetched %d/%d papers", len(papers), max_papers)
+
+    return papers[:max_papers]
+
+
+def chunk_papers(
+    papers: Sequence[Paper], target_words: int, overlap_words: int, min_words: int
+) -> list[Chunk]:
+    if not 0 <= overlap_words < target_words:
+        raise ValueError("overlap_words must be >= 0 and smaller than target_words")
+    if min_words <= 0 or min_words > target_words:
+        raise ValueError("min_words must be between 1 and target_words")
+
+    chunks: list[Chunk] = []
+    seen_text: set[str] = set()
+    step = target_words - overlap_words
+    for paper in sorted(papers, key=lambda item: item.paper_id):
+        for section_index, section in enumerate(paper.sections):
+            words = section.text.split()
+            if len(words) < min_words:
+                continue
+            starts = [0] if len(words) <= target_words else list(range(0, len(words), step))
+            for start in starts:
+                window = words[start : start + target_words]
+                if len(window) < min_words:
+                    continue
+                text = clean_whitespace(" ".join(window))
+                text_digest = hashlib.sha256(text.casefold().encode("utf-8")).hexdigest()
+                if text_digest in seen_text:
+                    continue
+                seen_text.add(text_digest)
+                identity = f"{paper.paper_id}|{section_index}|{start}|{text_digest}"
+                chunk_id = "chunk_" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:28]
+                chunks.append(
+                    Chunk(
+                        chunk_id=chunk_id,
+                        paper_id=paper.paper_id,
+                        section=section.name,
+                        text=text,
+                        word_count=len(window),
+                    )
+                )
+    return sorted(chunks, key=lambda item: item.chunk_id)
+
+
+def create_sqlite(path: Path, papers: Sequence[Paper], chunks: Sequence[Chunk]) -> None:
+    if path.exists():
+        path.unlink()
+    connection = sqlite3.connect(path)
+    try:
+        connection.executescript(
+            """
+            PRAGMA journal_mode=DELETE;
+            PRAGMA synchronous=FULL;
+            CREATE TABLE papers (
+                paper_id TEXT PRIMARY KEY,
+                source_url TEXT NOT NULL,
+                pmid TEXT,
+                pmcid TEXT,
+                doi TEXT,
+                title TEXT NOT NULL,
+                journal TEXT,
+                year INTEGER,
+                author_string TEXT,
+                is_open_access INTEGER NOT NULL,
+                citation_count INTEGER,
+                publication_type TEXT,
+                license TEXT,
+                content_source TEXT NOT NULL
+            );
+            CREATE TABLE chunks (
+                chunk_id TEXT PRIMARY KEY,
+                paper_id TEXT NOT NULL REFERENCES papers(paper_id),
+                section TEXT NOT NULL,
+                text TEXT NOT NULL,
+                word_count INTEGER NOT NULL
+            );
+            CREATE INDEX chunks_paper_id_idx ON chunks(paper_id);
+            CREATE VIRTUAL TABLE chunk_fts USING fts5(
+                chunk_id UNINDEXED,
+                title,
+                section,
+                text,
+                tokenize='unicode61 remove_diacritics 2'
+            );
+            """
+        )
+        connection.executemany(
+            """
+            INSERT INTO papers VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            [
+                (
+                    paper.paper_id,
+                    paper.source_url,
+                    paper.pmid,
+                    paper.pmcid,
+                    paper.doi,
+                    paper.title,
+                    paper.journal,
+                    paper.year,
+                    paper.author_string,
+                    int(paper.is_open_access),
+                    paper.citation_count,
+                    paper.publication_type,
+                    paper.license,
+                    paper.content_source,
+                )
+                for paper in sorted(papers, key=lambda item: item.paper_id)
+            ],
+        )
+        titles = {paper.paper_id: paper.title for paper in papers}
+        connection.executemany(
+            "INSERT INTO chunks VALUES (?, ?, ?, ?, ?)",
+            [(c.chunk_id, c.paper_id, c.section, c.text, c.word_count) for c in chunks],
+        )
+        connection.executemany(
+            "INSERT INTO chunk_fts(chunk_id, title, section, text) VALUES (?, ?, ?, ?)",
+            [(c.chunk_id, titles[c.paper_id], c.section, c.text) for c in chunks],
+        )
+        connection.commit()
+    except sqlite3.Error:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+def batched(values: Sequence[str], size: int) -> Iterator[Sequence[str]]:
+    for start in range(0, len(values), size):
+        yield values[start : start + size]
+
+
+def build_dense_index(
+    output_dir: Path,
+    papers: Sequence[Paper],
+    chunks: Sequence[Chunk],
+    model_name: str,
+    batch_size: int,
+) -> int:
+    try:
+        import faiss
+        import numpy as np
+        from sentence_transformers import SentenceTransformer
+    except ImportError as exc:
+        raise RuntimeError("Install requirements.txt before building the index") from exc
+
+    model = SentenceTransformer(model_name)
+    dimension = model.get_sentence_embedding_dimension()
+    if not dimension:
+        raise RuntimeError(f"Could not determine embedding dimension for {model_name}")
+    index = faiss.IndexFlatIP(int(dimension))
+    titles = {paper.paper_id: paper.title for paper in papers}
+    for chunk_batch in batched(list(chunks), batch_size):
+        passages = [
+            f"passage: {titles[chunk.paper_id]}\n{chunk.section}\n{chunk.text}"
+            for chunk in chunk_batch
+        ]
+        embeddings = model.encode(
+            passages,
+            batch_size=batch_size,
+            convert_to_numpy=True,
+            normalize_embeddings=True,
+            show_progress_bar=False,
+        ).astype(np.float32, copy=False)
+        if embeddings.ndim != 2 or embeddings.shape[1] != dimension:
+            raise RuntimeError(f"Unexpected embedding shape: {embeddings.shape}")
+        index.add(np.ascontiguousarray(embeddings))
+
+    faiss.write_index(index, str(output_dir / "index.faiss"))
+    np.save(output_dir / "chunk_ids.npy", np.asarray([c.chunk_id for c in chunks], dtype=str))
+    return int(dimension)
+
+
+def push_to_hub(output_dir: Path, repo_id: str) -> None:
+    token = os.environ.get("HF_TOKEN")
+    if not token:
+        raise RuntimeError("--push-to-hub requires a WRITE-capable HF_TOKEN environment variable")
+    try:
+        from huggingface_hub import HfApi
+    except ImportError as exc:
+        raise RuntimeError("huggingface-hub is required for --push-to-hub") from exc
+    LOGGER.info("Uploading index artifacts to Hugging Face dataset %s", repo_id)
+    HfApi(token=token).upload_folder(
+        repo_id=repo_id,
+        repo_type="dataset",
+        folder_path=str(output_dir),
+        commit_message="Upload Ayurveda literature RAG index",
+    )
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--query", default=DEFAULT_QUERY, help="Europe PMC query")
+    parser.add_argument("--max-papers", type=int, default=500)
+    parser.add_argument("--output-dir", type=Path, default=Path("index_output"))
+    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--batch-size", type=int, default=64)
+    parser.add_argument("--page-size", type=int, default=100, choices=range(1, 1001), metavar="1..1000")
+    parser.add_argument("--timeout", type=float, default=45.0)
+    parser.add_argument("--retries", type=int, default=5)
+    parser.add_argument("--backoff", type=float, default=1.0)
+    parser.add_argument("--user-agent", default=DEFAULT_USER_AGENT)
+    parser.add_argument("--chunk-words", type=int, default=220)
+    parser.add_argument("--chunk-overlap", type=int, default=40)
+    parser.add_argument("--min-chunk-words", type=int, default=50)
+    parser.add_argument("--fresh", action="store_true", help="Discard corpus checkpoint and refetch")
+    parser.add_argument("--push-to-hub", action="store_true")
+    parser.add_argument("--repo-id", default="ashutoshshrimishra/Anvesha")
+    parser.add_argument("--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR"), default="INFO")
+    return parser.parse_args(argv)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = parse_args(argv)
+    logging.basicConfig(
+        level=getattr(logging, args.log_level),
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    if args.max_papers <= 0 or args.batch_size <= 0 or args.timeout <= 0:
+        raise ValueError("max-papers, batch-size, and timeout must be positive")
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    started_at = utc_now()
+    session = build_session(args.user_agent, args.retries, args.backoff)
+    try:
+        papers = fetch_corpus(
+            output_dir=args.output_dir,
+            query=args.query,
+            max_papers=args.max_papers,
+            page_size=args.page_size,
+            session=session,
+            timeout=args.timeout,
+            fresh=args.fresh,
+        )
+    finally:
+        session.close()
+
+    chunks = chunk_papers(
+        papers,
+        target_words=args.chunk_words,
+        overlap_words=args.chunk_overlap,
+        min_words=args.min_chunk_words,
+    )
+    if not chunks:
+        raise RuntimeError("No chunks were produced; inspect corpus.jsonl or lower --min-chunk-words")
+    create_sqlite(args.output_dir / "metadata.sqlite3", papers, chunks)
+    dimension = build_dense_index(args.output_dir, papers, chunks, args.model, args.batch_size)
+    manifest = {
+        "schema_version": SCHEMA_VERSION,
+        "source": "Europe PMC REST API",
+        "query": args.query,
+        "embedding_model": args.model,
+        "embedding_dimension": dimension,
+        "embedding_normalized": True,
+        "dense_index": "IndexFlatIP",
+        "paper_count": len(papers),
+        "open_access_paper_count": sum(p.is_open_access for p in papers),
+        "full_text_paper_count": sum(p.content_source == "europe_pmc_oa_fulltext_xml" for p in papers),
+        "chunk_count": len(chunks),
+        "chunk_words": args.chunk_words,
+        "chunk_overlap": args.chunk_overlap,
+        "min_chunk_words": args.min_chunk_words,
+        "started_at": started_at,
+        "built_at": utc_now(),
+        "artifacts": ["index.faiss", "chunk_ids.npy", "metadata.sqlite3", "corpus.jsonl"],
+    }
+    atomic_write_json(args.output_dir / "manifest.json", manifest)
+    LOGGER.info("Built %d papers and %d chunks (%d dimensions)", len(papers), len(chunks), dimension)
+
+    if args.push_to_hub:
+        push_to_hub(args.output_dir, args.repo_id)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (ValueError, RuntimeError, requests.RequestException, sqlite3.Error) as exc:
+        LOGGER.error("Build failed: %s", exc)
+        sys.exit(1)
