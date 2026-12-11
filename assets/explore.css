@@ -1276,8 +1276,8 @@ svg {
   backdrop-filter: blur(2px);
   cursor: pointer;
   transition:
-    opacity 760ms cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 900ms;
+    opacity 1200ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 1500ms;
 }
 
 body.chat-is-open .chat-backdrop {
@@ -1285,7 +1285,7 @@ body.chat-is-open .chat-backdrop {
   visibility: visible;
   pointer-events: auto;
   transition:
-    opacity 760ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 1200ms cubic-bezier(0.22, 1, 0.36, 1),
     visibility 0s linear 0s;
 }
 
@@ -1307,8 +1307,8 @@ body.chat-is-open .chat-backdrop {
   visibility: hidden;
   pointer-events: none;
   transition:
-    transform 900ms cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 900ms;
+    transform 1500ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 1500ms;
 }
 
 body.chat-is-open .chat-drawer {
@@ -1316,7 +1316,7 @@ body.chat-is-open .chat-drawer {
   visibility: visible;
   pointer-events: auto;
   transition:
-    transform 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1500ms cubic-bezier(0.22, 1, 0.36, 1),
     visibility 0s linear 0s;
 }
 
@@ -1639,9 +1639,9 @@ body.chat-is-open .chat-drawer {
   cursor: pointer;
   will-change: transform, opacity;
   transition:
-    transform 1100ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 1800ms cubic-bezier(0.16, 1, 0.3, 1),
     background 180ms ease,
-    opacity 900ms ease;
+    opacity 1400ms ease;
 }
 
 body.chat-launcher-ready:not(.chat-is-open) .chat-launcher {

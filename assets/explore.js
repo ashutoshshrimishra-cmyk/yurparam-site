@@ -24,7 +24,7 @@
   let chatBackdropTimer;
   let chatPending = false;
   let lastChatTrigger = chatLauncher;
-  const chatTransitionDuration = 900;
+  const chatTransitionDuration = 1500;
 
   const topicQuestions = {
     sleep: "What is the ideal time to wake up?",
