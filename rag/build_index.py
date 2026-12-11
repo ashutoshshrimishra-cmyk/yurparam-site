@@ -19,7 +19,7 @@ import sqlite3
 import sys
 import time
 import xml.etree.ElementTree as ET
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
@@ -35,7 +35,29 @@ DEFAULT_MODEL = "intfloat/multilingual-e5-small"
 DEFAULT_USER_AGENT = (
     "AyurParam-RAG/1.0 (+https://github.com/ashutoshshrimishra-cmyk/yurparam-site)"
 )
-SCHEMA_VERSION = "1.0"
+# 1.1: chunk_aliases table, reuse_license / source_version / retrieved_at paper columns,
+# licence-gated full text, pinned metadata fetched from arXiv instead of stored in JSON.
+SCHEMA_VERSION = "1.1"
+ARXIV_ATOM_API = "https://export.arxiv.org/api/query"
+ARXIV_OAI_API = "https://oaipmh.arxiv.org/oai"
+ARXIV_ID_RE = re.compile(r"^\d{4}\.\d{4,5}$")
+ARXIV_VERSION_RE = re.compile(r"^v[1-9]\d*$")
+
+# Commercial-deployment licence policy for indexing full text. Anything with
+# non-commercial or no-derivatives terms, or with no recognisable licence, falls back
+# to abstract metadata. Deny terms win even when an allowed phrase is also present.
+LICENSE_DENY_RE = re.compile(
+    r"non[\s-]?commercial|\bby[\s-]nc\b|\bnc[\s-]?(?:sa|nd)\b|no[\s-]?deriv|\bby[\s-]nd\b|/by-nc|/by-nd",
+    re.IGNORECASE,
+)
+LICENSE_PATTERNS = (
+    ("CC0-1.0", re.compile(r"\bcc[\s-]?0\b|\bcc[\s-]?zero\b|publicdomain/zero", re.IGNORECASE)),
+    (
+        "CC-BY-SA",
+        re.compile(r"\bcc[\s-]*by[\s-]*sa\b|licenses/by-sa/|attribution[\s-]*share[\s-]*alike", re.IGNORECASE),
+    ),
+    ("CC-BY", re.compile(r"\bcc[\s-]*by\b|licenses/by/|creative commons attribution\b", re.IGNORECASE)),
+)
 EXCLUDED_JATS_TAGS = {
     "ack",
     "address",
@@ -80,6 +102,11 @@ class Paper:
     content_source: str
     is_pinned: bool
     sections: list[Section]
+    # Canonical licence ID when the licence permits commercial reuse, else None.
+    reuse_license: str | None = None
+    # Upstream version actually indexed (for example arXiv "v2") and when it was fetched.
+    source_version: str | None = None
+    retrieved_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -89,6 +116,9 @@ class Chunk:
     section: str
     text: str
     word_count: int
+    # Other papers whose text produced exactly this chunk. The text is embedded once,
+    # but every listed paper stays citable.
+    alias_paper_ids: tuple[str, ...] = ()
 
 
 class _TextExtractor(HTMLParser):
@@ -159,6 +189,27 @@ def publication_type(record: dict[str, Any]) -> str | None:
         values = [record["pubType"]]
     cleaned = [clean_whitespace(str(item)) for item in values if clean_whitespace(str(item))]
     return "; ".join(cleaned) or None
+
+
+def license_denied(*values: str | None) -> bool:
+    """True when any licence text carries non-commercial or no-derivatives terms."""
+    return any(value and LICENSE_DENY_RE.search(value) for value in values)
+
+
+def classify_reuse_license(*values: str | None) -> str | None:
+    """Return a canonical ID for a commercially reusable licence, else None.
+
+    All supplied values (Europe PMC record licence, JATS licence, registry licence) are
+    considered together. One denied value rejects the whole set. Unknown text is None.
+    """
+    present = [value for value in values if value and value.strip()]
+    if not present or license_denied(*present):
+        return None
+    combined = " ".join(present)
+    for license_id, pattern in LICENSE_PATTERNS:
+        if pattern.search(combined):
+            return license_id
+    return None
 
 
 def node_text(node: ET.Element) -> str:
@@ -328,13 +379,102 @@ def parse_arxiv_html(document: str) -> list[Section]:
     return unique
 
 
+ATOM_NS = {"atom": "http://www.w3.org/2005/Atom"}
+
+
+def parse_xml_document(text: str, what: str) -> ET.Element:
+    try:
+        return ET.fromstring(text)
+    except ET.ParseError as exc:
+        raise ValueError(f"{what} is not valid XML: {exc}") from exc
+
+
+def fetch_arxiv_metadata(
+    session: requests.Session, arxiv_id: str, version: str, timeout: float
+) -> dict[str, Any]:
+    """Fetch bibliographic facts for one exact arXiv version.
+
+    Title, authors and dates come from the arXiv Atom API for ``{id}{version}``. The
+    licence comes from arXiv OAI-PMH. Nothing is filled in from local data, so a
+    failed lookup is an error rather than a silent fallback.
+    """
+    versioned = f"{arxiv_id}{version}"
+    response = session.get(
+        ARXIV_ATOM_API,
+        params={"id_list": versioned},
+        timeout=timeout,
+        headers={"Accept": "application/atom+xml"},
+    )
+    response.raise_for_status()
+    root = parse_xml_document(response.text, f"arXiv Atom response for {versioned}")
+    entries = root.findall("atom:entry", ATOM_NS)
+    if len(entries) != 1:
+        raise ValueError(f"arXiv returned {len(entries)} entries for {versioned}")
+    entry = entries[0]
+    entry_id = clean_whitespace(entry.findtext("atom:id", "", ATOM_NS))
+    if not entry_id.endswith(f"/abs/{versioned}"):
+        raise ValueError(f"arXiv returned {entry_id or 'no id'} instead of {versioned}")
+    title = clean_whitespace(entry.findtext("atom:title", "", ATOM_NS))
+    authors = [
+        clean_whitespace(node.text)
+        for node in entry.findall("atom:author/atom:name", ATOM_NS)
+        if clean_whitespace(node.text)
+    ]
+    summary = clean_whitespace(entry.findtext("atom:summary", "", ATOM_NS)) or None
+    published = clean_whitespace(entry.findtext("atom:published", "", ATOM_NS)) or None
+    updated = clean_whitespace(entry.findtext("atom:updated", "", ATOM_NS)) or None
+    if not title or not authors:
+        raise ValueError(f"arXiv metadata for {versioned} has no title or authors")
+
+    oai = session.get(
+        ARXIV_OAI_API,
+        params={
+            "verb": "GetRecord",
+            "identifier": f"oai:arXiv.org:{arxiv_id}",
+            "metadataPrefix": "arXiv",
+        },
+        timeout=timeout,
+        headers={"Accept": "application/xml"},
+    )
+    oai.raise_for_status()
+    oai_root = parse_xml_document(oai.text, f"arXiv OAI-PMH record for {arxiv_id}")
+    license_url = next(
+        (
+            clean_whitespace(node.text)
+            for node in oai_root.iter()
+            if local_name(node.tag) == "license" and clean_whitespace(node.text)
+        ),
+        None,
+    )
+    return {
+        "title": title,
+        "authors": authors,
+        "summary": summary,
+        "published": published,
+        "updated": updated,
+        "license": license_url,
+        "abs_url": f"https://arxiv.org/abs/{versioned}",
+        "html_url": f"https://arxiv.org/html/{versioned}",
+        "doi": f"10.48550/arXiv.{arxiv_id}",
+    }
+
+
 def load_pinned_papers(
     path: Path, session: requests.Session, timeout: float
 ) -> list[Paper]:
-    """Fetch trusted OA sources that must be present even when the Europe PMC query changes."""
+    """Fetch trusted OA sources that must be present even when the Europe PMC query changes.
+
+    The registry stores only identifiers and the reviewed role of each source. Every
+    bibliographic fact and all indexed text are fetched for the pinned version at build
+    time, together with ``retrieved_at``. Any failure stops the build.
+    """
     if not path.exists():
         raise FileNotFoundError(f"Pinned-source file not found: {path}")
     payload = json.loads(path.read_text(encoding="utf-8"))
+    if payload.get("schema_version") != SCHEMA_VERSION:
+        raise ValueError(
+            f"{path.name} schema {payload.get('schema_version')!r} is not supported; expected {SCHEMA_VERSION}"
+        )
     specs = payload.get("sources", [])
     if not isinstance(specs, list):
         raise ValueError("pinned_sources.json must contain a sources list")
@@ -343,45 +483,60 @@ def load_pinned_papers(
     for spec in specs:
         if not isinstance(spec, dict):
             raise ValueError("Each pinned source must be an object")
-        title = clean_whitespace(spec.get("title")) or "Untitled pinned source"
-        fallback = clean_whitespace(spec.get("fallback_summary"))
-        sections: list[Section] = []
-        content_source = "pinned_fallback_summary"
-        content_url = clean_whitespace(spec.get("content_url"))
-        if content_url:
-            try:
-                response = session.get(content_url, timeout=timeout, headers={"Accept": "text/html"})
-                response.raise_for_status()
-                sections = parse_arxiv_html(response.text)
-                if sections:
-                    content_source = "arxiv_oa_html"
-            except (requests.RequestException, RuntimeError, ValueError) as exc:
-                LOGGER.warning("Pinned full text unavailable for %s; using summary: %s", title, exc)
-        if not sections and fallback:
-            sections = [Section("Official summary", fallback)]
-        if not sections:
-            raise ValueError(f"Pinned source has no usable content or fallback: {title}")
-
+        paper_id = clean_whitespace(spec.get("paper_id"))
+        arxiv_id = clean_whitespace(spec.get("arxiv_id"))
+        version = clean_whitespace(spec.get("arxiv_version"))
+        if not paper_id:
+            raise ValueError("Each pinned source needs a paper_id")
+        if not ARXIV_ID_RE.fullmatch(arxiv_id) or not ARXIV_VERSION_RE.fullmatch(version):
+            raise ValueError(f"Pinned source {paper_id} needs arxiv_id like 2511.02374 and arxiv_version like v2")
+        versioned = f"{arxiv_id}{version}"
+        try:
+            metadata = fetch_arxiv_metadata(session, arxiv_id, version, timeout)
+            reuse_license = classify_reuse_license(metadata["license"])
+            if not reuse_license:
+                raise ValueError(f"licence {metadata['license']!r} is not commercially reusable")
+            response = session.get(metadata["html_url"], timeout=timeout, headers={"Accept": "text/html"})
+            response.raise_for_status()
+            sections = parse_arxiv_html(response.text)
+            # Some arXiv HTML renderings (including 2511.02374v2) have no .ltx_abstract
+            # element. The abstract returned by the API for the same version is used instead.
+            has_abstract = any(section.name.casefold() == "abstract" for section in sections)
+            if not has_abstract and metadata["summary"]:
+                sections.insert(0, Section("Abstract", metadata["summary"]))
+            if not sections:
+                raise ValueError(f"no usable sections in {metadata['html_url']}")
+        except (requests.RequestException, ValueError) as exc:
+            raise RuntimeError(
+                f"Pinned source arXiv:{versioned} could not be loaded ({exc}). "
+                "Restore network access or rerun with --no-pinned-sources."
+            ) from exc
+        retrieved_at = utc_now()
+        published = metadata["published"]
         papers.append(
             Paper(
-                paper_id=clean_whitespace(spec.get("paper_id")) or stable_paper_id(spec),
-                source_url=clean_whitespace(spec.get("source_url")) or content_url,
+                paper_id=paper_id,
+                source_url=metadata["abs_url"],
                 pmid=None,
                 pmcid=None,
-                doi=clean_whitespace(spec.get("doi")) or None,
-                title=title,
-                journal=clean_whitespace(spec.get("journal")) or None,
-                year=safe_int(spec.get("year")),
-                author_string=clean_whitespace(spec.get("authors")) or None,
-                is_open_access=bool(spec.get("is_open_access", True)),
-                citation_count=safe_int(spec.get("citation_count")),
+                doi=metadata["doi"],
+                title=metadata["title"],
+                journal="arXiv",
+                year=safe_int(published[:4]) if published else None,
+                author_string=", ".join(metadata["authors"]),
+                is_open_access=True,
+                citation_count=None,
                 publication_type=clean_whitespace(spec.get("publication_type")) or None,
-                license=clean_whitespace(spec.get("license")) or None,
-                content_source=content_source,
+                license=metadata["license"],
+                content_source="arxiv_oa_html",
                 is_pinned=True,
                 sections=sections,
+                reuse_license=reuse_license,
+                source_version=version,
+                retrieved_at=retrieved_at,
             )
         )
+        LOGGER.info("Pinned arXiv:%s with %d sections", versioned, len(sections))
     return papers
 
 
@@ -432,17 +587,30 @@ def record_to_paper(
     abstract = strip_markup(record.get("abstractText"))
     oa_flag = str(record.get("isOpenAccess") or "").strip().upper() in {"Y", "YES", "TRUE", "1"}
     sections: list[Section] = []
-    license_value = clean_whitespace(record.get("license")) or None
+    record_license = clean_whitespace(record.get("license")) or None
+    license_value = record_license
+    reuse_license = classify_reuse_license(record_license)
     content_source = "abstract_metadata"
 
-    # This is the sole full-text gate: both Europe PMC OA status and PMCID are required.
-    if oa_flag and pmcid:
+    # Full-text gate: Europe PMC OA status, a PMCID, and a licence that permits commercial
+    # reuse without NC/ND terms. Records already marked NC/ND are not downloaded at all.
+    if oa_flag and pmcid and license_denied(record_license):
+        LOGGER.info("Skipping full text for %s: licence %r is NC/ND", pmcid, record_license)
+    elif oa_flag and pmcid:
         try:
             xml_text = get_full_text_xml(session, pmcid, timeout)
-            sections, xml_license = parse_jats(xml_text)
-            license_value = xml_license or license_value
-            if sections:
+            parsed_sections, xml_license = parse_jats(xml_text)
+            license_value = xml_license or record_license
+            reuse_license = classify_reuse_license(xml_license, record_license)
+            if parsed_sections and reuse_license:
+                sections = parsed_sections
                 content_source = "europe_pmc_oa_fulltext_xml"
+            elif parsed_sections:
+                LOGGER.info(
+                    "Discarding full text for %s: licence %r is not commercially reusable",
+                    pmcid,
+                    license_value,
+                )
         except (requests.RequestException, ValueError) as exc:
             LOGGER.warning("Full text unavailable for %s; using abstract: %s", pmcid, exc)
 
@@ -468,6 +636,8 @@ def record_to_paper(
         content_source=content_source,
         is_pinned=False,
         sections=sections,
+        reuse_license=reuse_license,
+        retrieved_at=utc_now(),
     )
 
 
@@ -530,6 +700,11 @@ def fetch_corpus(
     complete = False
     if checkpoint_path.exists():
         checkpoint = json.loads(checkpoint_path.read_text(encoding="utf-8"))
+        if checkpoint.get("schema_version") != SCHEMA_VERSION:
+            raise ValueError(
+                f"Existing checkpoint has schema {checkpoint.get('schema_version')!r}, expected "
+                f"{SCHEMA_VERSION}. Its corpus predates the licence gate; rerun with --fresh."
+            )
         if checkpoint.get("query") != query:
             raise ValueError(
                 "Existing checkpoint uses a different query. Choose another output directory or pass --fresh."
@@ -597,7 +772,8 @@ def chunk_papers(
         raise ValueError("min_words must be between 1 and target_words")
 
     chunks: list[Chunk] = []
-    seen_text: set[str] = set()
+    # Text digest -> position of the canonical chunk in ``chunks``.
+    seen_text: dict[str, int] = {}
     step = target_words - overlap_words
     for paper in sorted(papers, key=lambda item: item.paper_id):
         for section_index, section in enumerate(paper.sections):
@@ -612,8 +788,17 @@ def chunk_papers(
                 text = clean_whitespace(" ".join(window))
                 text_digest = hashlib.sha256(text.casefold().encode("utf-8")).hexdigest()
                 if text_digest in seen_text:
+                    # Identical text is embedded once. A different paper is recorded as an
+                    # alias so it can still be cited; repeats inside one paper are dropped.
+                    position = seen_text[text_digest]
+                    canonical = chunks[position]
+                    if paper.paper_id != canonical.paper_id and paper.paper_id not in canonical.alias_paper_ids:
+                        chunks[position] = replace(
+                            canonical,
+                            alias_paper_ids=tuple(sorted((*canonical.alias_paper_ids, paper.paper_id))),
+                        )
                     continue
-                seen_text.add(text_digest)
+                seen_text[text_digest] = len(chunks)
                 identity = f"{paper.paper_id}|{section_index}|{start}|{text_digest}"
                 chunk_id = "chunk_" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:28]
                 chunks.append(
@@ -652,7 +837,10 @@ def create_sqlite(path: Path, papers: Sequence[Paper], chunks: Sequence[Chunk]) 
                 publication_type TEXT,
                 license TEXT,
                 content_source TEXT NOT NULL,
-                is_pinned INTEGER NOT NULL
+                is_pinned INTEGER NOT NULL,
+                reuse_license TEXT,
+                source_version TEXT,
+                retrieved_at TEXT
             );
             CREATE TABLE chunks (
                 chunk_id TEXT PRIMARY KEY,
@@ -662,6 +850,11 @@ def create_sqlite(path: Path, papers: Sequence[Paper], chunks: Sequence[Chunk]) 
                 word_count INTEGER NOT NULL
             );
             CREATE INDEX chunks_paper_id_idx ON chunks(paper_id);
+            CREATE TABLE chunk_aliases (
+                chunk_id TEXT NOT NULL REFERENCES chunks(chunk_id),
+                paper_id TEXT NOT NULL REFERENCES papers(paper_id),
+                PRIMARY KEY (chunk_id, paper_id)
+            );
             CREATE VIRTUAL TABLE chunk_fts USING fts5(
                 chunk_id UNINDEXED,
                 title,
@@ -673,7 +866,7 @@ def create_sqlite(path: Path, papers: Sequence[Paper], chunks: Sequence[Chunk]) 
         )
         connection.executemany(
             """
-            INSERT INTO papers VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO papers VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             [
                 (
@@ -692,6 +885,9 @@ def create_sqlite(path: Path, papers: Sequence[Paper], chunks: Sequence[Chunk]) 
                     paper.license,
                     paper.content_source,
                     int(paper.is_pinned),
+                    paper.reuse_license,
+                    paper.source_version,
+                    paper.retrieved_at,
                 )
                 for paper in sorted(papers, key=lambda item: item.paper_id)
             ],
@@ -700,6 +896,10 @@ def create_sqlite(path: Path, papers: Sequence[Paper], chunks: Sequence[Chunk]) 
         connection.executemany(
             "INSERT INTO chunks VALUES (?, ?, ?, ?, ?)",
             [(c.chunk_id, c.paper_id, c.section, c.text, c.word_count) for c in chunks],
+        )
+        connection.executemany(
+            "INSERT INTO chunk_aliases VALUES (?, ?)",
+            [(c.chunk_id, alias) for c in chunks for alias in c.alias_paper_ids],
         )
         connection.executemany(
             "INSERT INTO chunk_fts(chunk_id, title, section, text) VALUES (?, ?, ?, ?)",
@@ -863,6 +1063,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             p.content_source in {"europe_pmc_oa_fulltext_xml", "arxiv_oa_html"} for p in papers
         ),
         "chunk_count": len(chunks),
+        "chunk_alias_count": sum(len(c.alias_paper_ids) for c in chunks),
+        "fulltext_license_policy": "full text only for CC0, CC BY or CC BY-SA without NC/ND terms",
         "chunk_words": args.chunk_words,
         "chunk_overlap": args.chunk_overlap,
         "min_chunk_words": args.min_chunk_words,
