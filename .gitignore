@@ -4,4 +4,12 @@ ayurparam-api/
 
 __pycache__/
 *.py[cod]
-rag/index_output/
+.pytest_cache/
+
+# Generated RAG artifacts. They contain third-party text under per-record licences
+# (including CC BY-SA share-alike terms), so they must never be committed by accident.
+# Patterns without a leading slash match at any depth.
+index_output/
+classical_output/
+ayurveda_index/
+classical_library/

@@ -1,0 +1,4 @@
+# Test-only dependencies. The tests do not need faiss, numpy or sentence-transformers.
+requests>=2.31,<3
+beautifulsoup4>=4.12,<5
+pytest>=8,<10
