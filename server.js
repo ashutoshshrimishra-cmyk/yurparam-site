@@ -7,10 +7,12 @@ const pagePath = path.join(__dirname, "index.html");
 const explorePagePath = path.join(__dirname, "explore.html");
 const assetsPath = path.join(__dirname, "assets");
 const files = new Map([
-  ["/", { path: pagePath, type: "text/html; charset=utf-8" }],
-  ["/index.html", { path: pagePath, type: "text/html; charset=utf-8" }],
+  ["/", { path: explorePagePath, type: "text/html; charset=utf-8" }],
+  ["/index.html", { path: explorePagePath, type: "text/html; charset=utf-8" }],
   ["/explore", { path: explorePagePath, type: "text/html; charset=utf-8" }],
   ["/explore.html", { path: explorePagePath, type: "text/html; charset=utf-8" }],
+  ["/chat", { path: pagePath, type: "text/html; charset=utf-8" }],
+  ["/chat.html", { path: pagePath, type: "text/html; charset=utf-8" }],
   ["/assets/9028195-clean.jpg", { path: path.join(assetsPath, "9028195-clean.jpg"), type: "image/jpeg" }],
   ["/assets/9028195.jpg", { path: path.join(assetsPath, "9028195.jpg"), type: "image/jpeg" }],
   ["/assets/explore.css", { path: path.join(assetsPath, "explore.css"), type: "text/css; charset=utf-8" }],
