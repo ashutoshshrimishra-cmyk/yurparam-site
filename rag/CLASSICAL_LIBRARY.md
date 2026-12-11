@@ -25,6 +25,8 @@ Neither upstream repository has a top-level license that can authorize the compl
 
 The initial allowlist covers Public Domain, CC BY 4.0, and CC BY-SA 3.0/4.0. Adding a source under another license requires an explicit, reviewed allowlist entry. A registry claim alone never bypasses the TEI-header check.
 
+Non-commercial or no-derivatives terms reject a file even when an allowlisted phrase is also present. The check covers the availability text and attribute values such as `ref/@target`. The TEI `availability/@status` value is stored as `availability_status`. All 12 current files say `restricted` while their text grants CC BY-SA 3.0; that combination needs human licence review before redistribution and does not by itself reject a file.
+
 The inspected Suśruta and SARIT files state Creative Commons Attribution-ShareAlike 3.0 terms. Preserve attribution and ShareAlike obligations when redistributing source text or derived corpora. The output attributes Aṣṭāṅgahṛdaya to SARIT, R. P. Das, R. E. Emmerick, and the additional TEI contributors named in its header.
 
 ## Edition status and evidence category
@@ -130,7 +132,8 @@ Important fields in each `classical_passages.jsonl` row are:
       "license_id": "CC-BY-SA-3.0",
       "license_name": "…",
       "matched_phrase": "…",
-      "availability_text": "…"
+      "availability_text": "…",
+      "availability_status": "restricted"
     }
   }
 }
