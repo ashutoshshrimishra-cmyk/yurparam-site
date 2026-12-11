@@ -578,7 +578,7 @@ svg {
 }
 
 .story-image--cool img {
-  filter: saturate(0.66) hue-rotate(12deg) contrast(0.92) brightness(1.03);
+  filter: saturate(0.9) contrast(0.96) brightness(1.02);
 }
 
 .summary-copy {
