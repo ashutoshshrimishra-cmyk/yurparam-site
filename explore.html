@@ -38,7 +38,7 @@
   <div class="app-shell">
     <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
       <nav class="primary-nav">
-        <button class="nav-item nav-item--prominent" type="button" data-open-chat aria-controls="chatDrawer" aria-label="Open the chatbot panel">
+        <button class="nav-item nav-item--prominent nav-item--ask" id="askTrigger" type="button" aria-controls="askStrip" aria-expanded="false">
           <svg><use href="#icon-message"/></svg>
           <span>Ask a Question</span>
         </button>
@@ -340,6 +340,17 @@
       </div>
     </section>
   </div>
+
+  <form class="ask-strip" id="askStrip" role="search" aria-label="Ask a question">
+    <div class="ask-strip-inner">
+      <label class="sr-only" for="askInput">Your question</label>
+      <input id="askInput" name="question" type="search" placeholder="Type your question…" autocomplete="off" maxlength="300" enterkeyhint="search">
+      <button class="ask-strip-search" type="submit">
+        <svg><use href="#icon-search"/></svg>
+        <span>Search</span>
+      </button>
+    </div>
+  </form>
 
   <button class="chat-backdrop" id="chatBackdrop" type="button" aria-label="Close chatbot panel" hidden></button>
 

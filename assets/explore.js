@@ -23,7 +23,12 @@
   const signInPassword = document.querySelector("#signInPassword");
   const passwordToggle = document.querySelector("#passwordToggle");
   const continueAsGuest = document.querySelector("#continueAsGuest");
+  const askTrigger = document.querySelector("#askTrigger");
+  const askStrip = document.querySelector("#askStrip");
+  const askInput = document.querySelector("#askInput");
+  const desktopLayout = window.matchMedia("(min-width: 821px)");
   let toastTimer;
+  let askOpenedByKeyboard = false;
   let signInHideTimer;
   let chatBackdropTimer;
   let chatPending = false;
@@ -74,6 +79,51 @@
     syncBodyScroll();
   }
 
+  function isAskOpen() {
+    return document.body.classList.contains("ask-is-open");
+  }
+
+  // Anchors the strip to the Ask a Question row. Layout offsets are used (not bounding boxes)
+  // so the result does not change while the sidebar or the item is mid-transition.
+  function placeAskStrip() {
+    const root = document.body.style;
+
+    if (!desktopLayout.matches) {
+      ["--ask-top", "--ask-left", "--ask-height", "--ask-slide"].forEach((name) => root.removeProperty(name));
+      return;
+    }
+
+    const nav = askTrigger.offsetParent;
+    const top = sidebar.getBoundingClientRect().top + nav.offsetTop + askTrigger.offsetTop - sidebar.scrollTop;
+    const triggerRight = nav.offsetLeft + askTrigger.offsetLeft + askTrigger.offsetWidth;
+
+    root.setProperty("--ask-top", `${top}px`);
+    root.setProperty("--ask-left", `${sidebar.offsetWidth}px`);
+    root.setProperty("--ask-height", `${askTrigger.offsetHeight}px`);
+    root.setProperty("--ask-slide", `${Math.max(0, sidebar.clientWidth - triggerRight)}px`);
+  }
+
+  function setAskStrip(open, { restoreFocus = false } = {}) {
+    if (open === isAskOpen()) return;
+
+    if (open) {
+      setSidebar(false);
+      placeAskStrip();
+    }
+
+    document.body.classList.toggle("ask-is-open", open);
+    askTrigger?.setAttribute("aria-expanded", String(open));
+
+    if (open) {
+      askInput?.focus({ preventScroll: true });
+    } else if (restoreFocus) {
+      // Keyboard users get their place back. After a mouse open, just drop focus so the
+      // hover sidebar is free to slide away instead of staying pinned by a focused item.
+      if (askOpenedByKeyboard) askTrigger?.focus({ preventScroll: true });
+      else if (askStrip.contains(document.activeElement)) document.activeElement.blur();
+    }
+  }
+
   function setSignInModal(open) {
     window.clearTimeout(signInHideTimer);
 
@@ -102,6 +152,7 @@
 
     if (open) {
       setSidebar(false);
+      setAskStrip(false);
       lastChatTrigger = trigger ?? chatLauncher;
       if (chatBackdrop) {
         chatBackdrop.hidden = false;
@@ -111,9 +162,6 @@
 
     document.body.classList.toggle("chat-is-open", open);
     chatLauncher?.setAttribute("aria-expanded", String(open));
-    document.querySelectorAll("[data-open-chat]").forEach((button) => {
-      button.setAttribute("aria-expanded", String(open));
-    });
 
     if (!open && chatBackdrop) {
       chatBackdropTimer = window.setTimeout(() => {
@@ -285,9 +333,33 @@
   chatCloseButton?.addEventListener("click", () => setChatDrawer(false));
   chatBackdrop?.addEventListener("click", () => setChatDrawer(false));
 
-  document.querySelectorAll("[data-open-chat]").forEach((button) => {
-    button.addEventListener("click", () => setChatDrawer(true, button));
+  askTrigger?.addEventListener("click", (event) => {
+    askOpenedByKeyboard = event.detail === 0; // a keyboard-activated click reports detail 0
+    setAskStrip(!isAskOpen());
   });
+
+  askStrip?.addEventListener("submit", (event) => {
+    event.preventDefault();
+
+    if (!askInput.value.trim()) {
+      askInput.focus({ preventScroll: true });
+      showToast("Type a question first.");
+      return;
+    }
+
+    showToast("Search isn't connected yet. This is the interface only.");
+  });
+
+  // A press anywhere outside the strip and its trigger dismisses it. The typed text is kept.
+  document.addEventListener("pointerdown", (event) => {
+    if (!isAskOpen()) return;
+    if (askStrip.contains(event.target) || askTrigger.contains(event.target)) return;
+    setAskStrip(false);
+  });
+
+  sidebar?.addEventListener("scroll", () => {
+    if (isAskOpen()) placeAskStrip();
+  }, { passive: true });
 
   drawerChatForm?.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -323,6 +395,12 @@
       return;
     }
 
+    if (isAskOpen()) {
+      event.preventDefault(); // keep the typed text instead of the browser's native search-field clear
+      setAskStrip(false, { restoreFocus: true });
+      return;
+    }
+
     if (sidebar.classList.contains("is-open")) {
       setSidebar(false);
       menuButton?.focus();
@@ -331,6 +409,7 @@
 
   window.addEventListener("resize", () => {
     if (window.innerWidth > 820 && sidebar.classList.contains("is-open")) setSidebar(false);
+    if (isAskOpen()) placeAskStrip();
   });
 
   document.querySelectorAll("[data-topic]").forEach((button) => {
