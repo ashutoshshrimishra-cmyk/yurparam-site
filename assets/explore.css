@@ -283,7 +283,9 @@ body.ask-is-open .nav-item--ask {
   box-shadow: none;
 }
 
-body.ask-is-open .nav-item--ask::before {
+/* The pill also stays lit while the strip retracts, so closing is the opening played backwards. */
+body.ask-is-open .nav-item--ask::before,
+body.ask-closing .nav-item--ask::before {
   opacity: 1;
 }
 
@@ -2449,8 +2451,10 @@ body.signin-is-open .signin-modal {
     transition-delay: 0s;
   }
 
-  /* Stay open for as long as the Ask strip is attached to it. */
-  body.ask-is-open .sidebar {
+  /* Stay open while the Ask strip is attached, and until it has finished retracting into the sidebar.
+     Without the closing hold, the sidebar slid away first and left the strip floating by itself. */
+  body.ask-is-open .sidebar,
+  body.ask-closing .sidebar {
     box-shadow: 18px 0 46px rgba(2, 36, 34, 0.26);
     transform: translate3d(0, 0, 0);
     transition-delay: 0s;
@@ -2484,7 +2488,7 @@ body.signin-is-open .signin-modal {
     0 0 0 1px rgba(10, 111, 104, 0.1);
   visibility: hidden;
   transition:
-    width var(--ask-duration) var(--ask-ease),
+    width var(--ask-width-duration, var(--ask-duration)) var(--ask-ease),
     box-shadow 200ms ease,
     visibility 0s linear var(--ask-duration);
 }
