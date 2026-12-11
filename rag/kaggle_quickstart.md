@@ -4,7 +4,7 @@ Run indexing in a **separate Kaggle session**, or unload AyurParam and clear CPU
 
 Build a **500-paper pilot first**. Inspect search quality, runtime, and licenses before resuming toward the **full approximately 8k papers**. Europe PMC's live result count can vary.
 
-Full text is **open-access only** and is requested only for records marked OA with a PMCID. Other papers use abstract metadata. The code does not scrape publisher PDFs.
+Full text is **open-access only** and is requested only for records marked OA with a PMCID. Other papers use abstract metadata. The code does not scrape publisher PDFs. The CC BY official AyurParam paper is also fetched from public arXiv HTML as a pinned trusted source, so model-identity answers can be grounded in its own documentation.
 
 ## 1. Make the code available
 
