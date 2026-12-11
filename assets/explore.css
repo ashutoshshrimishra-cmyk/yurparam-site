@@ -1303,7 +1303,7 @@ body.chat-is-open .chat-backdrop {
   color: var(--ink);
   background: #f7faf7;
   box-shadow: -22px 0 55px rgba(5, 45, 43, 0.24);
-  transform: translateX(105%);
+  transform: translateX(100%);
   visibility: hidden;
   pointer-events: none;
   transition:
@@ -1637,8 +1637,9 @@ body.chat-is-open .chat-drawer {
   transform: translate(110%, -50%);
   pointer-events: none;
   cursor: pointer;
-  will-change: transform, opacity;
+  will-change: right, transform, opacity;
   transition:
+    right 1500ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 1800ms cubic-bezier(0.16, 1, 0.3, 1),
     background 180ms ease,
     opacity 1400ms ease;
@@ -1679,11 +1680,11 @@ body.chat-launcher-ready:not(.chat-is-open) .chat-launcher {
   white-space: nowrap;
 }
 
-body.chat-is-open .chat-launcher {
-  right: 0;
-  opacity: 0;
-  transform: translate(110%, -50%);
-  pointer-events: none;
+body.chat-is-open.chat-launcher-ready .chat-launcher {
+  right: var(--chat-drawer-width);
+  opacity: 1;
+  transform: translateY(-50%);
+  pointer-events: auto;
 }
 
 @media (max-width: 620px) {
@@ -1695,8 +1696,10 @@ body.chat-is-open .chat-launcher {
     border-left: 0;
   }
 
-  body.chat-is-open .chat-launcher {
+  body.chat-is-open.chat-launcher-ready .chat-launcher {
+    right: 0;
     opacity: 0;
+    transform: translate(110%, -50%);
     pointer-events: none;
   }
 
