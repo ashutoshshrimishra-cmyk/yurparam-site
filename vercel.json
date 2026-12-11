@@ -8,9 +8,13 @@
   ],
   "routes": [
     { "src": "/api/chat", "dest": "/api/chat.mjs" },
+    { "src": "/chat", "dest": "/index.html" },
+    { "src": "/chat.html", "dest": "/index.html" },
+    { "src": "/", "dest": "/explore.html" },
+    { "src": "/index.html", "dest": "/explore.html" },
     { "src": "/explore", "dest": "/explore.html" },
     { "src": "/explore.html", "dest": "/explore.html" },
     { "src": "/assets/(.*)", "dest": "/assets/$1" },
-    { "src": "/(.*)", "dest": "/index.html" }
+    { "src": "/(.*)", "dest": "/explore.html" }
   ]
 }
