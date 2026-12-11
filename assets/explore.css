@@ -21,7 +21,7 @@
   --gold: #e0a43a;
   --shadow: 0 12px 36px rgba(24, 65, 60, 0.09);
   --soft-shadow: 0 5px 16px rgba(24, 65, 60, 0.075);
-  --chat-launcher-width: 64px;
+  --chat-launcher-width: 46px;
   --chat-drawer-width: min(440px, calc(100vw - var(--chat-launcher-width) - 6px));
   color-scheme: light;
   font-family: "DM Sans", "Segoe UI", sans-serif;
@@ -176,6 +176,8 @@ svg {
 
 .nav-item,
 .focus-item {
+  position: relative;
+  isolation: isolate;
   display: flex;
   width: 100%;
   align-items: center;
@@ -190,7 +192,25 @@ svg {
   line-height: 1.25;
   text-align: left;
   cursor: pointer;
-  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    transform 220ms ease,
+    box-shadow 220ms ease;
+}
+
+/* Raised pill that fades in under the hovered or keyboard-focused item.
+   It uses the same teal as the Ask a Question button. */
+.nav-item::before,
+.focus-item::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  border-radius: inherit;
+  background: linear-gradient(135deg, #2fa89c, #258c82);
+  opacity: 0;
+  transition: opacity 220ms ease;
 }
 
 .nav-item:hover,
@@ -198,8 +218,31 @@ svg {
 .focus-item:hover,
 .focus-item:focus-visible {
   color: #fff;
-  background: rgba(255, 255, 255, 0.11);
   outline: none;
+  box-shadow: 0 6px 13px rgba(1, 38, 37, 0.2);
+  transform: translateY(-1px);
+}
+
+.nav-item:hover::before,
+.nav-item:focus-visible::before,
+.focus-item:hover::before,
+.focus-item:focus-visible::before {
+  opacity: 1;
+}
+
+.focus-item:hover,
+.focus-item:focus-visible {
+  box-shadow: 0 4px 10px rgba(1, 38, 37, 0.2);
+}
+
+/* Ask a Question is already raised, so on hover it just brightens and lifts a little more. */
+.nav-item--prominent::before {
+  background: linear-gradient(135deg, #3bbcaf, #2b9c91);
+}
+
+.nav-item--prominent:hover,
+.nav-item--prominent:focus-visible {
+  box-shadow: 0 9px 18px rgba(1, 38, 37, 0.28);
 }
 
 .nav-item:active,
@@ -254,7 +297,16 @@ svg {
 .focus-item.is-active {
   color: #fff;
   background: rgba(211, 222, 142, 0.18);
+}
+
+/* The gold marker lives on ::after so the hover pill (::before) cannot cover it. */
+.focus-item.is-active::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  border-radius: inherit;
   box-shadow: inset 2px 0 #d9d88c;
+  pointer-events: none;
 }
 
 .sidebar-note {
@@ -1632,23 +1684,22 @@ body.chat-is-open .chat-drawer > :not(.chat-launcher) {
   right: auto;
   display: flex;
   width: var(--chat-launcher-width);
-  min-height: 250px;
+  min-height: 174px;
   align-items: center;
   flex-direction: column;
   justify-content: center;
-  gap: 18px;
-  padding: 20px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  gap: 10px;
+  padding: 10px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-right: 0;
-  border-radius: 20px 0 0 20px;
+  border-radius: 13px 0 0 13px;
   color: #fff;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 26%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 26%),
     linear-gradient(180deg, #0a403d, #041f1e);
   box-shadow:
-    -16px 14px 38px rgba(2, 30, 29, 0.42),
-    -3px 0 10px rgba(2, 30, 29, 0.28),
-    inset 1px 0 0 rgba(255, 255, 255, 0.16);
+    -10px 8px 26px rgba(2, 30, 29, 0.3),
+    inset 1px 0 0 rgba(255, 255, 255, 0.14);
   opacity: 0;
   transform: translate(10%, -50%);
   pointer-events: none;
@@ -1681,36 +1732,34 @@ body.chat-launcher-ready .chat-launcher {
 
 .chat-launcher-icon {
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: 28px;
+  height: 28px;
   place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
 }
 
 .chat-launcher-icon svg {
-  width: 22px;
-  height: 22px;
+  width: 16px;
+  height: 16px;
 }
 
 .chat-launcher-label {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.2em;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   white-space: nowrap;
 }
 
 @media (max-width: 620px) {
   :root {
-    --chat-launcher-width: 54px;
+    --chat-launcher-width: 42px;
   }
 
   .chat-launcher {
-    min-height: 210px;
-    padding-inline: 8px;
+    min-height: 148px;
   }
 }
 
