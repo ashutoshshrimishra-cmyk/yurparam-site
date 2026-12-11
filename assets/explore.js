@@ -340,4 +340,7 @@
   });
 
   activateTab("integrated");
+  window.setTimeout(() => {
+    window.requestAnimationFrame(() => document.body.classList.add("chat-launcher-ready"));
+  }, 180);
 })();
