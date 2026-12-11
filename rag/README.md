@@ -14,13 +14,17 @@ TITLE_ABS:(Ayurveda OR Ayurvedic OR Panchakarma OR Rasayana OR Prakriti)
 
 You can replace it with `--query`. Search results use cursor pagination, retry transient failures with backoff, send a descriptive User-Agent, and checkpoint to `corpus.jsonl` plus `checkpoint.json`.
 
-**Full text is OA only.** `build_index.py` requests Europe PMC `fullTextXML` only when the search record is marked open access and has a PMCID. Otherwise it indexes abstract metadata. It never downloads or scrapes publisher PDFs. An OA flag is not a blanket reuse license: inspect each record's stored `license` and source page before redistribution.
+**Full text needs OA, a PMCID, and a commercially reusable licence.** `build_index.py` indexes Europe PMC `fullTextXML` only when the record is open access, has a PMCID, and its licence (Europe PMC `license` field plus the JATS `<license>` element) is CC0, CC BY, or CC BY-SA with no non-commercial or no-derivatives terms. A record already marked NC/ND is not downloaded. When the JATS licence turns out to be NC/ND or unrecognisable, the body is discarded and the abstract metadata is indexed instead. In a 20-record live sample of OA Ayurveda papers on 11 Dec 2026, 8 were CC BY (full text) and 12 were CC BY-NC or CC BY-NC-ND (abstract only). Publisher PDFs are never downloaded or scraped. Abstract metadata has its own copyright; review it before redistributing an index.
 
-Stored paper metadata includes source URL, PMID, PMCID, DOI, title, journal, year, author string, OA flag, citation count, publication type, extracted license, pinned/trusted status, and whether content came from abstract metadata or OA full text.
+Stored paper metadata includes source URL, PMID, PMCID, DOI, title, journal, year, author string, OA flag, citation count, publication type, extracted licence text, `reuse_license` (canonical ID or null), `retrieved_at`, `source_version` where the upstream is versioned, pinned/trusted status, and whether content came from abstract metadata or OA full text.
+
+Identical chunk text from different papers is embedded once. The other papers are stored in `chunk_aliases` and returned in each hit's `also_in` list, so every paper stays citable.
+
+Index schema is `1.1`. The retriever refuses older indexes, and resuming a `1.0` checkpoint requires `--fresh` because that corpus predates the licence gate.
 
 ### Pinned official model paper
 
-`pinned_sources.json` always adds the CC BY official paper **AyurParam: A State-of-the-Art Bilingual Language Model for Ayurveda** (arXiv:2511.02374). At build time the pipeline fetches its public arXiv HTML, removes bibliography/author-detail material, and indexes the remaining sections. If that request fails, a short reviewed fallback summary is indexed instead. Questions about AyurParam's identity, architecture, training, benchmark, or limitations force this trusted paper above ordinary search results. Disable this only for controlled experiments with `--no-pinned-sources`.
+`pinned_sources.json` stores only the arXiv ID (`2511.02374`), the pinned version (`v2`), and the reviewed role of the official AyurParam paper. At build time the pipeline fetches title, authors and dates from the arXiv API for that exact version, the licence from arXiv OAI-PMH, and the text from `https://arxiv.org/html/2511.02374v2`, then records `source_version` and `retrieved_at`. Bibliography and author-detail material are removed. When the HTML has no abstract element, as with v2, the API abstract for the same version is used. There is no local fallback text: if any request fails, the version does not match, or the licence is not reusable, the build stops. Bump `arxiv_version` deliberately to index a newer version. Questions about AyurParam's identity, architecture, training, benchmark, or limitations force this trusted paper above ordinary search results. Disable this only for controlled experiments with `--no-pinned-sources`.
 
 JATS is parsed with Python's standard-library XML parser. Abstract/body text excludes references, acknowledgments, tables, supplementary material, and author/contact blocks. Whitespace is normalized.
 

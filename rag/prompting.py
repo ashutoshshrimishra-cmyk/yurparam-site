@@ -21,6 +21,16 @@ def _display(value: Any, fallback: str = "unknown") -> str:
     return text or fallback
 
 
+def _alias_label(alias: Mapping[str, Any]) -> str:
+    identifiers = [
+        f"{name}: {alias.get(key)}"
+        for name, key in (("DOI", "doi"), ("PMID", "pmid"), ("PMCID", "pmcid"))
+        if alias.get(key)
+    ]
+    title = _display(alias.get("title"), "Untitled")
+    return f"{title} ({'; '.join(identifiers)})" if identifiers else title
+
+
 def build_grounded_prompt(
     question: str,
     hits: Sequence[Any],
@@ -54,13 +64,22 @@ def build_grounded_prompt(
         snippet = _display(hit.get("snippet") or hit.get("text"), "")
         if not snippet:
             continue
+        also_in = [dict(_as_mapping(alias)) for alias in (hit.get("also_in") or [])]
+        version = hit.get("source_version")
         metadata = (
             f"[{number}] {title} | trusted official source: {'yes' if hit.get('is_pinned') else 'no'} | "
             f"section: {section} | year: {_display(hit.get('year'))} | "
             f"journal: {_display(hit.get('journal'))} | publication type: {_display(hit.get('publication_type'))} | "
             f"citations: {_display(hit.get('citation_count'))} | content: {_display(hit.get('content_source'))} | "
             f"PMID: {_display(hit.get('pmid'))} | PMCID: {_display(hit.get('pmcid'))} | "
-            f"DOI: {_display(hit.get('doi'))}\n"
+            f"DOI: {_display(hit.get('doi'))}"
+            + (f" | version: {version}" if version else "")
+            + (
+                " | identical text also published as: " + "; ".join(_alias_label(alias) for alias in also_in)
+                if also_in
+                else ""
+            )
+            + "\n"
         )
         separator_cost = 2 if source_blocks else 0
         available = context_char_budget - used_chars - separator_cost - len(metadata)
@@ -91,6 +110,11 @@ def build_grounded_prompt(
                 "is_open_access": hit.get("is_open_access"),
                 "content_source": hit.get("content_source"),
                 "is_pinned": hit.get("is_pinned"),
+                "license": hit.get("license"),
+                "reuse_license": hit.get("reuse_license"),
+                "source_version": version,
+                "retrieved_at": hit.get("retrieved_at"),
+                "also_in": also_in,
             }
         )
 

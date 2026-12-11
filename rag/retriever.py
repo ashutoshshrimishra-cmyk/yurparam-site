@@ -10,12 +10,19 @@ import re
 import sqlite3
 import sys
 import unicodedata
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Sequence
 
 
 LOGGER = logging.getLogger("retriever")
+
+SUPPORTED_INDEX_SCHEMA = "1.1"
+PAPER_COLUMNS = (
+    "title", "source_url", "pmid", "pmcid", "doi", "journal", "year", "author_string",
+    "is_open_access", "citation_count", "publication_type", "license", "content_source",
+    "is_pinned", "reuse_license", "source_version", "retrieved_at",
+)
 
 MODEL_IDENTITY_MARKERS = (
     "ayurparam", "आयुरपरम", "who are you", "what are you", "about yourself",
@@ -65,6 +72,11 @@ class SearchHit:
     license: str | None
     content_source: str
     is_pinned: bool
+    reuse_license: str | None = None
+    source_version: str | None = None
+    retrieved_at: str | None = None
+    # Other papers whose text produced this identical chunk; each stays citable.
+    also_in: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -117,6 +129,12 @@ class HybridRetriever:
             raise RuntimeError("Install requirements.txt before using the retriever") from exc
 
         self.manifest = json.loads((self.index_dir / "manifest.json").read_text(encoding="utf-8"))
+        schema = self.manifest.get("schema_version")
+        if schema != SUPPORTED_INDEX_SCHEMA:
+            raise ValueError(
+                f"Index schema {schema!r} is not supported; rebuild it with build_index.py "
+                f"(expects {SUPPORTED_INDEX_SCHEMA})"
+            )
         self.model_name = model_name or self.manifest.get("embedding_model")
         if not self.model_name:
             raise ValueError("No embedding model supplied and manifest has no embedding_model")
@@ -212,9 +230,7 @@ class HybridRetriever:
             f"""
             SELECT
                 c.chunk_id, c.paper_id, c.section, c.text,
-                p.title, p.source_url, p.pmid, p.pmcid, p.doi, p.journal,
-                p.year, p.author_string, p.is_open_access, p.citation_count,
-                p.publication_type, p.license, p.content_source, p.is_pinned
+                {", ".join(f"p.{column}" for column in PAPER_COLUMNS)}
             FROM chunks AS c
             JOIN papers AS p ON p.paper_id = c.paper_id
             WHERE c.chunk_id IN ({placeholders})
@@ -222,6 +238,27 @@ class HybridRetriever:
             tuple(chunk_ids),
         ).fetchall()
         return {str(row["chunk_id"]): row for row in rows}
+
+    def _load_aliases(self, chunk_ids: Sequence[str]) -> dict[str, list[dict[str, Any]]]:
+        if not chunk_ids:
+            return {}
+        placeholders = ",".join("?" for _ in chunk_ids)
+        rows = self.connection.execute(
+            f"""
+            SELECT a.chunk_id, a.paper_id, p.title, p.source_url, p.pmid, p.pmcid, p.doi,
+                   p.journal, p.year, p.author_string, p.license, p.reuse_license
+            FROM chunk_aliases AS a
+            JOIN papers AS p ON p.paper_id = a.paper_id
+            WHERE a.chunk_id IN ({placeholders})
+            ORDER BY a.chunk_id, a.paper_id
+            """,
+            tuple(chunk_ids),
+        ).fetchall()
+        aliases: dict[str, list[dict[str, Any]]] = {}
+        for row in rows:
+            record = {key: row[key] for key in row.keys() if key != "chunk_id"}
+            aliases.setdefault(str(row["chunk_id"]), []).append(record)
+        return aliases
 
     def search(
         self,
@@ -272,6 +309,7 @@ class HybridRetriever:
             if len(selected) >= top_k:
                 break
 
+        aliases = self._load_aliases([chunk_id for chunk_id, _row in selected])
         hits: list[dict[str, Any]] = []
         for rank, (chunk_id, row) in enumerate(selected, start=1):
             hit = SearchHit(
@@ -295,6 +333,10 @@ class HybridRetriever:
                 license=row["license"],
                 content_source=str(row["content_source"]),
                 is_pinned=bool(row["is_pinned"]),
+                reuse_license=row["reuse_license"],
+                source_version=row["source_version"],
+                retrieved_at=row["retrieved_at"],
+                also_in=aliases.get(chunk_id, []),
             )
             hits.append(hit.to_dict())
         return hits
