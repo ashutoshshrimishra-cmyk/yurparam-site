@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "note": "All thresholds, phrase lists and limits for the query rule engine and agent pipeline (M4). Safety wording is NOT stored here until the owner approves it.",
+  "input": {
+    "max_chars": 300,
+    "max_words": 40
+  },
+  "language": {
+    "hindi_function_words": ["है", "हैं", "और", "का", "की", "के", "में", "से", "को", "पर", "क्या", "कैसे", "लिए", "नहीं", "यह", "वह", "भी"],
+    "hinglish_markers": ["hai", "hain", "kya", "kaise", "ke", "ki", "ka", "aur", "mein", "me", "se", "ko", "liye", "nahi", "bare", "baare", "karta", "karti", "hota", "hoti", "kyu", "kyon"],
+    "sanskrit_deva_markers": ["ः", "ऋ", "ॠ", "ऌ", "ॐ", "ऽ"],
+    "iast_letters": "āīūṛṝḷḹṅñṭḍṇśṣṃḥĀĪŪṚṜḶḸṄÑṬḌṆŚṢṂḤ"
+  },
+  "emergency": {
+    "status": "Phrases seeded only from MASTER_PLAN §8 examples. Hindi/Hinglish phrases and the user-facing message need owner approval (docs/OWNER_INPUTS_NEEDED.md).",
+    "phrases": ["unconscious", "unconsciousness", "chest pain", "severe bleeding", "suicidal thoughts"],
+    "message_key": "safety.emergency",
+    "message_approved": false
+  },
+  "lexicon": {
+    "max_ngram_words": 3,
+    "min_length_for_fuzzy": 5,
+    "max_edit_distance": 1,
+    "max_edit_distance_long": 2,
+    "long_term_length": 9,
+    "top_n": 5,
+    "use_proposed_for_recall": true,
+    "max_expansions": 8,
+    "cache_size": 2048,
+    "source_tiers": {"who": 1, "icd": 1, "namaste": 2, "other": 3}
+  },
+  "intent": {
+    "self_reference_markers": ["ayurparam", "आयुरपरम", "who are you", "what are you", "about yourself", "तुम कौन", "आप कौन", "अपने बारे", "model ke bare", "model ke baare", "मॉडल के बारे"],
+    "comparative_markers": ["vs", "versus", "compare", "comparison", "compared", "तुलना", "difference between", "modern view", "both"],
+    "modern_markers": ["study", "studies", "trial", "trials", "rct", "clinical", "research", "evidence", "meta-analysis", "review", "paper", "papers", "शोध", "अध्ययन", "research paper"],
+    "classical_markers": ["samhita", "saṃhitā", "sthana", "sthāna", "shloka", "śloka", "sutra", "sūtra", "caraka", "charaka", "sushruta", "suśruta", "vagbhata", "vāgbhaṭa", "ashtanga", "aṣṭāṅga", "classical", "संहिता", "श्लोक", "चरक", "सुश्रुत"],
+    "default_route": "comparative"
+  },
+  "plan": {
+    "quotas": {
+      "classical": {"classical": 10},
+      "modern": {"modern": 10},
+      "comparative": {"classical": 6, "modern": 6},
+      "self_reference": {"modern": 5}
+    },
+    "default_audience": "public"
+  },
+  "agents": {
+    "timeouts_ms": {"lexicon": 300, "retrieval": 2500, "critic": 300},
+    "overall_deadline_ms": 3000,
+    "agreement_min_overlap": 0.5
+  },
+  "critic": {
+    "null_adverse_markers": ["no significant", "not significant", "no difference", "no effect", "did not improve", "failed to", "adverse event", "adverse effects", "side effect", "toxicity", "hepatotoxic", "contraindicat", "case report of", "heavy metal"]
+  },
+  "logging": {
+    "log_query_text": false
+  }
+}
