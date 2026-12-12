@@ -56,3 +56,30 @@ def test_nc_or_nd_terms_reject_even_with_allowed_phrase(body):
 def test_unknown_licence_is_rejected():
     with pytest.raises(c.LicenseRejectedError, match="no allowlisted"):
         gate("All rights reserved.")
+
+
+CONFLICT_ALLOWLIST = ALLOWLIST + [
+    {
+        "license_id": "CC-BY-SA-4.0",
+        "required_phrases": [
+            "creative commons attribution-sharealike 4.0",
+            "creativecommons.org/licenses/by-sa/4.0",
+        ],
+    }
+]
+
+
+def test_text_and_link_naming_different_licences_is_rejected():
+    # Shape of SARIT cakrapanidatta-ayurvedadipika.xml: text says 4.0, link says 3.0.
+    body = (
+        '<ref target="http://creativecommons.org/licenses/by-sa/3.0/" type="licence">Distributed by SARIT under a '
+        "Creative Commons Attribution-ShareAlike 4.0 Unported License.</ref>"
+    )
+    root = c.parse_tei(TEI.format(body=body).encode(), "test")
+    with pytest.raises(c.LicenseRejectedError, match="contradictory"):
+        c.validate_tei_license(root, "test", CONFLICT_ALLOWLIST)
+
+
+def test_consistent_text_and_link_still_pass_with_larger_allowlist():
+    root = c.parse_tei(TEI.format(body=REAL_SHAPE).encode(), "test")
+    assert c.validate_tei_license(root, "test", CONFLICT_ALLOWLIST)["license_id"] == "CC-BY-SA-3.0"

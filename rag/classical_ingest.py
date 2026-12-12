@@ -391,6 +391,29 @@ def validate_tei_license(
         None,
     )
     folded = license_text.casefold()
+    # The visible text and the licence link must name the same licence. SARIT's
+    # Āyurvedadīpikā says "ShareAlike 4.0 Unported" but links to by-sa/3.0; such a file
+    # must not be silently classified by whichever phrase happens to match first.
+    folded_targets = targets.casefold()
+    text_ids = {
+        str(entry["license_id"])
+        for entry in allowlist
+        for phrase in entry["required_phrases"]
+        if (phrase_folded := normalize_whitespace(str(phrase)).casefold()) and phrase_folded in folded
+    }
+    target_ids = {
+        str(entry["license_id"])
+        for entry in allowlist
+        for phrase in entry["required_phrases"]
+        if "/" in str(phrase)
+        and (phrase_folded := normalize_whitespace(str(phrase)).casefold())
+        and phrase_folded in folded_targets
+    }
+    if text_ids and target_ids and not (text_ids & target_ids):
+        raise LicenseRejectedError(
+            f"teiHeader availability for {source_id} is contradictory: text names "
+            f"{sorted(text_ids)} but the licence link names {sorted(target_ids)}"
+        )
     for allowed in allowlist:
         phrases = [normalize_whitespace(str(item)).casefold() for item in allowed["required_phrases"]]
         matched = next((phrase for phrase in phrases if phrase and phrase in folded), None)
@@ -655,6 +678,8 @@ CA_LABEL_SUBNUMBER_RE = re.compile(r"^(Ca(?:\.\d+)+),\((\d+)\)$")
 # "(&…)" marks text of a printed-edition footnote placed in the e-text (see the TEI header).
 CA_FOOTNOTE_SPAN_RE = re.compile(r"\(&([^()]*?)&?\)")
 CA_COLOPHON_NAME_RE = re.compile(r"(\S+)\s+nāma\b")
+# Inline variant written as "{<siglum>.<reading>}", e.g. "{ṅ.okasātmyaṃ}" (11 in the live file).
+CA_BRACE_VARIANT_RE = re.compile(r"\{\s*([^{}.\s]+)\.\s*([^{}]*?)\s*\}")
 # Keep <lem> (the edition's reading); <rdg>, <note>, <label>, <head> and <trailer> stay excluded.
 CARAKA_EXCLUDED_TAGS = EXCLUDED_INLINE_TAGS - {"app"}
 
@@ -704,10 +729,23 @@ def caraka_unit_text(element: ET.Element, line_id: str | None) -> tuple[str, lis
     visit(element)
     for index, variant in pending:
         # Locates the reading in the text: the edition words that follow the note.
-        variant["following_text"] = normalize_whitespace("".join(parts[index:]))[:60]
+        variant["following_text"] = normalize_whitespace("".join(parts[index:]).replace("&", ""))[:60]
         variants.append(variant)
     # SARIT's e-text often has no space where an anchor or note sat; keep the raw join.
-    return normalize_whitespace("".join(parts)), variants
+    joined = "".join(parts)
+    # Inline variants written as plain text "{<siglum>.<reading>}" are moved out like notes.
+    for match in CA_BRACE_VARIANT_RE.finditer(joined):
+        variants.append(
+            {
+                "type": "inline_brace",
+                "siglum": match.group(1),
+                "reading": normalize_whitespace(match.group(2)),
+                "line_id": line_id,
+                "following_text": normalize_whitespace(joined[match.end():].replace("&", ""))[:60],
+            }
+        )
+    joined = CA_BRACE_VARIANT_RE.sub(" ", joined)
+    return normalize_whitespace(joined), variants
 
 
 def normalize_caraka_id(
@@ -729,6 +767,10 @@ def normalize_caraka_id(
                 {"original": value, "corrected": from_label, "rule": f"rebuilt from visible label {compact_label!r}"}
             )
             value = from_label
+    elif compact_label and compact_label != value:
+        corrections.append(
+            {"original": compact_label, "corrected": value, "rule": "visible label differs from xml:id; xml:id kept"}
+        )
     if ".-" in value:
         fixed = value.replace(".-", "-")
         corrections.append({"original": value, "corrected": fixed, "rule": "normalised '.-' to '-' like sibling IDs"})
@@ -1030,12 +1072,22 @@ def passages_to_retrieval_documents(passages: Sequence[Mapping[str, Any]]) -> li
                 "canonical_reference": item["canonical_reference"],
                 "xml_id": item.get("xml_id"),
                 "line_ids": list(item.get("line_ids") or []),
+                # Present for sources that mark them (Caraka); None elsewhere.
+                "numbered": item.get("numbered"),
+                "text_is_edition_footnote": item.get("text_is_edition_footnote"),
             }
             for item in members
         ]
-        text = "\n".join(
-            f"[{item['canonical_reference']}] {item['text']}" for item in members
-        )
+
+        def cited_line(item: Mapping[str, Any]) -> str:
+            reference = str(item["canonical_reference"])
+            if item.get("text_is_edition_footnote"):
+                reference += "; printed-edition footnote"
+            elif item.get("numbered") is False:
+                reference += "; unnumbered in the edition"
+            return f"[{reference}] {item['text']}"
+
+        text = "\n".join(cited_line(item) for item in members)
         documents.append(
             {
                 "schema_version": SCHEMA_VERSION,
