@@ -321,13 +321,13 @@
       "edition_status": "SARIT edition; machine-readable transcription of the Yādavaśarman Trivikramātmaja Ācārya (Trikamji) edition",
       "attribution": "SARIT; Carakasaṃhitā ed. Yādavaśarman Trivikramātmaja Ācārya as named in the TEI sourceDesc; machine-readable version by Tsutomu Yamashita, Yasutaka Muroya, Yukio Yamanaka and Madhu K. P.; TEI encoding by Dominik Wujastyk; CC BY-SA 3.0.",
       "licence_lane": {
-        "status": "cleared",
-        "redistribution_allowed": true,
-        "scope": "index, public display with attribution, redistribution under CC BY-SA 3.0 (share-alike tracked)",
-        "decided_by": "repository owner",
-        "decided_on": "2026-12-11",
+        "status": "review",
+        "redistribution_allowed": false,
+        "scope": "local development index only; no public display or export until the owner decides the questions in docs/CLASSICAL_SOURCES.md",
+        "decided_by": "agent, on the owner's 12 Dec 2026 instruction (licence first; owner decides)",
+        "decided_on": "2026-12-12",
         "permission_file": null,
-        "note": "Owner accepted CC BY-SA 3.0 despite availability/@status='restricted'. redistribution_allowed carried over from that acceptance; confirmation requested in docs/OWNER_INPUTS_NEEDED.md. Edition footnotes and variant readings stay withheld from exports."
+        "note": "Was cleared on 2026-12-11 (owner accepted CC BY-SA 3.0 despite availability/@status='restricted'). Reopened 2026-12-12: the owner asked to re-check ShareAlike and 'restricted' and to decide again. Restore status cleared and redistribution_allowed true only after that decision."
       }
     }
   ]
