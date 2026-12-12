@@ -150,12 +150,16 @@ export function createChatHandler({ fetchImpl = globalThis.fetch, env = process.
       return;
     }
 
+    const upstreamHeaders = { "Content-Type": "application/json" };
+    const hfToken = (env.HF_TOKEN || "").trim();
+    if (hfToken) upstreamHeaders.Authorization = `Bearer ${hfToken}`;
+
     // One deadline covers both upstream calls.
     const signal = AbortSignal.timeout(config.timeoutMs);
     try {
       const postRes = await fetchImpl(config.apiUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: upstreamHeaders,
         // Only the validated question is forwarded; other client fields are dropped.
         body: JSON.stringify({ data: [question] }),
         signal
@@ -171,7 +175,10 @@ export function createChatHandler({ fetchImpl = globalThis.fetch, env = process.
       const eventId = postJson?.event_id;
       if (typeof eventId !== "string" || !eventId) throw new UpstreamError("Gradio returned no event_id");
 
-      const getRes = await fetchImpl(`${config.apiUrl}/${encodeURIComponent(eventId)}`, { signal });
+      const getRes = await fetchImpl(`${config.apiUrl}/${encodeURIComponent(eventId)}`, {
+        headers: upstreamHeaders,
+        signal
+      });
       if (!getRes.ok) throw new UpstreamError(`Gradio result returned HTTP ${getRes.status}`);
       const answer = parseGradioEvents(await getRes.text());
       send(res, 200, { answer });
