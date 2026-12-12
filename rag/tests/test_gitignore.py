@@ -23,6 +23,10 @@ IGNORED = [
     "doctor_keywords_2026.csv",
     "data_v2/train.jsonl",
     "training/research_v3_run_smoke/checkpoint-2/adapter_model.safetensors",
+    "caraka_pilot/out/verse_table.jsonl",
+    "verse_review/log.jsonl",
+    "rag/verse_review_su1_sample20.csv",
+    "out/verse_table.jsonl",
 ]
 TRACKED = [
     "rag/build_index.py",
@@ -32,6 +36,10 @@ TRACKED = [
     "docs/AUDIT_REPORT.md",
     "docs/doctor_keyword_review_template.csv",
     "training/research_v3_colab.py",
+    "rag/caraka_verse_table.py",
+    "rag/verse_review.py",
+    "rag/tests/test_caraka_pilot.py",
+    "docs/CLASSICAL_SOURCES.md",
 ]
 
 
