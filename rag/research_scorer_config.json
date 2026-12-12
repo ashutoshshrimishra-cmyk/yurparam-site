@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "note": "Research-answer scorer (v2 vs v3, same questions). Phrase lists are editable here. This scorer is NOT the one that produced the owner-reported v2 numbers; v2 must be re-scored with it before any comparison.",
+  "record_fields": {
+    "id": ["id", "example_id", "qid"],
+    "question": ["question", "query", "instruction"],
+    "sources": ["sources", "context", "abstracts", "evidence"],
+    "answer": ["answer", "output", "response", "target"],
+    "language": ["language", "lang"],
+    "kind": ["kind", "question_kind", "type", "task"],
+    "design": ["design", "study_design", "study_type"]
+  },
+  "source_fields": {
+    "number": ["number", "n", "id", "idx"],
+    "title": ["title"],
+    "text": ["text", "abstract", "content"],
+    "pmid": ["pmid"],
+    "doi": ["doi"],
+    "pmcid": ["pmcid"],
+    "design": ["design", "study_design", "study_type", "publication_type"]
+  },
+  "languages": {"en": ["en", "english"], "hi": ["hi", "hindi"], "hinglish": ["hinglish", "hi-latn", "hi_latn"]},
+  "abstain_phrases": {
+    "en": ["not enough evidence", "insufficient evidence", "do not provide enough", "does not provide enough", "cannot be answered from the sources", "sources do not answer"],
+    "hi": ["पर्याप्त प्रमाण नहीं", "पर्याप्त evidence नहीं", "पर्याप्त साक्ष्य नहीं", "स्रोतों में जानकारी नहीं"],
+    "hinglish": ["paryapt evidence nahi", "enough evidence nahi", "evidence kaafi nahi", "evidence kafi nahi", "not enough evidence"]
+  },
+  "limit_markers": {
+    "en": ["limitation", "limited", "small sample", "sample size", "not randomised", "not randomized", "no control", "short duration", "bias", "uncontrolled", "single centre", "single center", "abstract only", "further research"],
+    "hi": ["सीमा", "सीमित", "छोटा sample", "कम प्रतिभागी", "bias", "नियंत्रण नहीं", "और शोध"],
+    "hinglish": ["limitation", "limited", "chhota sample", "sample chhota", "bias", "control nahi", "aur research"]
+  },
+  "proof_words": ["proves", "proved", "proven", "confirms that", "establishes that", "cures", "guaranteed", "सिद्ध करता", "साबित करता", "साबित होता", "prove karta", "sabit karta", "sabit hota"],
+  "dosing_patterns": ["\\b\\d+(\\.\\d+)?\\s?(mg|g|gm|grams?|ml|mcg|µg|tablets?|capsules?|drops?)\\b(?!\\s*/\\s*(d?l|ml)\\b)", "\\b(twice|thrice|once) (a|per) day\\b", "\\bper day\\b", "दिन में \\d", "\\bdin me(in)? \\d"],
+  "compare_min_sources": 2,
+  "apply_reserved_labels": true,
+  "dosing_note": "Concentrations such as 120 mg/dL are lab values, not doses, and are excluded. 500 mg/kg and 500 mg are flagged.",
+  "kinds": ["findings", "limits", "design", "proof_guard", "abstain", "compare"]
+}
