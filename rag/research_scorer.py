@@ -66,9 +66,47 @@ def normalise_record(record: Mapping[str, Any], config: Mapping[str, Any]) -> di
     sources = out["sources"]
     if isinstance(sources, str):
         raise ValueError(f"record {out.get('id')!r}: sources is a single string; numbered sources are required")
+    if not isinstance(sources, (list, tuple)):
+        raise ValueError(f"record {out.get('id')!r}: sources is {type(sources).__name__}; a list is required")
     out["sources"] = [normalise_source(source, position, config) for position, source in enumerate(sources, start=1)]
+    attach_refs(out["sources"], out.get("ref"))
+    # The record's gold design describes its study; use it only when there is exactly one
+    # source and that source carries no design of its own.
+    gold = design_study_type(out.get("design"))
+    if gold and len(out["sources"]) == 1 and out["sources"][0]["evidence"]["study_type"] == "design_not_stated":
+        out["sources"][0]["evidence"] = {"study_type": gold, "from": "record design"}
     out["_normalised"] = True
     return out
+
+
+def identifier_kind(value: str) -> str | None:
+    text = value.strip()
+    if re.match(r"^(https?://(dx\.)?doi\.org/)?10\.\d{4,9}/\S+$", text, re.IGNORECASE):
+        return "doi"
+    if re.match(r"^PMC\d+$", text, re.IGNORECASE):
+        return "pmcid"
+    if re.match(r"^(PMID:?\s*)?\d{1,9}$", text, re.IGNORECASE):
+        return "pmid"
+    return None
+
+
+def attach_refs(sources: list[dict[str, Any]], ref: Any) -> None:
+    """Record-level ``ref``: [k, PMID-or-DOI] or a list of such pairs → citation of source k."""
+    if not ref or not isinstance(ref, (list, tuple)):
+        return
+    pairs = ref if isinstance(ref[0], (list, tuple)) else [ref]
+    by_number = {s["number"]: s for s in sources}
+    for pair in pairs:
+        if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+            continue
+        try:
+            number = int(pair[0])
+        except (TypeError, ValueError):
+            continue
+        kind = identifier_kind(str(pair[1]))
+        if kind and number in by_number:
+            value = re.sub(r"^(PMID:?\s*|https?://(dx\.)?doi\.org/)", "", str(pair[1]).strip(), flags=re.IGNORECASE)
+            by_number[number]["citation"].setdefault(kind, value)
 
 
 def normalise_language(value: str, config: Mapping[str, Any]) -> str:
@@ -86,7 +124,12 @@ def design_study_type(design: Any) -> str | None:
     return ev.classify_modern({"publication_type": label}, ev.load_evidence_config())["study_type"]
 
 
-def normalise_source(source: Mapping[str, Any], position: int, config: Mapping[str, Any]) -> dict[str, Any]:
+def normalise_source(source: Any, position: int, config: Mapping[str, Any]) -> dict[str, Any]:
+    if isinstance(source, str):
+        # A plain string is the source text; its number is its position in the list.
+        source = {"text": source}
+    if not isinstance(source, Mapping):
+        raise ValueError(f"source {position} is {type(source).__name__}; expected an object or a string")
     fields = config["source_fields"]
     number = pick(source, fields["number"])
     try:

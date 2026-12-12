@@ -95,7 +95,7 @@ class Settings:
             self.output_dir = f"{self.output_dir}_smoke"
 
 
-S = Settings(smoke=MODE != "full")
+S = Settings(smoke=MODE == "smoke")   # data_check and full use every record
 S.apply_environment()
 S.apply_smoke()
 print(MODE, asdict(S))
@@ -108,7 +108,7 @@ if IN_COLAB or IN_KAGGLE:
     if MODE != "data_check":
         packages += ["transformers>=4.45", "peft>=0.13", "accelerate>=0.34", "bitsandbytes>=0.43"]
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", *packages], check=True)
-    if IN_COLAB:
+    if IN_COLAB and MODE != "data_check":   # data_check reads local paths; mount Drive yourself if needed
         from google.colab import drive
 
         drive.mount("/content/drive")
@@ -116,8 +116,9 @@ if IN_COLAB or IN_KAGGLE:
         subprocess.run(["git", "clone", "--depth", "1", "--branch", S.repo_branch, S.repo_url, S.repo_dir], check=True)
 sys.path.insert(0, str(Path(S.repo_dir) / "rag"))
 
-# %% Secrets: token from Colab / Kaggle Secrets only (never printed, never written to disk)
-if not os.environ.get("HF_TOKEN"):
+# %% Secrets: token from Colab / Kaggle Secrets only (never printed, never written to disk).
+# data_check needs no token.
+if not os.environ.get("HF_TOKEN") and MODE != "data_check":
     if IN_COLAB:
         from google.colab import userdata
 
@@ -253,13 +254,17 @@ def schema_check(records: list[dict], split: str, config: dict) -> list[dict]:
             if split != "test" and not item["answer"]:
                 raise ValueError(f"record {item.get('id')!r} has no answer; keys {sorted(record)}")
             normalised.append(item)
-        except ValueError as error:
-            errors.append(str(error))
+        except (ValueError, TypeError, KeyError, AttributeError) as error:
+            errors.append(f"{type(error).__name__}: {error} (keys: {sorted(record) if isinstance(record, dict) else type(record).__name__})")
     if errors:
+        print(f"SCHEMA FAIL {split}: {len(errors)} of {len(records)} records")
+        for line in errors[:5]:
+            print("   ", line)
         raise RuntimeError(f"{split}: {len(errors)} records do not fit the scorer schema; first: {errors[:3]}")
     ids = [item.get("id") for item in normalised]
     if any(i is None for i in ids) or len(set(ids)) != len(ids):
         raise RuntimeError(f"{split}: every record needs a unique id")
+    print(f"SCHEMA OK {split}: {len(normalised)} records; keys of first record: {sorted(records[0])}")
     return normalised
 
 
@@ -635,6 +640,11 @@ def test_once(settings, data, model, tokenizer, hub):
 # %% Run (Colab / Kaggle)
 if __name__ == "__main__" and (IN_COLAB or IN_KAGGLE) and MODE == "data_check":
     DATA = prepare_data(S)   # CPU only: no model, no uploads
+    REPORT_PATH = Path(S.output_dir).parent / "data_check_report.json"
+    REPORT_PATH.write_text(json.dumps(DATA["info"], ensure_ascii=False, indent=1), encoding="utf-8")
+    print("SEMANTIC CALIBRATION TABLE:")
+    print(json.dumps(DATA["info"]["semantic_calibration"], ensure_ascii=False, indent=1))
+    print("full report written to", REPORT_PATH)
 elif __name__ == "__main__" and (IN_COLAB or IN_KAGGLE):
     hub = Hub(S)
     DATA = prepare_data(S)
