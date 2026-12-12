@@ -1,0 +1,8 @@
+{
+  "_note": "Hindi UI strings (M4). DRAFT translations by the agent; owner review requested in docs/OWNER_INPUTS_NEEDED.md.",
+  "lexicon.suggestion": "{source} से सुझाव - अभी किसी विशेषज्ञ ने review नहीं किया",
+  "lexicon.concept_bridge": "Concept bridge: {term} ↔ {target}",
+  "lexicon.possibly_related": "{term} संभवतः {target} से संबंधित है",
+  "lexicon.sources_differ": "स्रोत अलग-अलग हैं: {count} अलग concepts सुझाए गए",
+  "query.expanded": "Query expanded: {term} → {target} ({source}, {status})"
+}

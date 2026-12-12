@@ -1,0 +1,8 @@
+{
+  "_note": "UI strings for lexicon bridges (M4). The suggestion text is the owner's wording, verbatim.",
+  "lexicon.suggestion": "Suggestion from {source} - not yet reviewed by an expert",
+  "lexicon.concept_bridge": "Concept bridge: {term} ↔ {target}",
+  "lexicon.possibly_related": "{term} is possibly related to {target}",
+  "lexicon.sources_differ": "Sources differ: {count} different concepts suggested",
+  "query.expanded": "Query expanded: {term} → {target} ({source}, {status})"
+}
