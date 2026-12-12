@@ -186,7 +186,7 @@ def test_edition_and_attribution_from_header(parsed):
         "Editing and conversion to TEI markup: Richard Mahoney; distributed by SARIT; "
         "Creative Commons Attribution-ShareAlike 3.0 Unported"
     )
-    assert records["Ah.1.1.029"]["source"]["license_review"]["decision"] == "pending"
+    assert records["Ah.1.1.029"]["source"]["licence_lane"]["status"] == "review"
 
 
 def test_text_letters_are_conserved(parsed):

@@ -96,14 +96,15 @@ def test_registry_entry_is_valid_and_records_owner_review(caraka_source):
     c.validate_source_config(caraka_source)
     assert caraka_source["parser"] == "caraka"
     assert caraka_source["url"].endswith("/sarit/SARIT-corpus/master/carakasamhita.xml")
-    assert caraka_source["license_review"]["decision"] == "accepted"
+    assert caraka_source["licence_lane"]["status"] == "cleared"
+    assert caraka_source["licence_lane"]["redistribution_allowed"] is True
 
 
 def test_licence_and_review_are_carried_into_metadata(passages):
     _records, metadata = passages
     assert metadata["license"]["license_id"] == "CC-BY-SA-3.0"
     assert metadata["license"]["availability_status"] == "restricted"
-    assert metadata["license_review"]["reviewed_by"] == "repository owner"
+    assert metadata["licence_lane"]["decided_by"] == "repository owner"
 
 
 def test_half_verses_group_and_labels_are_stripped(passages):

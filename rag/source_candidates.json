@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0",
+  "note": "Sources that are NOT ingested. 'pending' needs docs/permissions/<source_id>.md from the owner before any real text is fetched; until then only synthetic test fixtures may be used. 'blocked' has no legal path and is never ingested. Details and evidence: docs/CHARAKA_SOURCES.md.",
+  "candidates": [
+    {
+      "source_id": "gulabkunverba_1949",
+      "work": "Carakasaṃhitā",
+      "description": "Shree Gulabkunverba Ayurvedic Society edition, Jamnagar 1949; Sanskrit with Hindi, Gujarati and English translations",
+      "licence_lane": {"status": "pending", "redistribution_allowed": false},
+      "reason": "All-rights reservation printed on the title page; under US copyright to end of 2044 (URAA); Indian term unresolved.",
+      "permission_file": "docs/permissions/gulabkunverba_1949.md",
+      "format": "scanned PDF with poor OCR"
+    },
+    {
+      "source_id": "vidyotini_hindi",
+      "work": "Carakasaṃhitā",
+      "description": "Vidyotini Hindi commentary by Kāśīnātha Pāṇḍeya (Śāstrī) and Gorakhanātha Caturvedī, Chowkhamba Vidya Bhawan",
+      "licence_lane": {"status": "pending", "redistribution_allowed": false},
+      "reason": "In copyright and commercially published.",
+      "permission_file": "docs/permissions/vidyotini_hindi.md",
+      "format": "scanned PDF, Devanagari OCR"
+    },
+    {
+      "source_id": "kaviratna_english",
+      "work": "Carakasaṃhitā",
+      "description": "English translation by A. C. Kaviratna and P. Sarma (BIU Santé scan, HathiTrust record 002074393)",
+      "licence_lane": {"status": "pending", "redistribution_allowed": false},
+      "reason": "Public domain in the US only (HathiTrust 'pdus'); translators' death years unknown, so Indian and EU status unverified.",
+      "permission_file": "docs/permissions/kaviratna_english.md",
+      "format": "scanned PDF, ABBYY OCR (English)"
+    },
+    {
+      "source_id": "aikosh_charak_samhitaa",
+      "work": "Carakasaṃhitā",
+      "description": "Ministry of Ayush datasets on AIKosh, one per sthāna",
+      "licence_lane": {"status": "pending", "redistribution_allowed": false},
+      "reason": "Labelled Open Government License India, but the underlying printed edition is not stated; owner put it on hold.",
+      "permission_file": "docs/permissions/aikosh_charak_samhitaa.md",
+      "format": "PDF"
+    },
+    {
+      "source_id": "sarit_ayurvedadipika",
+      "work": "Āyurvedadīpikā (Cakrapāṇidatta)",
+      "description": "SARIT cakrapanidatta-ayurvedadipika.xml",
+      "licence_lane": {"status": "pending", "redistribution_allowed": false},
+      "reason": "Header text says CC BY-SA 4.0 'Unported' but links to by-sa/3.0; e-text 'acquired from anonymous source'. The TEI gate rejects the header as contradictory.",
+      "permission_file": "docs/permissions/sarit_ayurvedadipika.md",
+      "format": "TEI XML"
+    },
+    {
+      "source_id": "gretil_caraka_parts",
+      "work": "Carakasaṃhitā",
+      "description": "GRETIL sa_agniveza-carakasaMhitA-parts-comm.xml (Hellwig input)",
+      "licence_lane": {"status": "blocked", "redistribution_allowed": false},
+      "reason": "CC BY-NC-SA 4.0: non-commercial only."
+    },
+    {
+      "source_id": "ayurjnanam_iitk",
+      "work": "Carakasaṃhitā",
+      "description": "Āyurjñānam, IIT Kanpur",
+      "licence_lane": {"status": "blocked", "redistribution_allowed": false},
+      "reason": "CC BY-NC-SA 4.0: non-commercial only."
+    },
+    {
+      "source_id": "dcs_hellwig",
+      "work": "Carakasaṃhitā",
+      "description": "Digital Corpus of Sanskrit CoNLL-U files",
+      "licence_lane": {"status": "blocked", "redistribution_allowed": false},
+      "reason": "Dropped by the owner (11 Dec 2026); its text matches the NC-licensed GRETIL Hellwig input."
+    },
+    {
+      "source_id": "wisdomlib_viewer",
+      "work": "various",
+      "description": "Wisdomlib viewer text, including its English Caraka (copied from Gulabkunverba 1949)",
+      "licence_lane": {"status": "blocked", "redistribution_allowed": false},
+      "reason": "Viewer site; link only, never scraped or ingested."
+    },
+    {
+      "source_id": "source_library",
+      "work": "various",
+      "description": "sourcelibrary.org transcriptions, OCR and translations",
+      "licence_lane": {"status": "blocked", "redistribution_allowed": false},
+      "reason": "Own text is CC BY-NC-SA 4.0; terms require a licence for commercial AI training or evaluation and forbid building datasets."
+    }
+  ]
+}
