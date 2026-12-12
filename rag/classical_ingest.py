@@ -27,6 +27,12 @@ SCHEMA_VERSION = "1.0"  # registry (classical_sources.json) schema
 # header-derived edition and attribution, per-source diagnostics.
 PASSAGE_SCHEMA_VERSION = "1.1"
 REFERENCE_KINDS = ("verse", "unnumbered", "uncertain")
+# MASTER_PLAN §3 licence lane. Only "cleared" and "review" may be parsed into the local
+# index; "pending" and "blocked" are never downloaded. Public export needs cleared +
+# redistribution_allowed.
+LICENCE_STATUSES = ("cleared", "review", "pending", "blocked")
+INGESTABLE_STATUSES = {"cleared", "review"}
+DEFAULT_CANDIDATES_FILE = Path(__file__).with_name("source_candidates.json")
 DEFAULT_DISPLAY_CONFIG = Path(__file__).with_name("classical_display.json")
 # Commercial-deployment policy: non-commercial or no-derivatives terms reject a file even
 # when its availability text also contains an allowlisted phrase.
@@ -248,8 +254,48 @@ def validate_source_config(source: Any) -> None:
     expected_path = f"/{source['repository']}/{source['ref']}/{source['file_path']}"
     if parsed_url.path != expected_path:
         raise IngestError(f"Source URL does not match repository/ref/file_path for {source['source_id']}")
+    validate_licence_lane(source.get("licence_lane"), str(source["source_id"]))
     if source["parser"] == "sushruta" and source["edition_status"] != "provisional":
         raise IngestError(f"Suśruta registry status must be exactly 'provisional': {source['source_id']}")
+
+
+def validate_licence_lane(lane: Any, source_id: str) -> None:
+    if not isinstance(lane, dict):
+        raise IngestError(f"Source {source_id} needs a licence_lane object")
+    status = lane.get("status")
+    if status not in LICENCE_STATUSES:
+        raise IngestError(f"Source {source_id} has invalid licence_lane.status {status!r}")
+    if not isinstance(lane.get("redistribution_allowed"), bool):
+        raise IngestError(f"Source {source_id} licence_lane.redistribution_allowed must be true or false")
+    if lane["redistribution_allowed"] and status != "cleared":
+        raise IngestError(f"Source {source_id}: redistribution_allowed requires status 'cleared'")
+
+
+def load_source_candidates(path: Path = DEFAULT_CANDIDATES_FILE) -> list[dict[str, Any]]:
+    """Pending and blocked sources. Validated, never fetched."""
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    candidates = payload.get("candidates")
+    if not isinstance(candidates, list):
+        raise IngestError(f"{path.name} needs a candidates list")
+    seen: set[str] = set()
+    for candidate in candidates:
+        source_id = str(candidate.get("source_id") or "")
+        if not SOURCE_ID_RE.fullmatch(source_id) or source_id in seen:
+            raise IngestError(f"Invalid or duplicate candidate source_id {source_id!r}")
+        seen.add(source_id)
+        validate_licence_lane(candidate.get("licence_lane"), source_id)
+        if candidate["licence_lane"]["status"] not in {"pending", "blocked"}:
+            raise IngestError(f"Candidate {source_id} must be pending or blocked; move cleared sources to the registry")
+    return candidates
+
+
+def permission_files_present(candidates: Sequence[Mapping[str, Any]], repo_root: Path) -> dict[str, bool]:
+    """Which pending candidates now have an owner permission file (docs/permissions/<id>.md)."""
+    return {
+        str(item["source_id"]): (repo_root / str(item["permission_file"])).is_file()
+        for item in candidates
+        if item["licence_lane"]["status"] == "pending" and item.get("permission_file")
+    }
 
 
 def retry_delay(response: requests.Response | None, backoff: float, attempt: int) -> float:
@@ -571,8 +617,8 @@ def source_metadata(
         "responsibilities": list(header_info.get("responsibilities", [])) if header_info else [],
         "attribution_statement": header_info.get("attribution_statement") if header_info else None,
         "license": dict(license_info),
-        # Recorded human licence decision, when the registry carries one.
-        "license_review": source.get("license_review"),
+        # Licence lane from the registry (MASTER_PLAN §3).
+        "licence_lane": dict(source["licence_lane"]),
     }
 
 
@@ -738,7 +784,7 @@ def ah_reference_check(
     if not line_ids:
         return None, ["stanza has no line IDs"]
     if not all(matches):
-        irregular = [line_id for line_id, match in zip(line_ids, matches) if not match]
+        irregular = [line_id for line_id, match in zip(line_ids, matches, strict=True) if not match]
         return None, [
             "line ID pattern not documented in the TEI header "
             f"(documented: Ah.<part>.<chapter>.<verse><line>): {', '.join(irregular)}"
@@ -824,7 +870,7 @@ def parse_astangahrdaya(
                         raise SourceRejectedError(f"Aṣṭāṅgahṛdaya xml:id {line_id} occurs twice")
                     seen_ids.add(line_id)
                 contents = [
-                    ah_line_content(line, line_id) for line, line_id in zip(line_elements, line_ids)
+                    ah_line_content(line, line_id) for line, line_id in zip(line_elements, line_ids, strict=True)
                 ]
                 text = normalize_whitespace(" ".join(item["text"] for item in contents if item["text"]))
                 if not text:
@@ -1436,7 +1482,7 @@ PUBLIC_WITHHELD_FIELDS = ("edition_footnotes", "variant_readings", "edition_page
 def public_export_passages(passages: Sequence[Mapping[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Return passages allowed in a public/Hugging Face export, plus an exclusion report.
 
-    Only sources whose registry ``license_review.decision`` is ``accepted`` are exported.
+    Only sources whose licence lane is ``cleared`` with ``redistribution_allowed`` are exported.
     Withheld fields are removed. Passages whose text is, or may contain, printed-edition
     footnote text are left out entirely.
     """
@@ -1445,9 +1491,12 @@ def public_export_passages(passages: Sequence[Mapping[str, Any]]) -> tuple[list[
     excluded_passages: Counter[str] = Counter()
     for passage in passages:
         source = passage["source"]
-        decision = (source.get("license_review") or {}).get("decision")
-        if decision != "accepted":
-            excluded_sources[f"{source['source_id']} (license_review: {decision or 'missing'})"] += 1
+        lane = source.get("licence_lane") or {}
+        if lane.get("status") != "cleared" or lane.get("redistribution_allowed") is not True:
+            excluded_sources[
+                f"{source['source_id']} (licence_lane: {lane.get('status') or 'missing'}, "
+                f"redistribution_allowed: {lane.get('redistribution_allowed')})"
+            ] += 1
             continue
         if passage.get("text_is_edition_footnote"):
             excluded_passages["text is a printed-edition footnote"] += 1
@@ -1457,7 +1506,7 @@ def public_export_passages(passages: Sequence[Mapping[str, Any]]) -> tuple[list[
             continue
         public.append({key: value for key, value in passage.items() if key not in PUBLIC_WITHHELD_FIELDS})
     report = {
-        "policy": "Only license_review=accepted sources. Withheld fields: " + ", ".join(PUBLIC_WITHHELD_FIELDS) + ".",
+        "policy": "Only licence_lane cleared + redistribution_allowed sources. Withheld fields: " + ", ".join(PUBLIC_WITHHELD_FIELDS) + ".",
         "exported_passages": len(public),
         "excluded_sources": dict(sorted(excluded_sources.items())),
         "excluded_passages": dict(sorted(excluded_passages.items())),
@@ -1484,7 +1533,7 @@ def write_public_export(passages: Sequence[Mapping[str, Any]], directory: Path) 
                 {
                     "source_id": source_id,
                     "license": source["license"],
-                    "license_review": source.get("license_review"),
+                    "licence_lane": source.get("licence_lane"),
                     "attribution_statement": source.get("attribution_statement"),
                     "edition": source.get("edition"),
                     "url": source.get("url"),
@@ -1567,9 +1616,15 @@ def ingest(args: argparse.Namespace) -> int:
     all_passages: list[dict[str, Any]] = []
     accepted: list[dict[str, Any]] = []
     rejected: list[dict[str, str]] = []
+    skipped_by_lane: list[dict[str, str]] = []
     try:
         for source in sources:
             source_id = str(source["source_id"])
+            lane_status = source["licence_lane"]["status"]
+            if lane_status not in INGESTABLE_STATUSES:
+                LOGGER.info("Not fetching %s: licence lane is %s", source_id, lane_status)
+                skipped_by_lane.append({"source_id": source_id, "licence_lane": lane_status})
+                continue
             try:
                 content, integrity = read_or_fetch_source(
                     session,
@@ -1619,6 +1674,10 @@ def ingest(args: argparse.Namespace) -> int:
         manifest["public_export"] = {"directory": str(args.public_export_dir), **{
             key: public_report[key] for key in ("exported_passages", "excluded_sources", "excluded_passages", "withheld_fields")
         }}
+    manifest["skipped_by_licence_lane"] = skipped_by_lane
+    manifest["licence_lanes"] = {
+        str(source["source_id"]): source["licence_lane"]["status"] for source in sources
+    }
     atomic_write_json(output_dir / "classical_manifest.json", manifest)
     LOGGER.info(
         "Wrote %d passages from %d accepted sources (%d rejected) to %s",

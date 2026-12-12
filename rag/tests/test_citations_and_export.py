@@ -71,10 +71,16 @@ def test_format_falls_back_without_display():
 
 def test_public_export_withholds_pending_sources_and_footnote_fields(caraka_passages):
     pending = dict(caraka_passages[0])
-    pending["source"] = {**pending["source"], "source_id": "sarit_astangahrdayasamhita", "license_review": {"decision": "pending"}}
+    pending["source"] = {
+        **pending["source"],
+        "source_id": "sarit_astangahrdayasamhita",
+        "licence_lane": {"status": "review", "redistribution_allowed": False},
+    }
     public, report = c.public_export_passages([*caraka_passages, pending])
     assert all(record["source"]["source_id"] == "sarit_carakasamhita" for record in public)
-    assert report["excluded_sources"] == {"sarit_astangahrdayasamhita (license_review: pending)": 1}
+    assert report["excluded_sources"] == {
+        "sarit_astangahrdayasamhita (licence_lane: review, redistribution_allowed: False)": 1
+    }
     assert all(field not in record for record in public for field in c.PUBLIC_WITHHELD_FIELDS)
     exported = {record["internal_reference"] for record in public}
     assert "Ca.1.1.16" not in exported  # text is a printed-edition footnote
@@ -85,11 +91,13 @@ def test_public_export_withholds_pending_sources_and_footnote_fields(caraka_pass
     }
 
 
-def test_registry_holds_ah_and_sushruta_pending():
+def test_registry_holds_ah_and_sushruta_in_review():
     registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
-    decisions = {source["source_id"]: source["license_review"]["decision"] for source in registry["sources"]}
-    assert decisions.pop("sarit_carakasamhita") == "accepted"
-    assert set(decisions.values()) == {"pending"} and len(decisions) == 12
+    lanes = {source["source_id"]: source["licence_lane"] for source in registry["sources"]}
+    caraka = lanes.pop("sarit_carakasamhita")
+    assert caraka["status"] == "cleared" and caraka["redistribution_allowed"] is True
+    assert {lane["status"] for lane in lanes.values()} == {"review"} and len(lanes) == 12
+    assert not any(lane["redistribution_allowed"] for lane in lanes.values())
 
 
 def test_write_public_export_files(tmp_path, caraka_passages):
@@ -97,7 +105,7 @@ def test_write_public_export_files(tmp_path, caraka_passages):
     assert (tmp_path / "public" / "classical_passages.jsonl").exists()
     manifest = json.loads((tmp_path / "public" / "public_manifest.json").read_text(encoding="utf-8"))
     assert manifest["exported_passages"] == report["exported_passages"] > 0
-    assert manifest["sources"][0]["license_review"]["decision"] == "accepted"
+    assert manifest["sources"][0]["licence_lane"]["status"] == "cleared"
     text = (tmp_path / "public" / "classical_passages.jsonl").read_text(encoding="utf-8")
     assert "variant_readings" not in text and "edition_footnotes" not in text
 

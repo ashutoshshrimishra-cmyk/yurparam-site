@@ -48,11 +48,14 @@
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
-      "license_review": {
-        "decision": "pending",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      "licence_lane": {
+        "status": "review",
+        "redistribution_allowed": false,
+        "scope": "local development index only",
+        "decided_by": null,
+        "decided_on": null,
+        "permission_file": null,
+        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
       }
     },
     {
@@ -68,11 +71,14 @@
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
-      "license_review": {
-        "decision": "pending",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      "licence_lane": {
+        "status": "review",
+        "redistribution_allowed": false,
+        "scope": "local development index only",
+        "decided_by": null,
+        "decided_on": null,
+        "permission_file": null,
+        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
       }
     },
     {
@@ -88,11 +94,14 @@
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
-      "license_review": {
-        "decision": "pending",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      "licence_lane": {
+        "status": "review",
+        "redistribution_allowed": false,
+        "scope": "local development index only",
+        "decided_by": null,
+        "decided_on": null,
+        "permission_file": null,
+        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
       }
     },
     {
@@ -108,11 +117,14 @@
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
-      "license_review": {
-        "decision": "pending",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      "licence_lane": {
+        "status": "review",
+        "redistribution_allowed": false,
+        "scope": "local development index only",
+        "decided_by": null,
+        "decided_on": null,
+        "permission_file": null,
+        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
       }
     },
     {
@@ -128,11 +140,14 @@
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
-      "license_review": {
-        "decision": "pending",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      "licence_lane": {
+        "status": "review",
+        "redistribution_allowed": false,
+        "scope": "local development index only",
+        "decided_by": null,
+        "decided_on": null,
+        "permission_file": null,
+        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
       }
     },
     {
@@ -148,11 +163,14 @@
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
-      "license_review": {
-        "decision": "pending",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      "licence_lane": {
+        "status": "review",
+        "redistribution_allowed": false,
+        "scope": "local development index only",
+        "decided_by": null,
+        "decided_on": null,
+        "permission_file": null,
+        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
       }
     },
     {
@@ -168,11 +186,14 @@
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
-      "license_review": {
-        "decision": "pending",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      "licence_lane": {
+        "status": "review",
+        "redistribution_allowed": false,
+        "scope": "local development index only",
+        "decided_by": null,
+        "decided_on": null,
+        "permission_file": null,
+        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
       }
     },
     {
@@ -188,11 +209,14 @@
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
-      "license_review": {
-        "decision": "pending",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      "licence_lane": {
+        "status": "review",
+        "redistribution_allowed": false,
+        "scope": "local development index only",
+        "decided_by": null,
+        "decided_on": null,
+        "permission_file": null,
+        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
       }
     },
     {
@@ -208,11 +232,14 @@
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
-      "license_review": {
-        "decision": "pending",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      "licence_lane": {
+        "status": "review",
+        "redistribution_allowed": false,
+        "scope": "local development index only",
+        "decided_by": null,
+        "decided_on": null,
+        "permission_file": null,
+        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
       }
     },
     {
@@ -228,11 +255,14 @@
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
-      "license_review": {
-        "decision": "pending",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      "licence_lane": {
+        "status": "review",
+        "redistribution_allowed": false,
+        "scope": "local development index only",
+        "decided_by": null,
+        "decided_on": null,
+        "permission_file": null,
+        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
       }
     },
     {
@@ -248,11 +278,14 @@
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
-      "license_review": {
-        "decision": "pending",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      "licence_lane": {
+        "status": "review",
+        "redistribution_allowed": false,
+        "scope": "local development index only",
+        "decided_by": null,
+        "decided_on": null,
+        "permission_file": null,
+        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
       }
     },
     {
@@ -266,11 +299,14 @@
       "language": "sa-Latn",
       "edition_status": "SARIT edition; machine-readable transcription",
       "attribution": "SARIT; base e-text compiled and edited by R. P. Das and R. E. Emmerick; TEI editing by Richard Mahoney, Patrick McAllister, Dominik Wujastyk, and Jinkyoung Choi as named in the TEI header.",
-      "license_review": {
-        "decision": "pending",
-        "reviewed_by": null,
-        "reviewed_on": null,
-        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      "licence_lane": {
+        "status": "review",
+        "redistribution_allowed": false,
+        "scope": "local development index only",
+        "decided_by": null,
+        "decided_on": null,
+        "permission_file": null,
+        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
       }
     },
     {
@@ -284,11 +320,14 @@
       "language": "sa-Latn",
       "edition_status": "SARIT edition; machine-readable transcription of the Yādavaśarman Trivikramātmaja Ācārya (Trikamji) edition",
       "attribution": "SARIT; Carakasaṃhitā ed. Yādavaśarman Trivikramātmaja Ācārya as named in the TEI sourceDesc; machine-readable version by Tsutomu Yamashita, Yasutaka Muroya, Yukio Yamanaka and Madhu K. P.; TEI encoding by Dominik Wujastyk; CC BY-SA 3.0.",
-      "license_review": {
-        "decision": "accepted",
-        "reviewed_by": "repository owner",
-        "reviewed_on": "2026-12-11",
-        "note": "CC BY-SA 3.0 stated in the teiHeader is accepted although availability/@status is 'restricted'. Attribution and share-alike obligations apply to redistributed text and derived corpora."
+      "licence_lane": {
+        "status": "cleared",
+        "redistribution_allowed": true,
+        "scope": "index, public display with attribution, redistribution under CC BY-SA 3.0 (share-alike tracked)",
+        "decided_by": "repository owner",
+        "decided_on": "2026-12-11",
+        "permission_file": null,
+        "note": "Owner accepted CC BY-SA 3.0 despite availability/@status='restricted'. redistribution_allowed carried over from that acceptance; confirmation requested in docs/OWNER_INPUTS_NEEDED.md. Edition footnotes and variant readings stay withheld from exports."
       }
     }
   ]
