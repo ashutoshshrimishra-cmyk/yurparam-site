@@ -204,3 +204,42 @@ def test_data_check_with_owner_schema_uses_all_records(tmp_path):
     assert first["sources"][0]["evidence"]["study_type"] == "rct"       # from the record design (one source)
     gold = data["info"]["gold_check"]["train"]["overall"]
     assert gold["strict"] == gold["n"] == 30
+
+
+def test_eval_only_scores_v2_on_val_with_its_own_layout(workspace):
+    """v2 baseline: adapter from the zip (adapter/ inside), string source blocks, VAL only, no training."""
+    from peft import LoraConfig, get_peft_model
+
+    module = load_script()
+    tmp_path, _zip, doctor = workspace
+    data_dir = tmp_path / "data_str"
+    data_dir.mkdir()
+    for split, count in (("train", 12), ("val", 4), ("test", 4)):
+        rows = []
+        for i in range(count):
+            rec = owner_record(i, split)
+            rec["sources"] = f"[1] Trial. TEST Journal, 2019. PMID 12345678. Publication type (metadata or title): randomized controlled trial.\nAbstract: {SOURCE_EN}"
+            rows.append(json.dumps(rec, ensure_ascii=False))
+        (data_dir / f"{split}.jsonl").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    (data_dir / "build_info.json").write_text(json.dumps({"system_prompt": "TEST SYSTEM"}))
+    hub_dir = tmp_path / "hub"
+    base, _ = tiny()
+    adapter = get_peft_model(base, LoraConfig(r=4, target_modules=["q_proj", "v_proj"], task_type="CAUSAL_LM"))
+    adapter.save_pretrained(tmp_path / "zipsrc" / "adapter")
+    hub_dir.mkdir(parents=True)
+    with zipfile.ZipFile(hub_dir / "research_lora_v2_full.zip", "w") as archive:
+        for path in (tmp_path / "zipsrc").rglob("*"):
+            archive.write(path, path.relative_to(tmp_path / "zipsrc"))
+    s = module.Settings(smoke=False, data_zip=str(tmp_path / "none.zip"), data_dir=str(data_dir), doctor_keywords_csv="",
+                        local_hub_dir=str(hub_dir), load_in_4bit=False, use_semantic=False, output_dir=str(tmp_path / "eval"),
+                        max_new_tokens=8, out_prefix="research_v2_eval")
+    data = module.prepare_data(s)
+    assert data["splits"]["val"][0]["sources_text"].startswith("[1] Trial.")
+    model, tokenizer = tiny()
+    reports = module.eval_only(s, data, module.Hub(s), model, tokenizer)
+    assert set(reports) == {"val"} and reports["val"]["lexical_only"]["overall"]["n"] == 4
+    saved = json.loads((hub_dir / "research_v2_eval" / "v2_baseline_report.json").read_text())
+    assert saved["layout"] == "v2_single_user" and all(a["layout"] == "v2_single_user" for a in saved["answers"]["val"])
+    s.eval_splits = ("val", "test")
+    with pytest.raises(RuntimeError, match="test split"):
+        module.eval_only(s, data, module.Hub(s), model, tokenizer)

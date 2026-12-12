@@ -19,7 +19,7 @@ import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-MODE = "data_check"   # "data_check" (CPU) → "smoke" (GPU) → "full" (GPU)
+MODE = "data_check"   # "data_check" (CPU) → "eval_only" (GPU, v2 baseline on VAL, no training) → "smoke" → "full"
 IN_COLAB = "google.colab" in sys.modules
 IN_KAGGLE = bool(os.environ.get("KAGGLE_KERNEL_RUN_TYPE"))
 if IN_KAGGLE:
@@ -46,6 +46,11 @@ class Settings:
     # Hugging Face (private).
     hf_repo_id: str = "ashutoshshrimishra/ayurparam-research-adapters"
     v2_subfolder: str = "research_v2_full/adapter_final"
+    v2_zip: str = "research_lora_v2_full.zip"     # used if v2_subfolder has no adapter (adapter is in adapter/)
+    v2_prompt_layout: str = "v2_single_user"      # what v2 was trained on (research Space format)
+    prompt_layout: str = "fenced"                 # v3 layout (rag/research_prompt.py)
+    eval_prefix: str = "research_v2_eval"         # eval_only writes only here
+    eval_splits: tuple = ("val",)                 # decisions on val; test stays unused
     out_prefix: str = "research_v3"
     base_model_id: str = "bharatgenai/AyurParam"
     base_config_patch: dict = field(default_factory=lambda: {
@@ -96,9 +101,11 @@ class Settings:
             self.output_dir = f"{self.output_dir}_smoke"
 
 
-S = Settings(smoke=MODE == "smoke")   # data_check and full use every record
+S = Settings(smoke=MODE == "smoke")   # data_check, eval_only and full use every record
 S.apply_environment()
 S.apply_smoke()
+if MODE == "eval_only":
+    S.out_prefix = S.eval_prefix
 print(MODE, asdict(S))
 
 # %% Setup (Colab / Kaggle): installs, Drive, repo code (public repo, no token needed)
@@ -121,9 +128,14 @@ sys.path.insert(0, str(Path(S.repo_dir) / "rag"))
 # data_check needs no token.
 if not os.environ.get("HF_TOKEN") and MODE != "data_check":
     if IN_COLAB:
-        from google.colab import userdata
+        try:
+            from google.colab import userdata
 
-        os.environ["HF_TOKEN"] = userdata.get("HF_TOKEN")
+            os.environ["HF_TOKEN"] = userdata.get("HF_TOKEN")
+        except Exception:  # noqa: BLE001 - no Colab secret: ask once, hidden, never printed
+            import getpass
+
+            os.environ["HF_TOKEN"] = getpass.getpass("HF token (hidden): ").strip()
     elif IN_KAGGLE:
         from kaggle_secrets import UserSecretsClient
 
@@ -370,22 +382,37 @@ def load_base(settings: Settings):
     return model, tokenizer
 
 
-def generate_answers(model, tokenizer, records: list[dict], system_prompt: str, settings: Settings) -> list[dict]:
+def generate_answers(model, tokenizer, records: list[dict], system_prompt: str, settings: Settings, layout: str | None = None) -> list[dict]:
+    """Greedy answers. ``layout`` is the prompt layout the adapter was trained on.
+
+    v2_single_user with the record's own source block (``sources_text``) reproduces the
+    research Space exactly; that block is not trimmed, so records over the context limit
+    are generated as is and marked ``over_context``.
+    """
     import torch
 
+    layout = layout or settings.prompt_layout
     model.eval()
     out = []
+    count = lambda t: len(tokenizer(t, add_special_tokens=False)["input_ids"])  # noqa: E731
     for record in records:
-        fitted, _ = rp.fit_sources(record["question"], record["sources"], system_prompt,
-                                   lambda t: len(tokenizer(t, add_special_tokens=False)["input_ids"]), tokenizer,
-                                   context_limit=settings.max_seq_len, answer_tokens=settings.max_new_tokens,
-                                   max_sources=max(settings.max_sources, 1))
-        prompt = rp.render(rp.build_messages(record["question"], fitted, system_prompt), tokenizer)
+        if layout == "v2_single_user" and record.get("sources_text"):
+            fitted = record["sources"]
+            prompt = rp.render(rp.build_messages(record["question"], fitted, system_prompt, layout, record["sources_text"]), tokenizer)
+        else:
+            fitted, _ = rp.fit_sources(record["question"], record["sources"], system_prompt, count, tokenizer,
+                                       context_limit=settings.max_seq_len, answer_tokens=settings.max_new_tokens,
+                                       max_sources=max(settings.max_sources, 1), layout=layout)
+            prompt = rp.render(rp.build_messages(record["question"], fitted, system_prompt, layout), tokenizer)
         inputs = tokenizer(prompt, return_tensors="pt", add_special_tokens=False).to(model.device)
+        inputs.pop("token_type_ids", None)
+        eos = tokenizer.eos_token_id
         with torch.no_grad():
-            ids = model.generate(**inputs, max_new_tokens=settings.max_new_tokens, do_sample=False, pad_token_id=tokenizer.pad_token_id)
+            ids = model.generate(**inputs, max_new_tokens=settings.max_new_tokens, do_sample=False, eos_token_id=eos,
+                                 pad_token_id=tokenizer.pad_token_id if tokenizer.pad_token_id is not None else eos)
         text = tokenizer.decode(ids[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
-        out.append({"id": record["id"], "answer": text, "sources_used": len(fitted)})
+        out.append({"id": record["id"], "answer": text, "sources_used": len(fitted), "layout": layout,
+                    "over_context": inputs["input_ids"].shape[1] + settings.max_new_tokens > settings.max_seq_len})
     return out
 
 
@@ -400,7 +427,7 @@ def make_semantic(settings: Settings):
     return cc.semantic_support_from_embedder(ui.make_embedder(index_config["embedding"]))
 
 
-def gold_check(splits: dict, config: dict, semantic) -> dict:
+def gold_check(splits: dict, config: dict, semantic, template=None) -> dict:
     """Score the dataset's own answers (train/val only; test stays untouched until test_once).
 
     Gold answers should pass. Where they fail, the scorer or the data is wrong, and the
@@ -409,7 +436,7 @@ def gold_check(splits: dict, config: dict, semantic) -> dict:
     out = {}
     for name in ("train", "val"):
         items = [r for r in splits[name] if r.get("answer")]
-        results = [rs.score_answer(r, r["answer"], config, semantic) for r in items]
+        results = [rs.score_answer(r, r["answer"], config, semantic, template) for r in items]
         report = rs.aggregate(results)
         out[name] = {k: report[k] for k in ("overall", "by_language", "by_kind", "top_failure_reasons", "semantic_support_used")}
     return out
@@ -460,7 +487,7 @@ def ev_threshold() -> float:
     return float(ev.load_evidence_config()["claim_check"]["semantic_min_support"])
 
 
-def score(records: list[dict], answers: list[dict], config: dict, semantic=None) -> dict:
+def score(records: list[dict], answers: list[dict], config: dict, semantic=None, template=None) -> dict:
     by_id = {r["id"]: r for r in records}
 
     def seen(record: dict, answer: dict) -> dict:
@@ -468,7 +495,7 @@ def score(records: list[dict], answers: list[dict], config: dict, semantic=None)
         used = answer.get("sources_used")
         return dict(record, sources=record["sources"][:used]) if used else record
 
-    results = [rs.score_answer(seen(by_id[a["id"]], a), a["answer"], config, semantic) for a in answers]
+    results = [rs.score_answer(seen(by_id[a["id"]], a), a["answer"], config, semantic, template) for a in answers]
     return {**rs.aggregate(results), "per_answer": results}
 
 
@@ -500,6 +527,8 @@ def prepare_data(settings: Settings) -> dict:
         splits = {"train": splits["train"][:16], "val": splits["val"][:8], "test": splits["test"][:8]}
     train, oversampling = oversample(splits["train"], settings)
     semantic = make_semantic(settings)
+    # Uncited lines the training template writes into many gold answers (learned from train only).
+    template = rs.template_from_gold(splits["train"], config, min_count=max(3, len(splits["train"]) // 50))
     info = {
         "counts": {name: len(items) for name, items in splits.items()},
         "train_after_oversampling": len(train),
@@ -514,12 +543,13 @@ def prepare_data(settings: Settings) -> dict:
         "sources_per_record": {name: dict(sorted(Counter(len(r["sources"]) for r in items).items())) for name, items in splits.items()},
         "website_max_sources": settings.max_sources,
         "semantic_support": "e5, threshold UNCALIBRATED" if semantic else "off (hi/hinglish claims drop as unverifiable)",
-        "gold_check": gold_check(splits, config, semantic),
+        "template_lines_from_train": template,
+        "gold_check": gold_check(splits, config, semantic, template),
         "semantic_calibration": semantic_calibration(splits, semantic, settings),
     }
     print(json.dumps(info, ensure_ascii=False, indent=1))
     return {"splits": splits, "train": train, "system_prompt": system_prompt, "config": config, "info": info,
-            "semantic": semantic}
+            "semantic": semantic, "template": template}
 
 
 # %% Train with HF checkpoints every N steps; resume from the latest one
@@ -591,7 +621,7 @@ def train(settings: Settings, data: dict, hub: Hub, model=None, tokenizer=None):
 # %% VAL generation score (decisions only on val)
 def val_report(settings, data, model, tokenizer, hub):
     answers = generate_answers(model, tokenizer, data["splits"]["val"], data["system_prompt"], settings)
-    report = score(data["splits"]["val"], answers, data["config"], data["semantic"])
+    report = score(data["splits"]["val"], answers, data["config"], data["semantic"], data.get("template"))
     print(summary_table(report, "v3 on VAL"))
     hub.upload_json({"report": report, "answers": answers}, f"{settings.out_prefix}/val_report.json", "v3 val report")
     return report
@@ -604,26 +634,18 @@ def test_once(settings, data, model, tokenizer, hub):
         raise RuntimeError(f"{marker} exists: the test split was already used. Set allow_retest=True only deliberately.")
     records = data["splits"]["test"]
     v3 = generate_answers(model, tokenizer, records, data["system_prompt"], settings)
-    v2_dir = Path(settings.output_dir) / "_v2"
-    if settings.local_hub_dir:
-        v2_path = Path(settings.local_hub_dir) / settings.v2_subfolder
-    else:
-        from huggingface_hub import snapshot_download
-
-        v2_path = Path(snapshot_download(settings.hf_repo_id, allow_patterns=[f"{settings.v2_subfolder}/*"], token=TOKEN,
-                                         local_dir=str(v2_dir))) / settings.v2_subfolder
-    model.load_adapter(str(v2_path), adapter_name="v2")
+    model.load_adapter(str(fetch_v2_adapter(settings)), adapter_name="v2")
     model.set_adapter("v2")
-    v2 = generate_answers(model, tokenizer, records, data["system_prompt"], settings)
+    v2 = generate_answers(model, tokenizer, records, data["system_prompt"], settings, settings.v2_prompt_layout)
     model.set_adapter("default")
     answers = {"v2": v2, "v3": v3}
     if settings.score_base:
         with model.disable_adapter():
             answers["base"] = generate_answers(model, tokenizer, records, data["system_prompt"], settings)
-    report = {name: score(records, items, data["config"], data["semantic"]) for name, items in answers.items()}
+    report = {name: score(records, items, data["config"], data["semantic"], data.get("template")) for name, items in answers.items()}
     report["notes"] = [
-        "Same questions, same prompt format (rag/research_prompt.py) and same scorer for every model.",
-        "v2 was trained with its own prompt layout, which is not known here; it is scored with the v3 layout.",
+        "Same questions and same scorer for every model; each adapter gets the prompt layout it was trained on "
+        f"(v3: {settings.prompt_layout}, v2: {settings.v2_prompt_layout}, base: {settings.prompt_layout}).",
         "Format-and-faithfulness score against each example's sources; not scientific accuracy.",
     ]
     subset_ids = set(Path(settings.v2_eval_ids_file).read_text().split()) if Path(settings.v2_eval_ids_file).exists() else set()
@@ -631,13 +653,68 @@ def test_once(settings, data, model, tokenizer, hub):
         subset = [r for r in records if str(r["id"]) in subset_ids]
         report["v2_eval_subset"] = {
             "n": len(subset),
-            "v2": score(subset, [a for a in v2 if str(a["id"]) in subset_ids], data["config"], data["semantic"]),
-            "v3": score(subset, [a for a in v3 if str(a["id"]) in subset_ids], data["config"], data["semantic"]),
+            "v2": score(subset, [a for a in v2 if str(a["id"]) in subset_ids], data["config"], data["semantic"], data.get("template")),
+            "v3": score(subset, [a for a in v3 if str(a["id"]) in subset_ids], data["config"], data["semantic"], data.get("template")),
         }
     for name in answers:
         print(summary_table(report[name], f"{name} on TEST ({len(records)} q)"))
     hub.upload_json({"report": report, "answers": answers, "smoke": settings.smoke}, marker, "v2 vs v3 test report (single use)")
     return report
+
+
+def fetch_v2_adapter(settings: Settings) -> Path:
+    """v2 adapter folder: ``v2_subfolder`` if it holds an adapter, else ``adapter/`` from ``v2_zip``."""
+    dest = Path(settings.output_dir) / "_v2"
+    if settings.local_hub_dir:
+        folder = Path(settings.local_hub_dir) / settings.v2_subfolder
+        zip_path = Path(settings.local_hub_dir) / settings.v2_zip
+    else:
+        from huggingface_hub import hf_hub_download, snapshot_download
+
+        root = Path(snapshot_download(settings.hf_repo_id, allow_patterns=[f"{settings.v2_subfolder}/*"], token=TOKEN, local_dir=str(dest)))
+        folder = root / settings.v2_subfolder
+        zip_path = None if (folder / "adapter_config.json").exists() else Path(
+            hf_hub_download(settings.hf_repo_id, settings.v2_zip, token=TOKEN, local_dir=str(dest)))
+    if (folder / "adapter_config.json").exists():
+        return folder
+    if zip_path and zip_path.exists():
+        with zipfile.ZipFile(zip_path) as archive:
+            archive.extractall(dest / "v2_zip")
+        found = sorted((dest / "v2_zip").rglob("adapter_config.json"))
+        if found:
+            return found[0].parent
+    raise RuntimeError(f"no v2 adapter in {settings.v2_subfolder} or {settings.v2_zip}")
+
+
+def eval_only(settings: Settings, data: dict, hub: Hub, model=None, tokenizer=None) -> dict:
+    """v2 baseline: no training, VAL only by default, v2's own prompt layout, same scorer as v3."""
+    from peft import PeftModel
+
+    if any(split == "test" for split in settings.eval_splits) and not settings.allow_retest:
+        raise RuntimeError("eval_only on test would use the test split before v3; keep eval_splits=('val',)")
+    if model is None:
+        model, tokenizer = load_base(settings)
+    model = PeftModel.from_pretrained(model, str(fetch_v2_adapter(settings)))
+    reports, answers = {}, {}
+    for split in settings.eval_splits:
+        records = data["splits"][split]
+        answers[split] = generate_answers(model, tokenizer, records, data["system_prompt"], settings, settings.v2_prompt_layout)
+        reports[split] = {
+            "with_semantic": score(records, answers[split], data["config"], data["semantic"], data["template"]),
+            "lexical_only": score(records, answers[split], data["config"], None, data["template"]),
+        }
+        print(summary_table(reports[split]["with_semantic"], f"v2 on {split.upper()} ({len(records)} q), e5 semantic (UNCALIBRATED)"))
+        print(summary_table(reports[split]["lexical_only"], f"v2 on {split.upper()} ({len(records)} q), lexical only"))
+        failed = [r for r in reports[split]["with_semantic"]["per_answer"] if not r["strict"]]
+        print("first failed lines:")
+        for item in failed[:8]:
+            print(f"  {item['id']} {item['language']}/{item['kind']}: {item['reasons'][:3]} {item['failed_lines'][:1]}")
+    payload = {"report": reports, "answers": answers, "adapter": settings.v2_zip, "layout": settings.v2_prompt_layout,
+               "settings": {"max_new_tokens": settings.max_new_tokens, "greedy": True, "eval_splits": list(settings.eval_splits)},
+               "notes": ["Format-and-faithfulness score against each example's sources; not scientific accuracy.",
+                         "Semantic threshold for Hindi/Hinglish claims is uncalibrated; lexical_only is the conservative number."]}
+    hub.upload_json(payload, f"{settings.out_prefix}/v2_baseline_report.json", "v2 baseline on val (eval_only)")
+    return reports
 
 
 # %% Run (Colab / Kaggle)
@@ -648,6 +725,10 @@ if __name__ == "__main__" and (IN_COLAB or IN_KAGGLE) and MODE == "data_check":
     print("SEMANTIC CALIBRATION TABLE:")
     print(json.dumps(DATA["info"]["semantic_calibration"], ensure_ascii=False, indent=1))
     print("full report written to", REPORT_PATH)
+elif __name__ == "__main__" and (IN_COLAB or IN_KAGGLE) and MODE == "eval_only":
+    hub = Hub(S)
+    DATA = prepare_data(S)
+    BASELINE = eval_only(S, DATA, hub)
 elif __name__ == "__main__" and (IN_COLAB or IN_KAGGLE):
     hub = Hub(S)
     DATA = prepare_data(S)
