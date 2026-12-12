@@ -59,6 +59,56 @@ def _supported(word: str, source_words: set[str], source_prefixes: set[str]) -> 
     return word in source_words or (len(word) >= 6 and word[:6] in source_prefixes)
 
 
+DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+UNITS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+                                    "fifteen sixteen seventeen eighteen nineteen".split())}
+TENS = {w: 10 * i for i, w in enumerate("_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()) if w != "_"}
+NUMBER_WORD_RE = re.compile(
+    rf"\b(?:({'|'.join(TENS)})(?:[-\s]({'|'.join(list(UNITS)[1:10])}))?|({'|'.join(UNITS)}))(?:\s+(hundred))?\b", re.IGNORECASE)
+
+
+def number_words_to_digits(text: str) -> str:
+    """English number words in source text → digits ("Twenty-eight studies" → "28 studies").
+
+    Applied to source text only, so a claim written with digits in any language can be
+    compared with a source that spells the number out.
+    """
+    def value(match: re.Match[str]) -> str:
+        tens, unit, single, hundred = (g.casefold() if g else None for g in match.groups())
+        number = TENS[tens] + (UNITS[unit] if unit else 0) if tens else UNITS[single]
+        return str(number * 100 if hundred else number)
+
+    return NUMBER_WORD_RE.sub(value, text or "")
+
+
+def absence_check(body: str, source_text: str, config: Mapping[str, Any],
+                  cards: Sequence[Mapping[str, Any]] = ()) -> tuple[str | None, str | None]:
+    """For "X is not stated" sentences: ("contradicted", evidence) / ("verified", topic) / (None, None).
+
+    A topic with ``metadata_field`` is checked against the cards' metadata (e.g. study type
+    from Europe PMC), not against the abstract text.
+    """
+    rules = config.get("absence_claims") or {}
+    folded = _fold(body)
+    if not any(_fold(phrase) in folded for phrase in rules.get("phrases", [])):
+        return None, None
+    source = number_words_to_digits(source_text)
+    for topic, spec in (rules.get("topics") or {}).items():
+        if any(_fold(word) in folded for word in spec["words"]):
+            field = spec.get("metadata_field")
+            if field:
+                known = sorted({str((c.get("evidence") or {}).get(field)) for c in cards
+                                if (c.get("evidence") or {}).get(field) not in (None, "", "design_not_stated")})
+                return ("contradicted", f"{topic}: metadata says {', '.join(known)}") if known else ("verified", topic)
+            for pattern in spec["present_in_source"]:
+                match = re.search(pattern, source, re.IGNORECASE)
+                if match:
+                    start = max(0, match.start() - 40)
+                    return "contradicted", f"{topic}: …{source[start:match.end() + 20]}…"
+            return "verified", topic
+    return None, None
+
+
 def deva_ratio(text: str) -> float:
     letters = [ch for ch in text if ch.isalpha()]
     return sum("\u0900" <= ch <= "\u097f" for ch in letters) / len(letters) if letters else 0.0
@@ -130,10 +180,18 @@ def verify_claims(
 
     for claim in split_claims(generated):
         numbers = _cited_numbers(claim)
-        body = CITATION_RE.sub(" ", claim)
+        body = CITATION_RE.sub(" ", claim).translate(DEVANAGARI_DIGITS)
         reason = None
+        evidence = None
+        # Language-agnostic: "sample size not stated" is checked against the source text
+        # (cited sources, or all sources if none is cited), in English, Hindi or Hinglish.
+        checked = [by_number[n] for n in numbers if n in by_number] or list(sources)
+        absence, absence_detail = absence_check(
+            body, " ".join(str(card.get("text") or "") for card in checked), rules, checked)
         if any(pattern.search(_fold(body)) for pattern in reserved):
             reason = "label_reserved_for_metadata"
+        elif absence == "contradicted":
+            reason, evidence = "absence_contradicted_by_source", absence_detail
         elif not numbers:
             reason = "no_citation"
         unknown = [n for n in numbers if n not in by_number]
@@ -159,7 +217,7 @@ def verify_claims(
             # Identifiers were checked above; their digits are not study numbers.
             without_ids = PMCID_RE.sub(" ", PMID_RE.sub(" ", DOI_RE.sub(" ", body)))
             numbers_in_claim = [n.rstrip("%").replace(",", ".") for n in NUMBER_RE.findall(without_ids)]
-            source_numbers = {n.rstrip("%").replace(",", ".") for n in NUMBER_RE.findall(source_text)}
+            source_numbers = {n.rstrip("%").replace(",", ".") for n in NUMBER_RE.findall(number_words_to_digits(source_text))}
             if any(n not in source_numbers for n in numbers_in_claim):
                 reason = "number_not_in_cited_source"
         if not reason:
@@ -172,7 +230,10 @@ def verify_claims(
                         break
         support = None
         method = "lexical"
-        if not reason:
+        if not reason and absence == "verified":
+            method = f"absence_verified:{absence_detail}"
+            support = 1.0
+        elif not reason:
             words = _content_words(body, stopwords)
             if len(words) < int(rules["min_content_words"]):
                 reason = "too_short_to_verify"
@@ -193,7 +254,7 @@ def verify_claims(
                     reason = "not_supported_by_cited_source"
         record = {"text": claim, "cited": numbers, "chunk_ids": [source["chunk_id"] for source in cited]}
         if reason:
-            dropped.append({**record, "reason": reason, "support": support})
+            dropped.append({**record, "reason": reason, "support": support, **({"evidence": evidence} if evidence else {})})
         else:
             kept.append({**record, "support": round(support or 0.0, 3), "support_method": method})
 

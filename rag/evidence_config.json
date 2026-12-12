@@ -271,6 +271,89 @@
     ],
     "semantic_min_support": 0.88,
     "semantic_note": "Used only for claims in a different script/language from their sources (Hindi, Hinglish) and only when an embedder is supplied. Threshold is UNCALIBRATED; calibrate on the validation split before relying on it.",
-    "cross_language_min_deva_ratio": 0.5
+    "cross_language_min_deva_ratio": 0.5,
+    "absence_claims": {
+      "note": "A sentence saying information is absent (\"sample size not stated\", \"नहीं बताया\") is checked against the source text, in any language. If the source does state it, the sentence is dropped as absence_contradicted_by_source; if not, it is kept as absence_verified.",
+      "phrases": [
+        "not stated",
+        "does not state",
+        "do not state",
+        "not reported",
+        "does not report",
+        "not mentioned",
+        "does not mention",
+        "not given",
+        "is not provided",
+        "नहीं बताया",
+        "नहीं बताई",
+        "नहीं बताए",
+        "उल्लेख नहीं",
+        "नहीं दिया",
+        "नहीं दी",
+        "नहीं लिखा",
+        "nahi bataya",
+        "nahin bataya",
+        "nahi batayi",
+        "mention nahi",
+        "nahi diya",
+        "nahi likha",
+        "not specified",
+        "is unspecified",
+        "निर्दिष्ट नहीं",
+        "specify nahi",
+        "specified nahi"
+      ],
+      "topics": {
+        "sample_size": {
+          "words": [
+            "sample size",
+            "sample",
+            "participants",
+            "subjects",
+            "number of studies",
+            "number of patients",
+            "नमूना",
+            "सैंपल",
+            "प्रतिभागी",
+            "प्रतिभागियों",
+            "मरीज़ों की संख्या",
+            "मरीजों की संख्या",
+            "sankhya",
+            "sample size"
+          ],
+          "present_in_source": [
+            "\\b\\d+\\s+(?:[\\w-]+\\s+){0,3}?(?:participants|patients|subjects|adults|children|women|men|volunteers|individuals|people|persons|cases|studies|trials|articles|papers|rcts|rats|mice|animals|eyes)\\b",
+            "\\bn\\s*=\\s*\\d+"
+          ]
+        },
+        "control": {
+          "words": [
+            "placebo",
+            "control group",
+            "comparator",
+            "नियंत्रण",
+            "प्लेसीबो",
+            "control group nahi"
+          ],
+          "present_in_source": [
+            "\\bplacebo\\b",
+            "\\bcontrol(?:led)?\\s+group\\b",
+            "\\bplacebo-controlled\\b"
+          ]
+        },
+        "study_type": {
+          "words": [
+            "study type",
+            "study design",
+            "publication type",
+            "अध्ययन का प्रकार",
+            "स्टडी का प्रकार",
+            "study ka type"
+          ],
+          "metadata_field": "study_type",
+          "present_in_source": []
+        }
+      }
+    }
   }
 }

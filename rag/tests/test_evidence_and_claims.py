@@ -275,3 +275,59 @@ def test_pmid_digits_are_not_treated_as_study_numbers():
     assert result["claims"] and not result["dropped"]
     fake = cc.verify_claims("Ashwagandha root extract reduced perceived stress scores, PMID 99999999 [1].", [source])
     assert fake["fake_ids"] == ["99999999"]
+
+
+# --- language-agnostic checks for Hindi/Hinglish claims (12 Dec 2026); TEST DATA ---
+
+MA_TEXT = "TEST meta-analysis. Twenty-eight studies were selected. Extract restored stress markers in rodent brain."
+RCT_TEXT = "TEST trial. Sixty adults were randomly allocated to extract or placebo for eight weeks."
+
+
+def card(text, study_type="design_not_stated", number=1):
+    return {"number": number, "chunk_id": f"c{number}", "text": text, "evidence": {"study_type": study_type}}
+
+
+@pytest.mark.parametrize(
+    ("claim", "language"),
+    [
+        ("Sample size: abstract में नहीं बताया गया। [1]", "hi"),             # the error seen in the live Space
+        ("प्रतिभागियों की संख्या का उल्लेख नहीं है [1]।", "hi"),
+        ("Sample size abstract mein nahi bataya gaya [1].", "hinglish"),
+        ("The abstract does not state the sample size [1].", "en"),
+    ],
+)
+def test_absence_claim_contradicted_by_source_in_any_language(claim, language):
+    result = cc.verify_claims(claim, [card(MA_TEXT)], claim_language=language)
+    assert result["claims"] == []
+    assert result["dropped"][0]["reason"] == "absence_contradicted_by_source"
+    assert "28 studies" in result["dropped"][0]["evidence"]
+
+
+def test_absence_claim_kept_when_source_really_lacks_it():
+    result = cc.verify_claims("Sample size: abstract में नहीं बताया गया। [1]", [card("TEST: extract improved sleep quality scores.")], claim_language="hi")
+    assert result["claims"] and result["claims"][0]["support_method"] == "absence_verified:sample_size"
+
+
+def test_absence_claim_without_citation_is_still_checked():
+    result = cc.verify_claims("The abstract does not state how many participants took part.", [card(RCT_TEXT)], claim_language="en")
+    assert result["dropped"][0]["reason"] == "absence_contradicted_by_source"
+
+
+def test_study_type_absence_checked_against_metadata():
+    wrong = cc.verify_claims("The study type is not specified in the metadata [1].", [card(RCT_TEXT, "rct")])
+    assert wrong["dropped"][0]["reason"] == "absence_contradicted_by_source" and "rct" in wrong["dropped"][0]["evidence"]
+    right = cc.verify_claims("The study type is not specified in the metadata [1].", [card(RCT_TEXT)])
+    assert right["claims"]
+
+
+def test_hindi_numbers_checked_without_translation():
+    wrong = cc.verify_claims("इस meta-analysis में ३० अध्ययन शामिल किए गए [1]।", [card(MA_TEXT, "meta_analysis")], claim_language="hi")
+    assert wrong["dropped"][0]["reason"] == "number_not_in_cited_source"
+    right = cc.verify_claims("इस meta-analysis में २८ अध्ययन शामिल किए गए [1]।", [card(MA_TEXT, "meta_analysis")], claim_language="hi")
+    assert right["dropped"][0]["reason"] == "unverifiable_cross_language"   # number fine; wording still needs semantic support
+    hinglish = cc.verify_claims("Is trial mein 70 adults the [1].", [card(RCT_TEXT)], claim_language="hinglish")
+    assert hinglish["dropped"][0]["reason"] == "number_not_in_cited_source"
+
+
+def test_number_words_in_sources():
+    assert cc.number_words_to_digits("Twenty-eight studies; Sixty adults; one hundred rats; seventy five") == "28 studies; 60 adults; 100 rats; 75"
