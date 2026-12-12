@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "note": "Classical pilot: Carakasaṃhitā, Sūtrasthāna, adhyāya 1 (Dīrghañjīvitīya), from SARIT only. Source pinned by commit and SHA-256. Output tables hold third-party text and are written outside the repo. Public output stays off until the owner decides the licence questions in docs/CLASSICAL_SOURCES.md.",
+  "source": {
+    "source_id": "sarit_carakasamhita",
+    "repository": "sarit/SARIT-corpus",
+    "commit": "1b819c4763a20e0270aba3d0e7f3cae55b37cee6",
+    "file_path": "carakasamhita.xml",
+    "sha256": "9f8c1730ff16265b909236539eebcfaa6ddb365fb67c0e07ff4d406b1b583c71",
+    "raw_url": "https://raw.githubusercontent.com/sarit/SARIT-corpus/1b819c4763a20e0270aba3d0e7f3cae55b37cee6/carakasamhita.xml",
+    "line_url_template": "https://github.com/sarit/SARIT-corpus/blob/1b819c4763a20e0270aba3d0e7f3cae55b37cee6/carakasamhita.xml#L{line}",
+    "page_url": "https://sarit.indology.info/carakasamhita.xml?view=div"
+  },
+  "scope": {"sthana": "1", "adhyaya": "1"},
+  "public_output": false,
+  "transliteration": {
+    "library": "indic_transliteration (sanscript), MIT",
+    "danda_map": [["//", "॥"], ["/", "।"]],
+    "sarit_avagraha_marker": "SARIT marks a restored initial vowel after e/o as \" 'a\" (TEI encodingDesc). Only that documented marker is converted to the IAST avagraha before transliteration; any other apostrophe is left as is and the row is flagged.",
+    "devanagari_label": "Devanagari is a machine transliteration of the SARIT IAST text, not the printed page."
+  },
+  "review": {"sample_size": 20, "seed": 20261212}
+}

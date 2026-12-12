@@ -25,3 +25,8 @@ doctor_review/
 # Training data and run outputs (private Data v2.4 and adapters)
 data_v2/
 research_v3_run*/
+# Classical pilot outputs (third-party verse text; public output waits for the licence decision)
+caraka_pilot/
+verse_review/
+*verse_review_*.csv
+verse_table*.jsonl

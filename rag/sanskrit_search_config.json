@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "note": "Classical verse search (pilot). Layers: exact normalised text, character n-grams over a space-free match key, optional lemma layer (off: no licence-verified Sanskrit lemma data covers Caraka). All folding rules are spelling/orthography conventions applied identically to verses and queries; none is a Sanskrit grammar or sandhi rule.",
+  "score_scope": "classical-verse",
+  "match_key": {
+    "strip_spaces_and_punctuation": true,
+    "fold_iast_to_common_romanisation": true,
+    "spelling_rules": [["w", "v"], ["chh", "c"], ["ch", "c"], ["sh", "s"], ["ee", "i"], ["ii", "i"], ["oo", "u"], ["uu", "u"], ["aa", "a"]],
+    "nasal_before_consonant_to_n": true,
+    "collapse_double_letters": true,
+    "drop_sarit_apostrophe": true
+  },
+  "exact": {"min_key_chars": 5},
+  "ngram": {"sizes": [3, 4], "min_weighted_coverage": 0.55, "min_matched_grams": 3},
+  "lemma": {"enabled": false, "reason": "No licence-verified lemma or sandhi-split data for Carakasaṃhitā: DCS (OliverHellwig) was dropped by the owner on 11 Dec 2026 (text overlaps GRETIL's CC BY-NC-SA input); ambuda-org/dcs has no Caraka file."},
+  "results": {"top_k": 10},
+  "expansions": {
+    "use_statuses": ["approved", "proposed"],
+    "skip_match_types": ["transliteration"],
+    "label_unless_approved": "possibly_related"
+  }
+}
