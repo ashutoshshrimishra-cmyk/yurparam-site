@@ -82,3 +82,32 @@ Check the following sources for English/Hindi translations and Sanskrit commenta
 Report back with the parser status for SARIT Caraka and a brief verdict table for these translation/commentary sources.
 
 Also (owner, same message): "upaer jo kiya h plese bug check kr lena step by step". Additional owner-supplied link: Kaviratna HathiTrust record, https://catalog.hathitrust.org/Record/002074393.
+
+## Page 3 owner review and instructions (11 Dec 2026, verbatim)
+
+Page 3 review ho gaya। जवाब:
+
+1) A-18 (Aṣṭāṅgahṛdaya): हाँ, अभी ठीक करो, Caraka वाले तरीके से।
+- पहले सभी 499 irregular IDs को pattern के हिसाब से group करो और एक table बनाओ: pattern, count, एक उदाहरण, और file/header के हिसाब से उसका मतलब।
+- जहाँ मतलब साफ़ न हो (जैसे "029and-1-a"), वहाँ canonical reference मत बनाओ। Source-native ID line_ids में रखो और passage पर reference_uncertain लगाओ।
+- पूरी file तब ही reject हो जब duplicate IDs जैसी असली गड़बड़ी हो। एक अजीब ID से पूरी file reject मत करो।
+- Caraka जैसी character-conservation जाँच और regression tests जोड़ो।
+
+2) A-13 (licence): AH और Suśruta पर अभी फ़ैसला नहीं। दोनों license_review: pending रखो और public/HF dataset export से बाहर रखो। AH की SARIT header का सार दो: licence text, availability, encoders, source edition। उसके बाद मैं फ़ैसला दूँगा।
+
+3) SARIT Caraka के लिए ये जोड़ो:
+a) हर passage के metadata में edition लिखो (SARIT header के अनुसार: Yādavaśarman Trivikramātmaja Ācārya, 1981, Āyurvidyā Mudraṇālaya, Puṇyapattane) और attribution (Yamashita, Muroya, Yamanaka, Madhu K. P.; TEI: Dominik Wujastyk; SARIT; CC BY-SA 3.0)।
+b) "Ca.1.4.7+1" जैसे reference सिर्फ़ internal ID हैं, source के verse number नहीं। UI में इन्हें "Ca.1.4.7 के बाद, बिना number का पाठ" दिखाओ, और citation verifier इन्हें verse number की तरह cite न होने दे।
+c) UI में sthāna का नाम दिखाओ (Ca. Sū. 1.3), SARIT ID के साथ। Sthāna number→नाम का mapping config/data file में हो, UI code में नहीं।
+d) edition_footnotes और variant_readings को public export में तब तक मत डालो जब तक मैं उनका licence review न कर लूँ।
+e) पहली और दूसरी report में गिनती अलग है: 146 verse groups बनाम 571 unnumbered passages। इसका breakdown docs में लिखो (verse group, prose, footnote-only)।
+
+4) Translations का docs/CHARAKA_SOURCES.md में फ़ैसला वैसा ही रखो (Kaviratna: Hold, Gulabkunverba और Vidyotini: Excluded)। इन बातों को जोड़ो:
+- Kaviratna: बाद के fascicles Pareshnath Sarma ने जारी रखे। उनका मृत्यु-वर्ष खोजो। Numbering बाद के translations से अलग है (Cikitsā 5 में एक ank का फ़र्क़), इसलिए SARIT IDs से alignment अलग manual काम है।
+- Source Library को source मत बनाओ: उसकी terms में "AI training requires a license" लिखा है और OCR Gemini से हुआ है। IA की "CC0" वाली tag को भी प्रमाण मत मानो।
+- Vidyotini के commentators के नाम title page से दोबारा पढ़ो। मेरी जानकारी में catalog Kāśīnātha Śāstrī को Hindi commentator और Gaṃgasahāya Pāṇḍeya को editor बताते हैं, जो तुम्हारी report से अलग है।
+- Wisdomlib का English Caraka असल में Gulabkunverba 1949 से copy है, इसलिए Wisdomlib वाला rule वैसा ही रहे।
+
+5) A-19: Suśruta की खाली stanzas की warnings को एक summary count में बदलो।
+
+हर काम के बाद STEP REPORT में बताओ क्या चलाया, क्या नहीं, और क्या verify नहीं हो सका।
