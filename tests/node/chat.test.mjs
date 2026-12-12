@@ -140,9 +140,20 @@ describe("chat handler", () => {
     assert.equal(res.statusCode, 200);
     assert.deepEqual(res.payload, { answer: "Dinacharya is a daily routine." });
     assert.equal(calls[0].url, DEFAULT_CHAT_API_URL);
-    assert.deepEqual(JSON.parse(calls[0].options.body), { data: ["Dinacharya?", []] });
+    // The Space's /chat endpoint takes one input (message); client-sent history is dropped.
+    assert.deepEqual(JSON.parse(calls[0].options.body), { data: ["Dinacharya?"] });
     assert.equal(calls[1].url, `${DEFAULT_CHAT_API_URL}/evt%201`);
     assert.ok(calls.every((entry) => entry.options.signal instanceof AbortSignal));
+  });
+
+  it("sends HF_TOKEN only upstream, never back to the browser", async () => {
+    const calls = [];
+    const env = { HF_TOKEN: "TEST-ONLY-NOT-A-TOKEN" };
+    const handler = createChatHandler({ fetchImpl: gradioFetch({ calls }), env, logger: silentLogger });
+    const res = await call(handler, { method: "POST", body: { data: ["Agni?"] } });
+    assert.equal(res.statusCode, 200);
+    assert.ok(calls.every((entry) => entry.options.headers.Authorization === "Bearer TEST-ONLY-NOT-A-TOKEN"));
+    assert.ok(!JSON.stringify(res.payload).includes("TEST-ONLY") && !JSON.stringify(res.headers).includes("TEST-ONLY"));
   });
 
   it("returns 504 when the Space does not answer within the timeout", async () => {
