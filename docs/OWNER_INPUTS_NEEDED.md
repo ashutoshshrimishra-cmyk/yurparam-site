@@ -42,3 +42,9 @@ Open items that only the owner can decide or supply (MASTER_PLAN §0 STOP list).
 18. **Doctor test set.** Keywords + filled `docs/doctor_keyword_review_template.csv`, kept private; and confirm the proposed 70% metric (top result relevance ≥ 2, reference correct, summary faithful).
 19. **Hindi caution strings** in `rag/i18n/hi.json` (`evidence.*`, `summary.*`) need review.
 20. **`HF_TOKEN`** with write access to the private adapters repo, in Colab/Kaggle Secrets only.
+
+## Classical pilot (SARIT Caraka Sū 1)
+
+21. **Licence questions 1–7** in `docs/CLASSICAL_SOURCES.md` (ShareAlike, "restricted", upstream inputters, base edition, printed copy for the reviewer, public repo). The Caraka lane is `review` until you answer.
+22. **Reviewer:** a Sanskrit-knowing reviewer fills `/projects/sandbox/caraka_pilot/verse_review_su1_sample20.csv` (ok/error against the printed book) and sends it back for import.
+23. **Rules R1–R9** are referenced in the brief but not present in AGENT_SPEC.md (spec pages still missing).

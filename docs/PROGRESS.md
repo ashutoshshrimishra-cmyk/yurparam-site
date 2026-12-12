@@ -62,3 +62,15 @@ Appended after every task (MASTER_PLAN §0). Newest last. Read with AGENT_SPEC.m
 - **Smoke (CPU, tiny random Llama, synthetic data):** the whole v3 script ran: train, checkpoints 2/4/6 to a local hub, resume, val report, v2 vs v3 test, single-use guard.
 - **Observed:** e5-small similarity for 4 synthetic sentences: correct Hindi 0.873, correct Hinglish 0.859, unrelated ~0.80. The 0.88 threshold looks too high; calibrate with `data_check` on the real gold answers.
 - **Not run:** real AyurParam, real adapter, real Data v2.4, any GPU run (no HF token or data here). No v3 result exists.
+
+## 2026-12-12 — Classical pilot: SARIT Caraka Sū 1 end to end (owner brief "M5 classical")
+
+Note: MASTER_PLAN's M5 is the summary generator; this brief is logged as the classical pilot.
+- **Files:** `rag/caraka_verse_table.py`, `rag/caraka_pilot_config.json`, `rag/sanskrit_search.py`, `rag/sanskrit_search_config.json`, `rag/verse_review.py`, `rag/tests/test_caraka_pilot.py`; `rag/classical_sources.json` (Caraka lane → review); tests updated for the lane; `docs/CLASSICAL_SOURCES.md`, `docs/SANSKRIT_RETRIEVAL.md`; `.gitignore`.
+- **Licence recheck:** header read in full at the pinned commit; repo has no LICENSE; 80/85 SARIT files carry `status="restricted"` together with CC BY-SA. ambuda-org/dcs has no Caraka. Questions sent to the owner.
+- **Counts (Sū 1):** 141 rows = 141 distinct source verse numbers (1–140 + 66.1); 139 verse, 2 prose; 7 with editor notes; 1 footnote anchor; 1 bracketed; Devanagari round trip 141/141; independent text check 141/141.
+- **Search:** same verse (Ca.1.1.3) found from Devanagari, IAST and Hinglish; sandhi-joined and loosely spelled queries found by exact/n-gram with no lemma layer.
+- **Review:** 20-verse sample exported to `/projects/sandbox/caraka_pilot/verse_review_su1_sample20.csv` (outside the repo). No reviewer decisions yet.
+- **Tests run:** `pytest rag/tests training/tests`: 294 passed (real-text tests ran against the local cache). ruff clean. `npm test` 36/36.
+- **Not verified:** retrieval quality (no gold set); any verse against the printed book; Trikamji's death year; whether `status="restricted"` is a template value (inference only).
+- **Next:** owner licence decision → reviewer CSV → wire the verse index into the API (M2).

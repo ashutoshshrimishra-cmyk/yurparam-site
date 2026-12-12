@@ -2,6 +2,8 @@
 
 Checked 11 Dec 2026 against the CHARAKA SOURCE RULES in [`AGENT_SPEC.md`](AGENT_SPEC.md).
 
+**Update 12 Dec 2026:** the SARIT Caraka licence decision was reopened at the owner's request; the lane is now `review` (local index only). Current decisions and the question list: [`CLASSICAL_SOURCES.md`](CLASSICAL_SOURCES.md).
+
 **Owner decisions, 11 Dec 2026:** SARIT `carakasamhita.xml` is approved as the main source, with its `status="restricted"` header accepted. It is now in `rag/classical_sources.json` as `sarit_carakasamhita`, parsed by the `caraka` parser (see `rag/CLASSICAL_LIBRARY.md`). AIKosh is on hold. DCS is dropped. No other Caraka source is ingested.
 
 Policy applied: the target is commercial deployment. CC0, CC BY, OGL-India and CC BY-SA (with share-alike tracked) are allowed. Any NC or ND licence is excluded. The licence is read from each file itself, not from a repository or site label. Viewer sites (vedicsamhita.in, Wisdomlib, carakasamhitaonline.com) were not fetched.

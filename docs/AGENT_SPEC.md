@@ -317,3 +317,30 @@ BRANCH: feature/research-explorer-ui. main में merge मत करो।
 > CONSTRAINTS: Kaggle GPU quota is low. Data work runs on CPU (Accelerator None, Internet On). Never put tokens in chat or code.
 
 Handled in `docs/TRAINING_V3.md` (metric, plan, run modes incl. CPU `data_check`, report format) and `training/research_v3_colab.py` (Colab and Kaggle).
+
+## Classical pilot brief (12 Dec 2026, verbatim)
+
+### Owner's source notes (Hindi)
+
+> ये लिंक search से मिले हैं, पर मैंने किसी का licence पूरा खोलकर पक्का नहीं किया है। आखिरी जाँच Kiro करे।
+>
+> 1. SARIT (सबसे काम का): https://sarit.indology.info/ ; चरक संहिता: https://sarit.indology.info/carakasamhita.xml?view=div ; सारे texts: https://github.com/sarit/SARIT-corpus. चरक संहिता का header इसे CC BY-SA 3.0 के तहत बाँटा हुआ बताता है … ShareAlike (SA) … हमारी साइट commercial है, इसलिए यह फ़ैसला आपको या किसी वकील को करना है। … "Availability: restricted" … इसका मतलब साफ़ करना है।
+> 2. DCS: https://github.com/ambuda-org/dcs ; http://www.sanskrit-linguistics.org/dcs — CC-BY 4.0 लिखा है; शब्द-दर-शब्द विश्लेषण वाला corpus; पूरी चरक संहिता है या नहीं, पक्का नहीं।
+> 3. GRETIL: इसे मत लो (व्यावसायिक उपयोग मना)।
+> 4. संस्करणों की सूची (जानकारी के लिए): https://www.istb.univie.ac.at/caraka/Materials/120.html
+>
+> Kiro को क्या करना है: 1. SARIT की चरक फ़ाइल का licence पूरा खोलकर पढ़े, ख़ासकर SA की शर्त और "restricted" शब्द। 2. सूत्रस्थान अध्याय 1 के श्लोक और उनकी संख्या सही निकलती हैं या नहीं, जाँचे। 3. ShareAlike पर फ़ैसला आपके पास भेजे। सुझाव: पहले सिर्फ़ SARIT से सूत्रस्थान अध्याय 1 पर पूरा चक्र चलाओ। GRETIL को पूरी तरह छोड़ दो।
+
+### Brief
+
+> TITLE: M5, Classical text ingestion (SARIT Charaka pilot) + Sanskrit-aware retrieval
+> GOAL: Make one classical chapter work end to end: Charaka Samhita, Sutrasthana, Chapter 1 (Dirghanjivitiya). Ingest clean verse text with exact references, index it so Hindi/English/Sanskrit (Devanagari, IAST, Hinglish) queries find the right verses, and show the verse text exactly as in the source.
+> CONTEXT: A PDF from our team had broken Devanagari (lost vowel signs, conjuncts, spaces; footnote numbers inside verses). Do NOT use that PDF and do NOT repair Sanskrit text by guessing. Candidate clean source: SARIT Carakasamhita TEI (header CC BY-SA 3.0 and "Availability: restricted"). GRETIL excluded. DCS only as an optional lexical aid, after verification.
+> 1) LICENCE FIRST (stop and ask the owner): record licence text, URL, retrieved_at, edition, encoders; explain SA and "restricted"; do not decide; question list. Until the owner approves: private branch, no public output, no deployment.
+> 2) INGESTION: Sutrasthana ch.1 only; one row per verse or prose unit: work, sthana, adhyaya, verse_number (exactly as in source), unit_type (verse|prose), text_deva, text_iast (deterministic transliteration, licence verified), source_id, source_url, licence, retrieved_at, variant_note. Keep numbering exactly; mark bracketed/extra/disputed verses; footnotes and apparatus to separate fields; NFC; round-trip test Deva<->IAST; verse text shown to users only from this table.
+> 3) SANSKRIT-AWARE RETRIEVAL: (a) exact normalised text, (b) character n-grams (Deva and IAST, config sizes), (c) optional lemma layer only if licence and fit verified, else skip and say so. No hand-written grammar or sandhi rules. Query side: language detect, transliterate to the same normal forms, lexicon expansion (proposed/approved; classical<->modern "possibly related"). Collections separate. Cards: reference, verse text, source link, licence, match type, expansion with status.
+> 4) TESTS: verse numbers vs source; chapter count vs source; same verse via Devanagari, IAST, Hinglish; sandhi-joined query via n-gram without lemma layer; never a verse without reference and link; no broken-PDF text in the repo.
+> 5) QUALITY CHECK: 20 random verses as CSV for a Sanskrit-knowing reviewer (ok/error); import to a review log; error verses hidden.
+> 6) DELIVERABLES: code, tests, docs/CLASSICAL_SOURCES.md, docs/SANSKRIT_RETRIEVAL.md, PROGRESS/DECISIONS, STEP REPORT with exact counts and what could not be verified. Stop and ask only for licence decisions, publishing, safety wording, contradicting sources.
+
+Handled: `docs/CLASSICAL_SOURCES.md`, `docs/SANSKRIT_RETRIEVAL.md`, `rag/caraka_verse_table.py`, `rag/sanskrit_search.py`, `rag/verse_review.py`.
