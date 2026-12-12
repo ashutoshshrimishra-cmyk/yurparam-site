@@ -22,7 +22,12 @@ import xml.etree.ElementTree as ET
 
 import requests
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.0"  # registry (classical_sources.json) schema
+# 1.1: internal_reference / canonical_reference split, reference_kind, display_reference,
+# header-derived edition and attribution, per-source diagnostics.
+PASSAGE_SCHEMA_VERSION = "1.1"
+REFERENCE_KINDS = ("verse", "unnumbered", "uncertain")
+DEFAULT_DISPLAY_CONFIG = Path(__file__).with_name("classical_display.json")
 # Commercial-deployment policy: non-commercial or no-derivatives terms reject a file even
 # when its availability text also contains an allowlisted phrase.
 LICENSE_DENY_RE = re.compile(
@@ -37,7 +42,12 @@ XML_ID = "{http://www.w3.org/XML/1998/namespace}id"
 XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
 TRANSIENT_HTTP_STATUSES = {408, 425, 429, 500, 502, 503, 504}
 SOURCE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{2,100}$")
-AH_REFERENCE_RE = re.compile(r"^(Ah\.\d+\.\d+\.\d+)[A-Za-z]$")
+# The only line-ID scheme the AH teiHeader documents: Ah.<part>.<chapter>.<verse><line>,
+# e.g. Ah.1.9.019a. Two-letter "ab" (a joined line pair, printed "55ab") is the same scheme.
+AH_REGULAR_LINE_RE = re.compile(r"^(Ah\.(\d+)\.(\d+)\.(\d+))([a-f]{1,2})$")
+# The edition's own verse number printed at the end of a stanza: "… || 29+(1) ||".
+AH_PRINTED_NUMBER_RE = re.compile(r"\|\|\s*([^|]*?)\s*\|\|\s*$")
+AH_EDITORIAL_LABEL_RE = re.compile(r"^sic\s*\?$", re.IGNORECASE)
 EXCLUDED_INLINE_TAGS = {
     "anchor",
     "app",
@@ -453,6 +463,72 @@ def header_attribution(root: ET.Element) -> dict[str, list[str]]:
     }
 
 
+def _element_text(element: ET.Element | None) -> str | None:
+    if element is None:
+        return None
+    return normalize_whitespace("".join(element.itertext())) or None
+
+
+def header_source_edition(root: ET.Element) -> dict[str, Any] | None:
+    """Return the first <sourceDesc>/<bibl> as recorded in the TEI header, field by field."""
+    header = next((element for element in root if local_name(element.tag) == "teiheader"), None)
+    source_desc = next(descendants(header, "sourcedesc"), None) if header is not None else None
+    bibl = next(direct_children(source_desc, "bibl"), None) if source_desc is not None else None
+    if bibl is None:
+        return None
+
+    def first(name: str) -> str | None:
+        return _element_text(next(direct_children(bibl, name), None))
+
+    return {
+        "title": first("title"),
+        "authors": [text for item in direct_children(bibl, "author") if (text := _element_text(item))],
+        "editors": [text for item in direct_children(bibl, "editor") if (text := _element_text(item))],
+        "publisher": first("publisher"),
+        "pub_place": first("pubplace"),
+        "date": first("date"),
+        "notes": [
+            text
+            for item in direct_children(bibl, "note")
+            if not any(local_name(child.tag) == "code" for child in item) and (text := _element_text(item))
+        ],
+        "source": "teiHeader/fileDesc/sourceDesc/bibl",
+    }
+
+
+def header_responsibilities(root: ET.Element) -> list[dict[str, Any]]:
+    """Every <respStmt> in the header as {resp, names}, in header order."""
+    header = next((element for element in root if local_name(element.tag) == "teiheader"), None)
+    if header is None:
+        return []
+    statements: list[dict[str, Any]] = []
+    for statement in descendants(header, "respstmt"):
+        resp = _element_text(next(direct_children(statement, "resp"), None))
+        names = [
+            text
+            for child in statement
+            if local_name(child.tag) in {"persname", "name", "orgname"} and (text := _element_text(child))
+        ]
+        if resp or names:
+            statements.append({"resp": resp, "names": names})
+    return statements
+
+
+def attribution_statement(
+    responsibilities: Sequence[Mapping[str, Any]], license_info: Mapping[str, Any], distributor: str | None
+) -> str:
+    """Human attribution line built only from header fields and the matched licence."""
+    parts = [
+        f"{statement['resp'].rstrip('.') if statement.get('resp') else 'Contributors'}: {', '.join(statement['names'])}"
+        for statement in responsibilities
+        if statement.get("names")
+    ]
+    if distributor:
+        parts.append(f"distributed by {distributor}")
+    parts.append(str(license_info.get("license_name") or license_info.get("license_id")))
+    return "; ".join(parts)
+
+
 def explicit_sushruta_status(root: ET.Element) -> tuple[str, str | None]:
     """Keep provisional unless editionStmt explicitly says final or verified."""
     header = next((element for element in root if local_name(element.tag) == "teiheader"), None)
@@ -479,6 +555,7 @@ def source_metadata(
     integrity: Mapping[str, str],
     license_info: Mapping[str, str],
     header_credit: Mapping[str, list[str]],
+    header_info: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     return {
         "source_id": source["source_id"],
@@ -490,6 +567,9 @@ def source_metadata(
         "fetched_at": integrity["fetched_at"],
         "attribution": source["attribution"],
         "tei_header_credit": dict(header_credit),
+        "edition": header_info.get("edition") if header_info else None,
+        "responsibilities": list(header_info.get("responsibilities", [])) if header_info else [],
+        "attribution_statement": header_info.get("attribution_statement") if header_info else None,
         "license": dict(license_info),
         # Recorded human licence decision, when the registry carries one.
         "license_review": source.get("license_review"),
@@ -499,18 +579,35 @@ def source_metadata(
 def base_passage(
     source: Mapping[str, Any],
     source_info: Mapping[str, Any],
-    canonical_reference: str,
+    internal_reference: str,
     text: str,
     edition_status: str,
+    reference_kind: str = "verse",
+    uncertainty_reasons: Sequence[str] = (),
 ) -> dict[str, Any]:
-    passage_id = stable_id("classical", str(source["source_id"]), canonical_reference)
+    """Common passage fields.
+
+    ``internal_reference`` is always set and unique within a source; it drives the
+    deterministic passage ID and ordering. ``canonical_reference`` is set only when the
+    source itself gives a verse reference (``reference_kind == "verse"``). Unnumbered text
+    and passages whose source ID has no documented meaning have no canonical reference
+    and must not be cited as a verse number.
+    """
+    if reference_kind not in REFERENCE_KINDS:
+        raise ValueError(f"Unknown reference kind {reference_kind!r}")
+    passage_id = stable_id("classical", str(source["source_id"]), internal_reference)
     return {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": PASSAGE_SCHEMA_VERSION,
         "passage_id": passage_id,
         "corpus_type": "classical_ayurveda",
         "evidence_category": "classical_tradition",
         "work": source["work"],
-        "canonical_reference": canonical_reference,
+        "internal_reference": internal_reference,
+        "canonical_reference": internal_reference if reference_kind == "verse" else None,
+        "reference_kind": reference_kind,
+        "reference_uncertain": reference_kind == "uncertain",
+        "citable_as_verse": reference_kind == "verse",
+        "uncertainty_reasons": list(uncertainty_reasons),
         "text": text,
         "language": source["language"],
         "edition_status": edition_status,
@@ -522,7 +619,9 @@ def parse_sushruta(
     root: ET.Element,
     source: Mapping[str, Any],
     source_info: Mapping[str, Any],
+    diagnostics: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
+    diagnostics = {} if diagnostics is None else diagnostics
     edition_status, edition_statement = explicit_sushruta_status(root)
     passages: list[dict[str, Any]] = []
     sthana_divisions = [
@@ -553,7 +652,9 @@ def parse_sushruta(
                 lines = [text_without(line) for line in descendants(stanza, "l")]
                 text = normalize_whitespace(" ".join(line for line in lines if line))
                 if not text:
-                    LOGGER.warning("Skipping empty Suśruta passage %s", xml_id)
+                    # Saktumiva 2 has many <lg xml:id> holding only an empty <l/>; one summary
+                    # line is logged per source instead of a warning per stanza (audit A-19).
+                    diagnostics.setdefault("skipped_empty_stanza_ids", []).append(xml_id)
                     continue
                 passage = base_passage(source, source_info, xml_id, text, edition_status)
                 passage.update(
@@ -579,22 +680,100 @@ def parse_sushruta(
     return passages
 
 
-def canonical_ah_reference(line_ids: Sequence[str]) -> str:
-    references: list[str] = []
-    for line_id in line_ids:
-        match = AH_REFERENCE_RE.match(line_id)
-        references.append(match.group(1) if match else line_id)
-    unique = list(dict.fromkeys(references))
-    if len(unique) != 1:
-        raise SourceRejectedError(f"Aṣṭāṅgahṛdaya stanza has inconsistent line IDs: {line_ids}")
-    return unique[0]
+def ah_line_content(line: ET.Element, line_id: str) -> dict[str, Any]:
+    """Split one AH <l> into text, variant notes, page references and editorial remarks."""
+    parts: list[str] = []
+    found: dict[str, list[dict[str, Any]]] = {
+        "variants": [], "page_refs": [], "remarks": [], "inline_labels": []
+    }
+
+    def visit(node: ET.Element) -> None:
+        if node.text:
+            parts.append(node.text)
+        for child in node:
+            name = local_name(child.tag)
+            if name == "label":
+                label = normalize_whitespace("".join(child.itertext()))
+                if label == line_id:
+                    pass  # the verse-number label repeats the xml:id
+                elif AH_EDITORIAL_LABEL_RE.fullmatch(label):
+                    found["remarks"].append({"remark": label, "line_id": line_id})
+                elif label:
+                    # Two lines wrap Sanskrit syllables in <label> ("rasāñja<label>na</label>").
+                    # Dropping them would delete text, so they stay inline and are logged.
+                    parts.append(label)
+                    found["inline_labels"].append({"text": label, "line_id": line_id})
+            elif name == "note":
+                note_text = normalize_whitespace("".join(child.itertext()))
+                if normalized_type(child.get("type")) == "variants":
+                    found["variants"].append(
+                        {"type": "note", "reading": note_text, "resp": child.get("resp"), "line_id": line_id}
+                    )
+                elif note_text:
+                    found["page_refs"].append(
+                        {
+                            "text": note_text,
+                            "crefs": [ref.get("cRef") for ref in descendants(child, "ref") if ref.get("cRef")],
+                            "line_id": line_id,
+                        }
+                    )
+            elif name not in EXCLUDED_INLINE_TAGS:
+                visit(child)
+            if child.tail:
+                parts.append(child.tail)
+
+    visit(line)
+    return {"text": normalize_whitespace("".join(parts)), **found}
+
+
+def ah_reference_check(
+    line_ids: Sequence[str],
+    part_number: str | None,
+    chapter_number: str | None,
+    printed_number: str | None,
+    remarks: Sequence[Mapping[str, Any]],
+) -> tuple[str | None, list[str]]:
+    """Return (verse reference or None, reasons the reference is uncertain)."""
+    matches = [AH_REGULAR_LINE_RE.fullmatch(line_id) for line_id in line_ids]
+    if not line_ids:
+        return None, ["stanza has no line IDs"]
+    if not all(matches):
+        irregular = [line_id for line_id, match in zip(line_ids, matches) if not match]
+        return None, [
+            "line ID pattern not documented in the TEI header "
+            f"(documented: Ah.<part>.<chapter>.<verse><line>): {', '.join(irregular)}"
+        ]
+    bases = sorted({match.group(1) for match in matches if match})
+    if len(bases) != 1:
+        return None, [f"lines name different verses: {', '.join(bases)}"]
+    match = matches[0]
+    assert match is not None
+    reasons: list[str] = []
+    if (str(int(match.group(2))), str(int(match.group(3)))) != (str(part_number), str(chapter_number)):
+        reasons.append(f"ID part/chapter {match.group(2)}.{match.group(3)} differs from its division {part_number}.{chapter_number}")
+    verse = int(match.group(4))
+    if printed_number is not None and not re.fullmatch(
+        rf"0*{verse}(?:[a-f]{{1,2}})?", printed_number.replace(" ", "")
+    ):
+        reasons.append(f"printed verse number {printed_number!r} differs from ID verse {verse}")
+    if remarks:
+        reasons.append("editor marked the stanza: " + "; ".join(str(item["remark"]) for item in remarks))
+    return bases[0], reasons
 
 
 def parse_astangahrdaya(
     root: ET.Element,
     source: Mapping[str, Any],
     source_info: Mapping[str, Any],
+    diagnostics: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
+    """Parse SARIT's Aṣṭāṅgahṛdaya. Only duplicate IDs or references reject the file.
+
+    A stanza gets a canonical verse reference only when every line ID follows the scheme
+    the header documents and agrees with its division and printed verse number. Every
+    other stanza is kept with its source-native line IDs and ``reference_uncertain``.
+    """
+    diagnostics = {} if diagnostics is None else diagnostics
     passages: list[dict[str, Any]] = []
     parts = [
         element
@@ -604,10 +783,19 @@ def parse_astangahrdaya(
     if not parts:
         raise SourceRejectedError(f"No part divisions found in {source['source_id']}")
 
+    seen_ids: set[str] = set()
+    seen_references: set[str] = set()
     for part in parts:
         part_number = str(part.get("n") or "") or None
         part_headings = direct_head_texts(part)
         part_name = heading_name(part_headings, "part")
+        part_page_refs = [
+            {
+                "text": normalize_whitespace("".join(note.itertext())),
+                "crefs": [ref.get("cRef") for ref in descendants(note, "ref") if ref.get("cRef")],
+            }
+            for note in direct_children(part, "note")
+        ]
         chapters = [
             element
             for element in direct_children(part, "div")
@@ -617,57 +805,92 @@ def parse_astangahrdaya(
             chapter_number = str(chapter.get("n") or "") or None
             chapter_headings = direct_head_texts(chapter)
             chapter_name = heading_name(chapter_headings, "chapter")
+            chapter_page_refs = [
+                {
+                    "text": normalize_whitespace("".join(note.itertext())),
+                    "crefs": [ref.get("cRef") for ref in descendants(note, "ref") if ref.get("cRef")],
+                }
+                for note in direct_children(chapter, "note")
+            ]
             for stanza in descendants(chapter, "lg"):
                 if normalized_type(stanza.get("type")) != "stanza":
                     continue
                 line_elements = list(descendants(stanza, "l"))
-                line_ids = [line.get(XML_ID) or line.get("id") or "" for line in line_elements]
-                if not line_ids or any(not line_id for line_id in line_ids):
-                    raise SourceRejectedError(
-                        f"Aṣṭāṅgahṛdaya stanza without complete line IDs in part {part_number}, chapter {chapter_number}"
-                    )
-                canonical_reference = canonical_ah_reference(line_ids)
-                line_texts = [text_without(line) for line in line_elements]
-                text = normalize_whitespace(" ".join(line for line in line_texts if line))
+                line_ids = [str(line.get(XML_ID) or line.get("id") or "").strip() for line in line_elements]
+                for line_id in line_ids:
+                    if not line_id:
+                        continue
+                    if line_id in seen_ids:
+                        raise SourceRejectedError(f"Aṣṭāṅgahṛdaya xml:id {line_id} occurs twice")
+                    seen_ids.add(line_id)
+                contents = [
+                    ah_line_content(line, line_id) for line, line_id in zip(line_elements, line_ids)
+                ]
+                text = normalize_whitespace(" ".join(item["text"] for item in contents if item["text"]))
                 if not text:
-                    LOGGER.warning("Skipping empty Aṣṭāṅgahṛdaya stanza %s", canonical_reference)
+                    diagnostics.setdefault("skipped_empty_stanza_ids", []).append(line_ids[0] if line_ids else "?")
                     continue
+                printed = AH_PRINTED_NUMBER_RE.search(contents[-1]["text"]) if contents else None
+                printed_number = normalize_whitespace(printed.group(1)) if printed else None
+                remarks = [remark for item in contents for remark in item["remarks"]]
+                reference, reasons = ah_reference_check(
+                    [line_id for line_id in line_ids if line_id], part_number, chapter_number, printed_number, remarks
+                )
+                if any(not line_id for line_id in line_ids):
+                    reasons.append("a line in this stanza has no xml:id")
+                kind = "verse" if reference and not reasons else "uncertain"
+                # Uncertain stanzas are keyed "uncertain:<first native line ID>". The prefix keeps
+                # them apart from verse references: the live file has a stray line ID
+                # "Ah.1.3.002" (printed "58ū̆") spelled like the real verse Ah.1.3.002.
+                internal_reference = (
+                    reference if kind == "verse" else "uncertain:" + next(line_id for line_id in line_ids if line_id)
+                )
+                if internal_reference in seen_references:
+                    raise SourceRejectedError(f"Aṣṭāṅgahṛdaya reference {internal_reference} occurs twice")
+                seen_references.add(internal_reference)
                 passage = base_passage(
                     source,
                     source_info,
-                    canonical_reference,
+                    internal_reference,
                     text,
                     str(source["edition_status"]),
+                    reference_kind=kind,
+                    uncertainty_reasons=reasons,
                 )
+                part_info = {
+                    "number": part_number,
+                    "name": part_name,
+                    "headings": part_headings,
+                    "edition_page_references": part_page_refs,
+                }
+                chapter_info = {
+                    "number": chapter_number,
+                    "name": chapter_name,
+                    "headings": chapter_headings,
+                    # Margin notes under the chapter div: page references to the Kuṇṭe & Navare
+                    # (K edn) and Vogel (V edn) editions.
+                    "edition_page_references": chapter_page_refs,
+                }
                 passage.update(
                     {
                         "xml_id": None,
                         "line_ids": line_ids,
-                        "part": {
-                            "number": part_number,
-                            "name": part_name,
-                            "headings": part_headings,
-                        },
-                        "chapter": {
-                            "number": chapter_number,
-                            "name": chapter_name,
-                            "headings": chapter_headings,
-                        },
-                        "sthana": {
-                            "number": part_number,
-                            "name": part_name,
-                            "headings": part_headings,
-                        },
-                        "adhyaya": {
-                            "number": chapter_number,
-                            "name": chapter_name,
-                            "headings": chapter_headings,
-                        },
+                        "printed_number": printed_number,
+                        "part": part_info,
+                        "chapter": chapter_info,
+                        "sthana": dict(part_info),
+                        "adhyaya": dict(chapter_info),
+                        "variant_readings": [v for item in contents for v in item["variants"]],
+                        "edition_page_references": [r for item in contents for r in item["page_refs"]],
+                        "editorial_remarks": remarks,
+                        "label_text_kept_inline": [x for item in contents for x in item["inline_labels"]],
                     }
                 )
                 passages.append(passage)
     if not passages:
         raise SourceRejectedError(f"No Aṣṭāṅgahṛdaya stanzas found in {source['source_id']}")
+    for sequence, passage in enumerate(passages):
+        passage["sequence"] = sequence
     return passages
 
 
@@ -947,7 +1170,14 @@ def caraka_leaf_passages(
                 if reference in used_references:
                     raise SourceRejectedError(f"Carakasaṃhitā reference {reference} occurs twice")
                 used_references.add(reference)
-                current = {"reference": reference, "numbered": False, "follows": last_numbered, "units": []}
+                current = {
+                    "reference": reference,
+                    "numbered": False,
+                    "follows": last_numbered,
+                    "units": [],
+                    # Where the unnumbered text sits in the TEI: a standalone <lg> or <p> prose.
+                    "origin": "verse_group" if group_key is not None else "prose",
+                }
                 groups.append(current)
         assert current is not None
         current["group_key"] = group_key
@@ -969,13 +1199,21 @@ def caraka_leaf_passages(
         text_is_edition_footnote = not text
         if text_is_edition_footnote:
             text = " ".join(footnotes)
-        passage = base_passage(source, source_info, group["reference"], text, str(source["edition_status"]))
+        passage = base_passage(
+            source,
+            source_info,
+            group["reference"],
+            text,
+            str(source["edition_status"]),
+            reference_kind="verse" if group["numbered"] else "unnumbered",
+        )
         line_ids = group.get("line_ids", [])
         passage.update(
             {
                 "xml_id": line_ids[0] if line_ids else None,
                 "line_ids": line_ids,
                 "numbered": group["numbered"],
+                "unnumbered_origin": None if group["numbered"] else group.get("origin"),
                 "follows_reference": group["follows"],
                 "sthana": dict(sthana_info),
                 "adhyaya": dict(adhyaya_info),
@@ -992,22 +1230,95 @@ def caraka_leaf_passages(
     return passages
 
 
+def load_display_config(path: Path = DEFAULT_DISPLAY_CONFIG) -> dict[str, Any]:
+    config = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(config.get("works"), dict) or not isinstance(config.get("templates"), dict):
+        raise IngestError(f"Display config {path} needs 'works' and 'templates'")
+    return config
+
+
+def _locus(reference: str, prefix: str) -> str:
+    """'Ca.1.1.3' -> '1.3'; 'Ah.1.8.055' -> '8.55' (sthāna number dropped, leading zeros removed)."""
+    body = reference[len(prefix) + 1 :] if reference.startswith(prefix + ".") else reference
+    _sthana, _, rest = body.partition(".")
+    return re.sub(r"(?<!\d)0+(?=\d)", "", rest)
+
+
+def display_reference(passage: Mapping[str, Any], config: Mapping[str, Any]) -> dict[str, Any]:
+    """Human citation labels built from the display config; never from UI code."""
+    work = config["works"].get(str(passage["work"]))
+    templates = config["templates"]
+    internal = str(passage["internal_reference"])
+    if work is None:
+        return {"label": internal, "source_label": internal, "text_en": internal, "text_hi": internal}
+    sthana_number = str((passage.get("sthana") or {}).get("number") or "")
+    sthana = work["sthanas"].get(sthana_number, {})
+    fields = {
+        "work_abbr": work["abbreviation"],
+        "sthana_abbr": sthana.get("abbreviation") or sthana_number,
+        "sthana_name": sthana.get("name") or sthana_number,
+        "id_label": work["id_label"],
+        "chapter": str((passage.get("adhyaya") or {}).get("number") or ""),
+    }
+    kind = passage.get("reference_kind")
+    if kind == "verse":
+        canonical = str(passage["canonical_reference"])
+        fields.update(locus=_locus(canonical, work["id_prefix"]), source_id=canonical)
+        template = templates["verse"]
+    elif kind == "unnumbered" and passage.get("follows_reference"):
+        anchor = str(passage["follows_reference"])
+        fields.update(anchor_locus=_locus(anchor, work["id_prefix"]), anchor_id=anchor)
+        template = templates["unnumbered"]
+    elif kind == "unnumbered":
+        template = templates["unnumbered_at_start"]
+    else:
+        line_ids = list(passage.get("line_ids") or [])
+        fields.update(
+            source_id=line_ids[0] if line_ids else internal,
+            printed=passage.get("printed_number") or "—",
+        )
+        template = templates["uncertain"]
+    rendered = {key: value.format(**fields) for key, value in template.items()}
+    rendered["template"] = kind if kind != "unnumbered" or passage.get("follows_reference") else "unnumbered_at_start"
+    return rendered
+
+
 def parse_source(
     content: bytes,
     source: Mapping[str, Any],
     integrity: Mapping[str, str],
     allowlist: Sequence[Mapping[str, Any]],
+    display_config: Mapping[str, Any] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     root = parse_tei(content, str(source["source_id"]))
     license_info = validate_tei_license(root, str(source["source_id"]), allowlist)
     credits = header_attribution(root)
-    metadata = source_metadata(source, integrity, license_info, credits)
+    responsibilities = header_responsibilities(root)
+    distributor = "SARIT" if "sarit" in str(license_info.get("availability_text", "")).casefold() else None
+    header_info = {
+        "edition": header_source_edition(root),
+        "responsibilities": responsibilities,
+        "attribution_statement": attribution_statement(responsibilities, license_info, distributor),
+    }
+    metadata = source_metadata(source, integrity, license_info, credits, header_info)
+    diagnostics: dict[str, Any] = {}
     if source["parser"] == "sushruta":
-        passages = parse_sushruta(root, source, metadata)
+        passages = parse_sushruta(root, source, metadata, diagnostics)
     elif source["parser"] == "caraka":
         passages = parse_caraka(root, source, metadata)
     else:
-        passages = parse_astangahrdaya(root, source, metadata)
+        passages = parse_astangahrdaya(root, source, metadata, diagnostics)
+    config = load_display_config() if display_config is None else display_config
+    for passage in passages:
+        passage["display_reference"] = display_reference(passage, config)
+    skipped = diagnostics.pop("skipped_empty_stanza_ids", [])
+    if skipped:
+        LOGGER.info(
+            "%s: skipped %d empty stanzas (first: %s)", source["source_id"], len(skipped), ", ".join(skipped[:5])
+        )
+    diagnostics["skipped_empty_stanzas"] = {"count": len(skipped), "first_ids": skipped[:20]}
+    diagnostics["reference_kinds"] = dict(Counter(str(item["reference_kind"]) for item in passages))
+    metadata = {**metadata, "diagnostics": diagnostics}
     return passages, metadata
 
 
@@ -1019,7 +1330,7 @@ def passage_order_key(passage: Mapping[str, Any]) -> tuple[Any, ...]:
     sequence = passage.get("sequence")
     if isinstance(sequence, int):
         return (0, sequence)
-    return (1, natural_reference_key(str(passage["canonical_reference"])))
+    return (1, natural_reference_key(str(passage["internal_reference"])))
 
 
 def deduplicate_and_sort(passages: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -1069,7 +1380,11 @@ def passages_to_retrieval_documents(passages: Sequence[Mapping[str, Any]]) -> li
         references = [
             {
                 "passage_id": item["passage_id"],
-                "canonical_reference": item["canonical_reference"],
+                "internal_reference": item["internal_reference"],
+                "canonical_reference": item.get("canonical_reference"),
+                "reference_kind": item.get("reference_kind"),
+                "citable_as_verse": item.get("citable_as_verse"),
+                "display_label": (item.get("display_reference") or {}).get("label"),
                 "xml_id": item.get("xml_id"),
                 "line_ids": list(item.get("line_ids") or []),
                 # Present for sources that mark them (Caraka); None elsewhere.
@@ -1080,11 +1395,10 @@ def passages_to_retrieval_documents(passages: Sequence[Mapping[str, Any]]) -> li
         ]
 
         def cited_line(item: Mapping[str, Any]) -> str:
-            reference = str(item["canonical_reference"])
+            display = item.get("display_reference") or {}
+            reference = str(display.get("label") or item["internal_reference"])
             if item.get("text_is_edition_footnote"):
                 reference += "; printed-edition footnote"
-            elif item.get("numbered") is False:
-                reference += "; unnumbered in the edition"
             return f"[{reference}] {item['text']}"
 
         text = "\n".join(cited_line(item) for item in members)
@@ -1114,6 +1428,76 @@ def write_retrieval_documents(passages: Sequence[Mapping[str, Any]], path: Path)
     return len(documents)
 
 
+# Fields withheld from any public export until the owner has reviewed their licence:
+# printed-edition footnotes, variant readings and edition page references.
+PUBLIC_WITHHELD_FIELDS = ("edition_footnotes", "variant_readings", "edition_page_references")
+
+
+def public_export_passages(passages: Sequence[Mapping[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Return passages allowed in a public/Hugging Face export, plus an exclusion report.
+
+    Only sources whose registry ``license_review.decision`` is ``accepted`` are exported.
+    Withheld fields are removed. Passages whose text is, or may contain, printed-edition
+    footnote text are left out entirely.
+    """
+    public: list[dict[str, Any]] = []
+    excluded_sources: Counter[str] = Counter()
+    excluded_passages: Counter[str] = Counter()
+    for passage in passages:
+        source = passage["source"]
+        decision = (source.get("license_review") or {}).get("decision")
+        if decision != "accepted":
+            excluded_sources[f"{source['source_id']} (license_review: {decision or 'missing'})"] += 1
+            continue
+        if passage.get("text_is_edition_footnote"):
+            excluded_passages["text is a printed-edition footnote"] += 1
+            continue
+        if passage.get("edition_footnote_unresolved"):
+            excluded_passages["text may contain printed-edition footnote text"] += 1
+            continue
+        public.append({key: value for key, value in passage.items() if key not in PUBLIC_WITHHELD_FIELDS})
+    report = {
+        "policy": "Only license_review=accepted sources. Withheld fields: " + ", ".join(PUBLIC_WITHHELD_FIELDS) + ".",
+        "exported_passages": len(public),
+        "excluded_sources": dict(sorted(excluded_sources.items())),
+        "excluded_passages": dict(sorted(excluded_passages.items())),
+        "withheld_fields": list(PUBLIC_WITHHELD_FIELDS),
+    }
+    return public, report
+
+
+def write_public_export(passages: Sequence[Mapping[str, Any]], directory: Path) -> dict[str, Any]:
+    public, report = public_export_passages(passages)
+    directory.mkdir(parents=True, exist_ok=True)
+    atomic_write_jsonl(directory / "classical_passages.jsonl", public)
+    documents = passages_to_retrieval_documents(public)
+    atomic_write_jsonl(directory / "classical_documents.jsonl", documents)
+    sources: dict[str, Mapping[str, Any]] = {}
+    for passage in public:
+        sources.setdefault(str(passage["source"]["source_id"]), passage["source"])
+    report.update(
+        {
+            "schema_version": PASSAGE_SCHEMA_VERSION,
+            "generated_at": utc_now(),
+            "document_count": len(documents),
+            "sources": [
+                {
+                    "source_id": source_id,
+                    "license": source["license"],
+                    "license_review": source.get("license_review"),
+                    "attribution_statement": source.get("attribution_statement"),
+                    "edition": source.get("edition"),
+                    "url": source.get("url"),
+                    "sha256": source.get("sha256"),
+                }
+                for source_id, source in sorted(sources.items())
+            ],
+        }
+    )
+    atomic_write_json(directory / "public_manifest.json", report)
+    return report
+
+
 def build_manifest(
     source_manifest_path: Path,
     source_manifest_sha256: str,
@@ -1137,7 +1521,8 @@ def build_manifest(
         for item in accepted
     ]
     return {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": PASSAGE_SCHEMA_VERSION,
+        "registry_schema_version": SCHEMA_VERSION,
         "build_started_at": started_at,
         "build_completed_at": completed_at,
         "sources_manifest": str(source_manifest_path),
@@ -1149,6 +1534,7 @@ def build_manifest(
         },
         "passage_counts": {
             "total": len(passages),
+            "by_reference_kind": dict(sorted(Counter(str(p.get("reference_kind")) for p in passages).items())),
             "by_work": dict(sorted(by_work.items())),
             "by_source": dict(sorted(by_source.items())),
         },
@@ -1228,6 +1614,11 @@ def ingest(args: argparse.Namespace) -> int:
         passages,
         document_count,
     )
+    if args.public_export_dir:
+        public_report = write_public_export(passages, args.public_export_dir.resolve())
+        manifest["public_export"] = {"directory": str(args.public_export_dir), **{
+            key: public_report[key] for key in ("exported_passages", "excluded_sources", "excluded_passages", "withheld_fields")
+        }}
     atomic_write_json(output_dir / "classical_manifest.json", manifest)
     LOGGER.info(
         "Wrote %d passages from %d accepted sources (%d rejected) to %s",
@@ -1276,6 +1667,14 @@ def build_argument_parser() -> argparse.ArgumentParser:
         "--write-documents",
         action="store_true",
         help="Also write chapter-grouped classical_documents.jsonl for later RAG merging",
+    )
+    parser.add_argument(
+        "--public-export-dir",
+        type=Path,
+        help=(
+            "Also write a public subset (licence-accepted sources only, without footnotes, "
+            "variant readings or page references). Only this directory may be uploaded."
+        ),
     )
     return parser
 

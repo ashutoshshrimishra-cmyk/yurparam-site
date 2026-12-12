@@ -47,7 +47,13 @@
       "sthana_name": "Sūtrasthāna",
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
-      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
+      "license_review": {
+        "decision": "pending",
+        "reviewed_by": null,
+        "reviewed_on": null,
+        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      }
     },
     {
       "source_id": "sushruta_saktumiva2_sutrasthana_32_end",
@@ -61,7 +67,13 @@
       "sthana_name": "Sūtrasthāna",
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
-      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
+      "license_review": {
+        "decision": "pending",
+        "reviewed_by": null,
+        "reviewed_on": null,
+        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      }
     },
     {
       "source_id": "sushruta_saktumiva2_nidanasthana",
@@ -75,7 +87,13 @@
       "sthana_name": "Nidānasthāna",
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
-      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
+      "license_review": {
+        "decision": "pending",
+        "reviewed_by": null,
+        "reviewed_on": null,
+        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      }
     },
     {
       "source_id": "sushruta_saktumiva2_sarirasthana",
@@ -89,7 +107,13 @@
       "sthana_name": "Śārīrasthāna",
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
-      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
+      "license_review": {
+        "decision": "pending",
+        "reviewed_by": null,
+        "reviewed_on": null,
+        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      }
     },
     {
       "source_id": "sushruta_saktumiva2_cikitsasthana_01_20",
@@ -103,7 +127,13 @@
       "sthana_name": "Cikitsāsthāna",
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
-      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
+      "license_review": {
+        "decision": "pending",
+        "reviewed_by": null,
+        "reviewed_on": null,
+        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      }
     },
     {
       "source_id": "sushruta_saktumiva2_cikitsasthana_21_40",
@@ -117,7 +147,13 @@
       "sthana_name": "Cikitsāsthāna",
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
-      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
+      "license_review": {
+        "decision": "pending",
+        "reviewed_by": null,
+        "reviewed_on": null,
+        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      }
     },
     {
       "source_id": "sushruta_saktumiva2_kalpasthana",
@@ -131,7 +167,13 @@
       "sthana_name": "Kalpasthāna",
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
-      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
+      "license_review": {
+        "decision": "pending",
+        "reviewed_by": null,
+        "reviewed_on": null,
+        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      }
     },
     {
       "source_id": "sushruta_saktumiva2_uttaratantra_01_26",
@@ -145,7 +187,13 @@
       "sthana_name": "Uttaratantra",
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
-      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
+      "license_review": {
+        "decision": "pending",
+        "reviewed_by": null,
+        "reviewed_on": null,
+        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      }
     },
     {
       "source_id": "sushruta_saktumiva2_uttaratantra_27_37",
@@ -159,7 +207,13 @@
       "sthana_name": "Uttaratantra",
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
-      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
+      "license_review": {
+        "decision": "pending",
+        "reviewed_by": null,
+        "reviewed_on": null,
+        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      }
     },
     {
       "source_id": "sushruta_saktumiva2_uttaratantra_39_57",
@@ -173,7 +227,13 @@
       "sthana_name": "Uttaratantra",
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
-      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
+      "license_review": {
+        "decision": "pending",
+        "reviewed_by": null,
+        "reviewed_on": null,
+        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      }
     },
     {
       "source_id": "sushruta_saktumiva2_uttaratantra_58_66",
@@ -187,7 +247,13 @@
       "sthana_name": "Uttaratantra",
       "language": "sa-Latn-t-sa-Deva",
       "edition_status": "provisional",
-      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header."
+      "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
+      "license_review": {
+        "decision": "pending",
+        "reviewed_by": null,
+        "reviewed_on": null,
+        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      }
     },
     {
       "source_id": "sarit_astangahrdayasamhita",
@@ -199,7 +265,13 @@
       "url": "https://raw.githubusercontent.com/sarit/SARIT-corpus/master/astangahrdayasamhita.xml",
       "language": "sa-Latn",
       "edition_status": "SARIT edition; machine-readable transcription",
-      "attribution": "SARIT; base e-text compiled and edited by R. P. Das and R. E. Emmerick; TEI editing by Richard Mahoney, Patrick McAllister, Dominik Wujastyk, and Jinkyoung Choi as named in the TEI header."
+      "attribution": "SARIT; base e-text compiled and edited by R. P. Das and R. E. Emmerick; TEI editing by Richard Mahoney, Patrick McAllister, Dominik Wujastyk, and Jinkyoung Choi as named in the TEI header.",
+      "license_review": {
+        "decision": "pending",
+        "reviewed_by": null,
+        "reviewed_on": null,
+        "note": "Owner decision pending (audit A-13): CC BY-SA 3.0 text with availability/@status='restricted'. Excluded from public and Hugging Face exports until accepted."
+      }
     },
     {
       "source_id": "sarit_carakasamhita",
@@ -211,7 +283,7 @@
       "url": "https://raw.githubusercontent.com/sarit/SARIT-corpus/master/carakasamhita.xml",
       "language": "sa-Latn",
       "edition_status": "SARIT edition; machine-readable transcription of the Yādavaśarman Trivikramātmaja Ācārya (Trikamji) edition",
-      "attribution": "SARIT; Carakasaṃhitā ed. Yādavaśarman Trivikramātmaja Ācārya (Nirnaya Sagar 1941 / Munshiram Manoharlal 1981) as named in the TEI sourceDesc; machine-readable version by Tsutomu Yamashita, Yasutaka Muroya, Yukio Yamanaka and Madhu K. P.",
+      "attribution": "SARIT; Carakasaṃhitā ed. Yādavaśarman Trivikramātmaja Ācārya as named in the TEI sourceDesc; machine-readable version by Tsutomu Yamashita, Yasutaka Muroya, Yukio Yamanaka and Madhu K. P.; TEI encoding by Dominik Wujastyk; CC BY-SA 3.0.",
       "license_review": {
         "decision": "accepted",
         "reviewed_by": "repository owner",
