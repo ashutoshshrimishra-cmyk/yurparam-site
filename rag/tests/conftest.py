@@ -15,6 +15,15 @@ if str(RAG_DIR) not in sys.path:
     sys.path.insert(0, str(RAG_DIR))
 
 
+def with_cleared_lane(source):
+    """TEST ONLY: a copy of a registry entry with a cleared, redistributable lane.
+
+    Used where a test exercises the export/display mechanics, not the registry decision.
+    """
+    lane = {**source["licence_lane"], "status": "cleared", "redistribution_allowed": True, "decided_by": "TEST"}
+    return {**source, "licence_lane": lane}
+
+
 @dataclass
 class FakeResponse:
     text: str = ""

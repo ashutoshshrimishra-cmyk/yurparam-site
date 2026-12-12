@@ -9,6 +9,7 @@ import pytest
 
 import classical_ingest as c
 from citations import ClassicalCitationIndex, format_classical_citation
+from conftest import with_cleared_lane
 from test_caraka_parser import ALLOWLIST as CA_ALLOWLIST, TEI as CA_TEI
 
 REGISTRY = Path(__file__).resolve().parents[1] / "classical_sources.json"
@@ -22,7 +23,7 @@ def registry_source(source_id):
 @pytest.fixture
 def caraka_passages():
     records, _ = c.parse_source(
-        CA_TEI.encode(), registry_source("sarit_carakasamhita"), {"sha256": "0", "fetched_at": "t"}, CA_ALLOWLIST
+        CA_TEI.encode(), with_cleared_lane(registry_source("sarit_carakasamhita")), {"sha256": "0", "fetched_at": "t"}, CA_ALLOWLIST
     )
     return records
 
@@ -95,7 +96,7 @@ def test_registry_holds_ah_and_sushruta_in_review():
     registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
     lanes = {source["source_id"]: source["licence_lane"] for source in registry["sources"]}
     caraka = lanes.pop("sarit_carakasamhita")
-    assert caraka["status"] == "cleared" and caraka["redistribution_allowed"] is True
+    assert caraka["status"] == "review" and caraka["redistribution_allowed"] is False  # reopened 12 Dec 2026
     assert {lane["status"] for lane in lanes.values()} == {"review"} and len(lanes) == 12
     assert not any(lane["redistribution_allowed"] for lane in lanes.values())
 

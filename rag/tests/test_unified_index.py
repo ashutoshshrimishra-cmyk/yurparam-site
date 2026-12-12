@@ -20,6 +20,7 @@ faiss = pytest.importorskip("faiss")
 import build_index as b  # noqa: E402
 import classical_ingest as c  # noqa: E402
 import unified_index as u  # noqa: E402
+from conftest import with_cleared_lane  # noqa: E402
 from test_caraka_parser import ALLOWLIST as CA_ALLOWLIST, TEI as CA_TEI  # noqa: E402
 
 REGISTRY = Path(__file__).resolve().parents[1] / "classical_sources.json"
@@ -88,7 +89,7 @@ def lexical_config(config):
 def classical_passages():
     registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
     source = next(item for item in registry["sources"] if item["source_id"] == "sarit_carakasamhita")
-    passages, _ = c.parse_source(CA_TEI.encode(), source, {"sha256": "0", "fetched_at": "t"}, CA_ALLOWLIST)
+    passages, _ = c.parse_source(CA_TEI.encode(), with_cleared_lane(source), {"sha256": "0", "fetched_at": "t"}, CA_ALLOWLIST)
     return passages
 
 
