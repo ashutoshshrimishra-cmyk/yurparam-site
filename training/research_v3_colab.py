@@ -509,6 +509,8 @@ def prepare_data(settings: Settings) -> dict:
         "train_test_question_overlap": len(question_overlap),
         "languages": {name: dict(Counter(r["language"] for r in items)) for name, items in splits.items()},
         "kinds": {name: dict(Counter(r["kind"] for r in items)) for name, items in splits.items()},
+        "kind_by_language": {name: {kind: dict(Counter(r["language"] for r in items if r["kind"] == kind))
+                                    for kind in sorted({r["kind"] for r in items})} for name, items in splits.items()},
         "sources_per_record": {name: dict(sorted(Counter(len(r["sources"]) for r in items).items())) for name, items in splits.items()},
         "website_max_sources": settings.max_sources,
         "semantic_support": "e5, threshold UNCALIBRATED" if semantic else "off (hi/hinglish claims drop as unverifiable)",

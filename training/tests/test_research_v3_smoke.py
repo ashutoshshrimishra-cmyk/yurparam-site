@@ -198,6 +198,7 @@ def test_data_check_with_owner_schema_uses_all_records(tmp_path):
                         doctor_keywords_csv="", use_semantic=False, output_dir=str(tmp_path / "run"))
     data = module.prepare_data(s)
     assert data["info"]["counts"] == {"train": 30, "val": 10, "test": 12}
+    assert data["info"]["kind_by_language"]["train"] == {"findings": {"en": 30}}
     first = data["splits"]["train"][0]
     assert first["sources"][0]["citation"] == {"pmid": "12345678"}
     assert first["sources"][0]["evidence"]["study_type"] == "rct"       # from the record design (one source)
