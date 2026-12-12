@@ -1,0 +1,67 @@
+# Query pipeline and agents (M4)
+
+Code: `rag/query_rules.py` (rule engine), `rag/agents.py` (agents + arbiter). Config: `rag/query_config.json`. No LLM is used for any decision; the optional generator is disabled (`generator.enabled: false` in every response).
+
+## Rule engine (pure functions)
+
+`analyse_query()` runs these steps in order:
+
+1. validate size and characters;
+2. NFC;
+3. detect language: `en`, `hi`, `sa-Deva`, `sa-IAST`, `hinglish` or `mixed`; `ambiguous: true` when Devanagari has neither Hindi function words nor Sanskrit signs, e.g. "वात दोष";
+4. emergency-phrase check;
+5. normalised forms;
+6. lexicon lookup on word n-grams, longest first;
+7. expansions with source and status, plus an automatic Devanagari → IAST transliteration;
+8. intent route: `self_reference`, `comparative`, `classical` or `modern`;
+9. retrieval plan with collections, quotas, original and expanded queries, and the licence filter.
+
+Invalid input raises `QueryRejected(code, message)`; the API returns `{error, message}` with no stack trace. `explain` carries the language signals, normalised forms, the intent with its reasons, every expansion (`query.expanded` text key with source, status, relation, match type and score) and `sources_differ`.
+
+**Emergency:** phrases come from config, seeded only with the MASTER_PLAN §8 examples (English). A match routes to `emergency` and returns no research results. The user-facing message is **not** written yet (`message_approved: false`); it needs owner-approved wording.
+
+## Agents
+
+All agents are read-only. They write no files and change no lexicon or index; tests check this.
+
+| Agent | Input | Output | Timeout (config) |
+|---|---|---|---|
+| A. Lexicon | rule-engine matches | best-match suggestions per term with provenance, `display` and a `sources_differ` flag; cannot approve | 300 ms |
+| B. Retrieval | retrieval plan | evidence cards per collection, separately for the original and the expanded query (searches run concurrently in threads) | 2,500 ms |
+| C. Critic | retrieval + lexicon output | per-card pass/fail with reason and flags; flags for bridges that are not approved, or are approximate | 300 ms |
+
+Lexicon and retrieval run concurrently; the critic runs after retrieval. One overall deadline (3,000 ms) bounds the whole pipeline.
+
+**Critic checks:**
+- **Fail** if the card does not trace to a retrieved chunk ID.
+- **Fail** if the audience is `public` and the licence lane is not `cleared` + `redistribution_allowed`.
+- **Flag:** `verification_status:unverified` unless `expert_verified`; `retraction:not_checked` (no retraction data yet, M7); `reports_null_or_adverse_findings` (marker list from config); `reference:<kind>_not_a_verse_number` for classical unnumbered or uncertain passages.
+
+## Arbiter rules (deterministic)
+
+1. A card is shown only if its chunk ID is among the retrieved chunks and it passes the critic. The critic cannot pass a card it was not shown.
+2. If the critic times out or fails, the arbiter applies the same deterministic trace and licence checks itself and adds `critic_unavailable` to each card. The response is never blocked.
+3. Original and expanded results stay in separate labelled groups. `agreement.overlap` is the share of record IDs in common. Below `agreement_min_overlap` (0.5) the display is "show both groups, labelled"; otherwise "single list". Nothing is silently dropped or merged.
+4. Dropped cards are listed in `dropped` with a reason.
+5. A timed-out or failed agent sets `partial: true`; `partial_reasons` and `agents` (state and ms) say which. A failed retrieval still returns the expansions.
+6. Scores keep their `score_scope` (`classical-rrf` / `modern-rrf`) and are never compared across collections.
+7. Retrieved and lexicon text is treated as data only. Nothing in it can change a status, route or verdict (tested with injected "ignore previous instructions" text).
+
+## Logging
+
+One structured JSON line per request (`event: pipeline_request`): request ID, outcome, route, language, counts, agent states and timings. Query text is logged only if `logging.log_query_text` is true (default false). Strings that look like tokens (`hf_…`, `sk-…`, `Bearer …`) are redacted.
+
+## Measured latency (12 Dec 2026)
+
+500-paper pilot index (`rag/unified_index.py`, e5-small dense on CPU), real lexicon (2,004 proposed entries), audience `public`, 30 queries × 2 rounds after 3 warm-up runs:
+
+| Metric | Value |
+|---|---|
+| Lexicon load | 38.4 ms |
+| Index + embedding model load | 6,850 ms (one-time, at startup) |
+| End-to-end pipeline p50 | 69.5 ms |
+| End-to-end pipeline p95 | 81.7 ms |
+| Max | 109.3 ms |
+| Partial responses | 0 of 60 |
+
+Measured in this sandbox only (CPU, single process). Not a production benchmark.
