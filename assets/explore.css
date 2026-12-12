@@ -2583,6 +2583,39 @@ body.signin-is-open .signin-modal {
   font-weight: 600;
 }
 
+.ask-answer-progress {
+  height: 3px;
+  margin: 0 0 14px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #e4ece8;
+}
+
+.ask-answer-progress[hidden] {
+  display: none;
+}
+
+.ask-answer-progress span {
+  display: block;
+  width: 36%;
+  height: 100%;
+  border-radius: inherit;
+  background: #16887c;
+  animation: ask-answer-progress-slide 1.35s ease-in-out infinite;
+}
+
+@keyframes ask-answer-progress-slide {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(290%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ask-answer-progress span {
+    width: 100%;
+    animation: none;
+  }
+}
+
 .ask-answer-content {
   max-height: 48dvh;
   min-height: 54px;

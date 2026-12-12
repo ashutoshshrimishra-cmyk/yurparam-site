@@ -30,6 +30,7 @@
   const askAnswerDialog = document.querySelector("#askAnswerDialog");
   const askAnswerClose = document.querySelector("#askAnswerClose");
   const askAnswerQuestion = document.querySelector("#askAnswerQuestion");
+  const askAnswerProgress = document.querySelector("#askAnswerProgress");
   const askAnswerContent = document.querySelector("#askAnswerContent");
   const askStripInner = askStrip?.querySelector(".ask-strip-inner");
   const askMeasureContext = document.createElement("canvas").getContext("2d");
@@ -344,6 +345,7 @@
     askAnswerQuestion.textContent = question;
     askAnswerContent.textContent = "Generating an answer…";
     askAnswerContent.setAttribute("aria-busy", "true");
+    askAnswerProgress.hidden = false;
     askAnswerDialog.showModal();
 
     try {
@@ -354,6 +356,7 @@
     } finally {
       askPending = false;
       askSearchButton.disabled = false;
+      askAnswerProgress.hidden = true;
       askAnswerContent.setAttribute("aria-busy", "false");
     }
   }
