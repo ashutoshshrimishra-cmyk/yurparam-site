@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
 import evidence as ev
-from claim_check import deva_ratio, verify_claims
+from claim_check import CITATION_RE, deva_ratio, split_claims, verify_claims
 
 DEFAULT_CONFIG = Path(__file__).with_name("research_scorer_config.json")
 DESIGN_ALIASES = {
@@ -65,7 +65,11 @@ def normalise_record(record: Mapping[str, Any], config: Mapping[str, Any]) -> di
     out["kind"] = str(out["kind"]).strip().casefold()
     sources = out["sources"]
     if isinstance(sources, str):
-        raise ValueError(f"record {out.get('id')!r}: sources is a single string; numbered sources are required")
+        # Data v2.4 stores the sources as one prompt-ready block: "[1] Title. … PMID n. … Abstract: …".
+        out["sources_text"] = sources
+        sources = parse_source_block(sources)
+        if not sources:
+            raise ValueError(f"record {out.get('id')!r}: sources is a string without [n] blocks; numbered sources are required")
     if not isinstance(sources, (list, tuple)):
         raise ValueError(f"record {out.get('id')!r}: sources is {type(sources).__name__}; a list is required")
     out["sources"] = [normalise_source(source, position, config) for position, source in enumerate(sources, start=1)]
@@ -76,6 +80,29 @@ def normalise_record(record: Mapping[str, Any], config: Mapping[str, Any]) -> di
     if gold and len(out["sources"]) == 1 and out["sources"][0]["evidence"]["study_type"] == "design_not_stated":
         out["sources"][0]["evidence"] = {"study_type": gold, "from": "record design"}
     out["_normalised"] = True
+    return out
+
+
+SOURCE_START_RE = re.compile(r"(?m)^\s*\[(\d+)\]\s+")
+PUBTYPE_RE = re.compile(r"Publication type[^:\n]*:\s*([^\n]+?)\.?\s*(?:\n|$)", re.IGNORECASE)
+
+
+def parse_source_block(block: str) -> list[dict[str, Any]]:
+    """Split a "[1] … [2] …" prompt block into numbered sources (title, ids, design, text)."""
+    starts = list(SOURCE_START_RE.finditer(block or ""))
+    out = []
+    for i, match in enumerate(starts):
+        end = starts[i + 1].start() if i + 1 < len(starts) else len(block)
+        body = block[match.end():end].strip()
+        pmid = re.search(r"\bPMID[:\s]*(\d{4,9})\b", body)
+        doi = re.search(r"\b(10\.\d{4,9}/[^\s\]\),;]+)", body)
+        pubtype = PUBTYPE_RE.search(body)
+        design = pubtype.group(1).strip() if pubtype else None
+        if design and re.search(r"not specified|unknown|not stated", design, re.IGNORECASE):
+            design = None
+        out.append({"number": int(match.group(1)), "title": body.split("\n", 1)[0][:300], "text": body,
+                    "pmid": pmid.group(1) if pmid else None, "doi": doi.group(1).rstrip(".") if doi else None,
+                    "design": design})
     return out
 
 
@@ -147,6 +174,62 @@ def normalise_source(source: Any, position: int, config: Mapping[str, Any]) -> d
     }
 
 
+def _template_key(sentence: str) -> str:
+    value = CITATION_RE.sub(" ", sentence).casefold()
+    value = re.sub(r"\d+(?:[.,]\d+)?", "#", value)
+    return re.sub(r"\s+", " ", value).strip(" .।")
+
+
+def _template_prefix(sentence: str) -> str | None:
+    head, sep, _rest = CITATION_RE.sub(" ", sentence).partition(":")
+    return re.sub(r"\s+", " ", head.casefold()).strip() if sep and 0 < len(head) <= 60 else None
+
+
+def template_from_gold(records: Sequence[Mapping[str, Any]], config: Mapping[str, Any], min_count: int = 20) -> dict[str, Any]:
+    """Uncited lines that the training template writes into many gold answers.
+
+    Learned from the data (train split), not written by hand: a line prefix ("study type
+    (metadata or title)") or a whole sentence (numbers masked) that occurs without a
+    citation in at least ``min_count`` gold answers.
+    """
+    prefixes: Counter[str] = Counter()
+    sentences: Counter[str] = Counter()
+    for record in records:
+        answer = record.get("answer") or pick(record, config["record_fields"]["answer"]) or ""
+        seen_p, seen_s = set(), set()
+        for sentence in split_claims(str(answer)):
+            if CITATION_RE.search(sentence):
+                continue
+            prefix = _template_prefix(sentence)
+            if prefix:
+                seen_p.add(prefix)
+            seen_s.add(_template_key(sentence))
+        prefixes.update(seen_p)
+        sentences.update(seen_s)
+    return {"prefixes": sorted(k for k, v in prefixes.items() if v >= min_count),
+            "sentences": sorted(k for k, v in sentences.items() if v >= min_count), "min_count": min_count,
+            "records": len(records)}
+
+
+def is_template_line(sentence: str, template: Mapping[str, Any] | None) -> bool:
+    if not template:
+        return False
+    prefix = _template_prefix(sentence)
+    return (prefix is not None and prefix in set(template["prefixes"])) or _template_key(sentence) in set(template["sentences"])
+
+
+def template_design_conflict(sentence: str, sources: Sequence[Mapping[str, Any]]) -> bool:
+    """A template line naming a design (e.g. "Study type …: randomized controlled trial") must match the metadata."""
+    config = ev.load_evidence_config()
+    folded = sentence.casefold()
+    types = {(s.get("evidence") or {}).get("study_type") for s in sources}
+    for design, words in config["claim_design_words"].items():
+        if any(re.search(rf"\b{re.escape(w)}\b", folded) for w in words):
+            if not types & set(config["design_word_compatible"].get(design, [design])):
+                return True
+    return False
+
+
 def language_ok(answer: str, language: str, config: Mapping[str, Any]) -> bool:
     ratio = deva_ratio(re.sub(r"\[[^\]]*\]", " ", answer))
     if language == "hi":
@@ -165,7 +248,10 @@ def score_answer(
     answer: str,
     config: Mapping[str, Any] | None = None,
     semantic_support: Callable[[str, Sequence[str]], float] | None = None,
+    template: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
+    """``template``: from ``template_from_gold``. Uncited template lines then do not fail
+    strict, but a template line whose design contradicts the metadata still does."""
     config = config or load_config()
     rec = normalise_record(record, config)
     language, kind = rec["language"], rec["kind"]
@@ -190,9 +276,15 @@ def score_answer(
     basic = not reasons
 
     strict_reasons: list[str] = []
+    template_lines = 0
     for dropped in check["dropped"]:
         # A sentence saying "not enough evidence" needs no citation.
         if dropped["reason"] == "no_citation" and contains_any(dropped["text"], abstain_phrases):
+            continue
+        if dropped["reason"] in ("no_citation", "too_short_to_verify") and is_template_line(dropped["text"], template):
+            template_lines += 1
+            if template_design_conflict(dropped["text"], rec["sources"]):
+                strict_reasons.append("claim:template_design_contradicts_metadata")
             continue
         strict_reasons.append(f"claim:{dropped['reason']}")
     kept = check["claims"]
@@ -228,6 +320,9 @@ def score_answer(
         "reasons": reasons + strict_reasons,
         "kept_claims": len(kept),
         "dropped_claims": len(check["dropped"]),
+        "template_lines": template_lines,
+        "failed_lines": [{"reason": d["reason"], "text": d["text"][:200], **({"evidence": d["evidence"]} if d.get("evidence") else {})}
+                         for d in check["dropped"] if f"claim:{d['reason']}" in strict_reasons],
         "cross_language_semantic_used": any(claim.get("support_method") == "semantic" for claim in kept),
     }
 
