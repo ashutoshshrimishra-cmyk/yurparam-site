@@ -23,7 +23,7 @@
     "file_env": "ANVESHA_SYSTEM_PROMPT_FILE",
     "json_key": "system_prompt",
     "required": true,
-    "note": "Training system prompt (DATA_V2.zip → build_info.json). If required and missing, the generator is unavailable and the site stays retrieval-only. The json_key is an assumption until build_info.json is seen."
+    "note": "Training system prompt (DATA_V2.zip → build_info.json). If required and missing, the generator is unavailable and the site stays retrieval-only. The json_key system_prompt was confirmed by the owner (12 Dec 2026); other build_info keys: version, query, seed, marks, built."
   },
   "openai_compatible": {
     "base_url_env": "ANVESHA_GENERATOR_URL",

@@ -56,7 +56,7 @@ Secrets: add `HF_TOKEN` (write access to the private adapters repo) in Colab Sec
 
 What the full run does:
 - **Data:** all of train; meta-analysis, systematic review and RCT records repeated ×3 (`oversample_factor`) in train only; val and test untouched. A record that does not fit 2048 tokens is dropped (counted), not trimmed, so an answer never cites text that was cut away.
-- **Training:** QLoRA 4-bit, LoRA r=16, alpha 32, dropout 0.05, all attention and MLP projections, lr 2e-4, 2 epochs, effective batch 8. These are defaults; v2's settings are unknown.
+- **Training:** v2's medium-run settings (owner-reported): QLoRA 4-bit nf4, LoRA r=16, alpha 32, dropout 0.05, q/k/v/o/gate/up/down, lr 1e-4 cosine, batch 1 × accumulation 8, 2 epochs. Max length 2048 (website context) instead of v2's 1536.
 - **Backup and resume:** every 25 steps the checkpoint (adapter + optimizer state) is uploaded to `research_v3/checkpoints/checkpoint-N`. If the session dies, rerun: the script resumes from the latest local or HF checkpoint. The Hub helper refuses to write outside `research_v3/` and refuses a non-private repo; v2 is never touched.
 - **Decisions on val:** best checkpoint by val loss → `research_v3/adapter_final`, `selection.json`; then a val generation report (`val_report.json`). Look at val before running test.
 - **Test once:** v3 and v2 (and the base model if `score_base=True`) on the same test questions, same prompt, same scorer → `test_report.json`. A second test run is refused unless `allow_retest=True`. If `v2_eval_ids.txt` exists, the 40-question subset is reported separately. v2 was trained with its own prompt layout (unknown here) and is scored with the v3 layout; the report says so.
