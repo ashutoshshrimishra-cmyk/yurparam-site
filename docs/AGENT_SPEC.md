@@ -40,3 +40,9 @@ CHARAKA SOURCE RULES (Page 3 में जोड़ो):
   (d) Source Library की 1900 scan (CC0, site के label के अनुसार): सिर्फ OCR cross-check के लिए, पहले Internet Archive item पर licence/provenance verify करो।
 - vedicsamhita.in जैसे viewer sites scrape मत करो।
 - Output: table (source, coverage sthāna/adhyāya, script, verse-ID scheme, licence का text + URL, decision)।
+
+## Page 3 owner decisions on Charaka sources (11 Dec 2026, verbatim)
+
+1. SARIT: मंज़ूरी है। SARIT carakasamhita.xml को मुख्य सोर्स मानकर registry में जोड़ो और उसका parser बनाओ (ID की गड़बड़ियाँ और variant notes हैंडल करते हुए)।
+2. AIKosh: अभी इसकी ज़रूरत नहीं है, इसे skip/hold पर रखो।
+3. DCS: इसे छोड़ दो (drop कर दो), Hellwig से कन्फर्म करने की ज़रूरत नहीं है।
