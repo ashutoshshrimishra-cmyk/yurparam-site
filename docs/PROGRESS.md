@@ -74,3 +74,14 @@ Note: MASTER_PLAN's M5 is the summary generator; this brief is logged as the cla
 - **Tests run:** `pytest rag/tests training/tests`: 294 passed (real-text tests ran against the local cache). ruff clean. `npm test` 36/36.
 - **Not verified:** retrieval quality (no gold set); any verse against the printed book; Trikamji's death year; whether `status="restricted"` is a template value (inference only).
 - **Next:** owner licence decision → reviewer CSV → wire the verse index into the API (M2).
+
+## 2026-12-12 — Research model: inference-side fixes (no retraining)
+
+- **Live Space spot check:** 3 of 8 questions ran before the anonymous ZeroGPU limit: findings/en FAIL ("study type not specified", metadata says RCT), limits/hi FAIL ("sample size not stated", abstract says 28 studies), compare/en PASS. abstain, proof_guard, design, dosing, Hinglish findings: not run (no HF token in this sandbox).
+- **Claim check:** citation-after-full-stop and initials fixed; PMID digits excluded from number check; language-agnostic number and absence-claim checks (both real errors above are now caught).
+- **Generator:** `prompt_layout` (v2_single_user for v2), eos stop, no token_type_ids.
+- **Scorer:** parses Data v2.4 string source blocks; learns template lines from train gold; reports the failed lines.
+- **Training script:** `eval_only` (v2 baseline on val), kind × language counts in data_check.
+- **Node:** tests updated to the Space's one-input `/chat` schema; HF_TOKEN-header test added.
+- **Tests run:** pytest 310 passed; npm 37/37; ruff clean.
+- **Not run:** remaining 5 Space questions; v2 baseline on val (needs a T4 + token).
