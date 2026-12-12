@@ -119,3 +119,41 @@ def test_cli(tmp_path):
     answers.write_text(json.dumps({"id": "findings-en", "answer": FINDING}) + "\n", encoding="utf-8")
     assert rs.main(["--records", str(records), "--answers", str(answers), "--out", str(out)]) == 0
     assert json.loads(out.read_text())["overall"]["strict"] == 1
+
+
+BLOCK = ("[1] TEST trial title. TEST Journal, 2019. PMID 11111111. Publication type (metadata or title): randomized controlled trial.\n"
+         "Abstract: " + RCT + "\n\n[2] TEST review. TEST Journal, 2015. PMID 22222222. Publication type (metadata or title): not specified in metadata.\n"
+         "Abstract: " + MA)
+
+
+def test_string_source_block_is_parsed_into_numbered_sources():
+    record = rs.normalise_record({"id": "x", "question": "q", "sources": BLOCK, "lang": "en", "kind": "findings"}, rs.load_config())
+    first, second = record["sources"]
+    assert (first["number"], first["citation"], first["evidence"]["study_type"]) == (1, {"pmid": "11111111"}, "rct")
+    assert second["evidence"]["study_type"] == "design_not_stated" and record["sources_text"] == BLOCK
+    assert rs.score_answer(record, FINDING)["strict"]
+
+
+def test_v2_layout_matches_the_research_space():
+    import research_prompt as rp
+
+    messages = rp.build_messages("Q?", [], "SYSTEM TEST", layout="v2_single_user", sources_text="[1] S")
+    assert messages == [{"role": "user", "content": "SYSTEM TEST\n\nSources:\n[1] S\n\nQuestion: Q?"}]
+    rendered = rp.v2_source_block(1, {"title": "T.", "text": "A", "citation": {"pmid": "1", "journal": "J", "year": 2020},
+                                      "evidence": {"study_type": "rct"}})
+    assert rendered == "[1] T. J, 2020. PMID 1. Publication type (metadata or title): randomized controlled trial.\nAbstract: A"
+    with pytest.raises(ValueError):
+        rp.build_messages("Q", [], None, layout="other")
+
+
+def test_template_lines_learned_from_gold_do_not_fail_strict_but_wrong_design_does():
+    gold = [{"answer": f"Study type (metadata or title): case report.\nSubjects (from abstract wording): human participants.\n{FINDING}"}
+            for _ in range(5)]
+    template = rs.template_from_gold(gold, rs.load_config(), min_count=3)
+    assert "study type (metadata or title)" in template["prefixes"]
+    answer = f"Study type (metadata or title): randomized controlled trial.\nSubjects (from abstract wording): human participants.\n{FINDING}"
+    assert not rs.score_answer(rec(), answer)["strict"]                       # without template: uncited lines fail
+    ok = rs.score_answer(rec(), answer, template=template)
+    assert ok["strict"] and ok["template_lines"] == 2
+    wrong = rs.score_answer(rec(sources=[{"number": 1, "abstract": RCT, "publication_type": "Meta-Analysis"}]), answer, template=template)
+    assert "claim:template_design_contradicts_metadata" in wrong["reasons"]

@@ -172,8 +172,13 @@ class LocalPeftGenerator:
         import torch
 
         self._load()
-        inputs = self._tokenizer(prompt, return_tensors="pt").to(self._model.device)
-        kwargs: dict[str, Any] = {"max_new_tokens": max_new_tokens, "do_sample": temperature > 0}
+        # The rendered prompt already holds the chat template's special tokens.
+        inputs = self._tokenizer(prompt, return_tensors="pt", add_special_tokens=False).to(self._model.device)
+        inputs.pop("token_type_ids", None)
+        eos = self._tokenizer.eos_token_id
+        # Stop at end-of-sequence: without it the research Space kept writing after the answer.
+        kwargs: dict[str, Any] = {"max_new_tokens": max_new_tokens, "do_sample": temperature > 0, "eos_token_id": eos,
+                                  "pad_token_id": self._tokenizer.pad_token_id if self._tokenizer.pad_token_id is not None else eos}
         if temperature > 0:
             kwargs["temperature"] = temperature
         with torch.no_grad():
@@ -239,18 +244,20 @@ def safe_make_generator(config: Mapping[str, Any]) -> tuple[Generator | None, st
 
 def _prepare(question: str, sources: list[dict[str, Any]], generator: Generator, settings: Mapping[str, Any]) -> tuple[str, list[dict[str, Any]], dict[str, Any]]:
     system_prompt = getattr(generator, "system_prompt", None)
+    layout = str(settings.get("prompt_layout") or "fenced")
     fitted, report = rp.fit_sources(
         question, sources, system_prompt, generator.count_tokens, None,
         context_limit=int(settings["context_limit_tokens"]), answer_tokens=int(settings["max_new_tokens"]),
-        max_sources=int(settings["max_sources"]),
+        max_sources=int(settings["max_sources"]), layout=layout,
     )
     # rp.fit_sources renders without a tokenizer; re-check with the generator's own template.
-    prompt = generator.render(rp.build_messages(question, fitted, system_prompt))
+    prompt = generator.render(rp.build_messages(question, fitted, system_prompt, layout))
     while fitted and generator.count_tokens(prompt) > int(settings["context_limit_tokens"]) - int(settings["max_new_tokens"]):
         fitted = fitted[:-1]
-        prompt = generator.render(rp.build_messages(question, fitted, system_prompt))
+        prompt = generator.render(rp.build_messages(question, fitted, system_prompt, layout))
     report["prompt_tokens"] = generator.count_tokens(prompt) if fitted else None
     report["sources_used"] = len(fitted)
+    report["prompt_layout"] = layout
     return prompt, fitted, report
 
 

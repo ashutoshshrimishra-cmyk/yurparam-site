@@ -3,7 +3,11 @@
   "note": "Generator adapter (MASTER_PLAN §7). Model and adapter IDs are config values; the token comes only from the environment variable named in token_env. Generation only summarises already-retrieved, licence-cleared cards (2-3 per call) and claim_check.verify_claims always runs afterwards. Disabled until the private adapter is reachable from the API host.",
   "enabled": false,
   "provider": "local_peft",
-  "providers_available": ["none", "local_peft", "openai_compatible"],
+  "providers_available": [
+    "none",
+    "local_peft",
+    "openai_compatible"
+  ],
   "adapter": {
     "hf_repo_id": "ashutoshshrimishra/ayurparam-research-adapters",
     "subfolder": "research_v2_full/adapter_final",
@@ -12,8 +16,15 @@
     "token_env": "HF_TOKEN",
     "base_model_id": "bharatgenai/AyurParam",
     "base_config_patch": {
-      "set": {"model_type": "llama", "architectures": ["LlamaForCausalLM"]},
-      "remove": ["auto_map"],
+      "set": {
+        "model_type": "llama",
+        "architectures": [
+          "LlamaForCausalLM"
+        ]
+      },
+      "remove": [
+        "auto_map"
+      ],
       "note": "Owner's load fix for AyurParam with LlamaForCausalLM (no remote code)."
     },
     "load_in_4bit": false,
@@ -32,11 +43,13 @@
   },
   "generation": {
     "context_limit_tokens": 2048,
-    "max_new_tokens": 320,
+    "max_new_tokens": 350,
     "temperature": 0.0,
     "max_sources": 3,
     "max_source_chars": 2400,
-    "timeout_ms": 20000
+    "timeout_ms": 20000,
+    "prompt_layout": "v2_single_user",
+    "prompt_layout_note": "research_v2_full was trained on v2_single_user (system prompt + Sources + Question in one user message). A v3 adapter trained by training/research_v3_colab.py uses fenced."
   },
   "eval_file": "model_eval.json"
 }
