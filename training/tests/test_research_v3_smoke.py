@@ -1,0 +1,176 @@
+"""CPU smoke test for training/research_v3_colab.py with a tiny random Llama.
+
+ALL DATA IN THIS FILE IS SYNTHETIC TEST DATA. No network: the tiny model must already be
+in the local HF cache (``hf-internal-testing/tiny-random-LlamaForCausalLM``), otherwise the
+test is skipped. Uploads go to a local folder (``local_hub_dir``), never to Hugging Face.
+
+Run:
+    HF_HOME=/projects/sandbox/.hf_cache python -m pytest training/tests -q -p no:cacheprovider
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+import zipfile
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "rag"))
+TINY = "hf-internal-testing/tiny-random-LlamaForCausalLM"
+
+transformers = pytest.importorskip("transformers")
+pytest.importorskip("peft")
+
+
+def load_script():
+    spec = importlib.util.spec_from_file_location("research_v3_colab", ROOT / "training" / "research_v3_colab.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def tiny():
+    try:
+        tokenizer = transformers.AutoTokenizer.from_pretrained(TINY, local_files_only=True)
+        model = transformers.AutoModelForCausalLM.from_pretrained(TINY, local_files_only=True)
+    except OSError:
+        pytest.skip(f"{TINY} not in the local HF cache")
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    return model, tokenizer
+
+
+SOURCE_EN = ("In this randomized controlled trial of 60 adults, ashwagandha root extract reduced perceived "
+             "stress scores compared with placebo over eight weeks.")
+SOURCE_MA = "This meta-analysis of 12 trials found that guduchi lowered fasting glucose in adults with diabetes."
+SOURCE_OBS = "In a survey of 200 practitioners, triphala was the most often used formulation for constipation."
+
+
+def record(i: int, split: str) -> dict:
+    """Cycle designs, languages and kinds; every record has a gold answer that cites [1]."""
+    design = ["Randomized Controlled Trial", "Meta-Analysis", "Journal Article"][i % 3]
+    text = {0: SOURCE_EN, 1: SOURCE_MA, 2: SOURCE_OBS}[i % 3]
+    language = ["en", "hi", "hinglish"][i % 3] if i % 2 else "en"
+    answer = {
+        0: "Ashwagandha root extract reduced perceived stress scores compared with placebo in 60 adults [1].",
+        1: "Guduchi lowered fasting glucose in adults with diabetes across 12 trials [1].",
+        2: "Triphala was the most often used formulation for constipation among 200 practitioners [1].",
+    }[i % 3]
+    if language == "hi":
+        answer = "अश्वगंधा की जड़ के अर्क ने आठ हफ़्तों में तनाव के स्कोर कम किए [1]।"
+    elif language == "hinglish":
+        answer = "Ashwagandha root ke extract ne aath hafton mein tanav ke score kam kiye [1]."
+    return {
+        "id": f"{split}-{i}",
+        "question": f"What did study {i} find?" if i != 3 else "What does the evidence say about ashvagandha for stress?",
+        "language": language,
+        "kind": "findings",
+        "sources": [{"number": 1, "title": f"Study {i}", "abstract": text, "pmid": str(10000 + i), "publication_type": design}],
+        "answer": answer,
+    }
+
+
+@pytest.fixture()
+def workspace(tmp_path):
+    zip_path = tmp_path / "DATA_V2.zip"
+    with zipfile.ZipFile(zip_path, "w") as archive:
+        for split, count in (("train", 24), ("val", 10), ("test", 10)):
+            lines = "\n".join(json.dumps(record(i, split), ensure_ascii=False) for i in range(count))
+            archive.writestr(f"data_v2/{split}.jsonl", lines + "\n")
+        archive.writestr("data_v2/build_info.json", json.dumps({"system_prompt": "You are a careful research summariser. TEST."}))
+    doctor = tmp_path / "doctor_keywords.csv"
+    doctor.write_text("keyword,language\nअश्वगन्धा,hi\n", encoding="utf-8")
+    return tmp_path, zip_path, doctor
+
+
+def settings_for(module, tmp_path, zip_path, doctor, output="out"):
+    s = module.Settings(smoke=True, data_zip=str(zip_path), data_dir=str(tmp_path / "data"), doctor_keywords_csv=str(doctor),
+                        v2_eval_ids_file=str(tmp_path / "none.txt"), local_hub_dir=str(tmp_path / "hub"),
+                        load_in_4bit=False, use_semantic=False, output_dir=str(tmp_path / output))
+    s.apply_smoke()
+    return s
+
+
+def test_data_preparation(workspace):
+    module = load_script()
+    tmp_path, zip_path, doctor = workspace
+    s = settings_for(module, tmp_path, zip_path, doctor)
+    data = module.prepare_data(s)
+    info = data["info"]
+    # Record 3 asks about "ashvagandha"; the doctor keyword is "अश्वगन्धा": same loose key, so it is removed.
+    assert info["removed_for_doctor_keywords"] == {"train": 1, "val": 1}
+    assert "train-3" not in {r["id"] for r in data["splits"]["train"]}
+    assert "test-3" in {r["id"] for r in data["splits"]["test"]}     # test keeps doctor terms
+    assert info["counts"] == {"train": 16, "val": 8, "test": 8}
+    rare = sum(module.record_design(r) in s.rare_designs for r in data["splits"]["train"])
+    assert rare > 0
+    assert info["oversampling"]["added"] == rare * (s.oversample_factor - 1)
+    assert info["train_after_oversampling"] == 16 + rare * (s.oversample_factor - 1)
+    gold = info["gold_check"]["train"]
+    assert gold["by_language"]["en"]["strict"] == gold["by_language"]["en"]["n"]
+    # Without semantic support, Hindi/Hinglish gold answers cannot be verified against English sources.
+    assert gold["by_language"]["hi"]["strict"] == 0
+    assert "claim:unverifiable_cross_language" in dict(gold["top_failure_reasons"])
+    assert info["semantic_calibration"] is None          # use_semantic=False
+
+    def fake_semantic(claim, texts):                      # stands in for e5
+        return 0.9 if any("stress" in text for text in texts) else 0.8
+
+    calibration = module.semantic_calibration(data["splits"], fake_semantic, s)
+    assert calibration["claims"] > 0
+    row = next(r for r in calibration["table"] if r["threshold"] == 0.85)
+    assert 0 <= row["positives_kept"] <= 1 and 0 <= row["negatives_kept"] <= 1
+
+
+def test_hub_refuses_paths_outside_prefix(workspace):
+    module = load_script()
+    tmp_path, zip_path, doctor = workspace
+    hub = module.Hub(settings_for(module, tmp_path, zip_path, doctor))
+    with pytest.raises(RuntimeError, match="refusing"):
+        hub.upload_json({}, "research_v2_full/adapter_final/x.json", "no")
+    with pytest.raises(RuntimeError, match="refusing"):
+        hub.upload_json({}, "research_v3/x.json", "smoke must not write the real prefix")
+
+
+def test_train_resume_val_and_single_test(workspace, capsys):
+    from peft import LoraConfig, get_peft_model
+
+    module = load_script()
+    tmp_path, zip_path, doctor = workspace
+    s = settings_for(module, tmp_path, zip_path, doctor)
+    hub = module.Hub(s)
+    data = module.prepare_data(s)
+
+    # A stand-in "v2" adapter in the local hub, at the configured v2 subfolder.
+    base_v2, _ = tiny()
+    v2 = get_peft_model(base_v2, LoraConfig(r=4, target_modules=["q_proj", "v_proj"], task_type="CAUSAL_LM"))
+    v2.save_pretrained(tmp_path / "hub" / s.v2_subfolder)
+
+    model, tokenizer = tiny()
+    model, tokenizer, selection = module.train(s, data, hub, model, tokenizer)
+    hub_root = tmp_path / "hub" / s.out_prefix
+    assert sorted(p.name for p in (hub_root / "checkpoints").iterdir()) == ["checkpoint-2", "checkpoint-4", "checkpoint-6"]
+    assert (hub_root / "adapter_final" / "adapter_config.json").exists()
+    assert json.loads((hub_root / "selection.json").read_text())["steps"] == 6
+    assert selection["best_checkpoint_by_val_loss"]
+
+    # Resume: an empty local run folder pulls the latest checkpoint from the hub.
+    s2 = settings_for(module, tmp_path, zip_path, doctor, output="out_resume")
+    model2, tokenizer2 = tiny()
+    capsys.readouterr()
+    module.train(s2, data, hub, model2, tokenizer2)
+    assert "resuming from HF research_v3_smoke/checkpoints/checkpoint-6" in capsys.readouterr().out
+
+    val = module.val_report(s, data, model, tokenizer, hub)
+    assert val["overall"]["n"] == 8 and set(val["by_language"]) <= {"en", "hi", "hinglish"}
+    assert (hub_root / "val_report.json").exists()
+
+    report = module.test_once(s, data, model, tokenizer, hub)
+    assert report["v2"]["overall"]["n"] == report["v3"]["overall"]["n"] == 8
+    assert json.loads((hub_root / "test_report.json").read_text())["smoke"] is True
+    with pytest.raises(RuntimeError, match="already used"):
+        module.test_once(s, data, model, tokenizer, hub)
