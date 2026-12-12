@@ -49,6 +49,7 @@ Same file for Colab and Kaggle. `MODE` at the top:
 | MODE | Hardware | What it does |
 |---|---|---|
 | `data_check` | CPU (Kaggle Accelerator None, Internet On) | unzip, schema check, doctor-keyword removal, oversampling counts, sources per record, **gold check** (scores the dataset's own train/val answers), semantic calibration table. No model, no uploads. |
+| `eval_only` | T4 | **v2 baseline, no training.** Loads `research_lora_v2_full.zip` (or `research_v2_full/adapter_final`), answers **val** (100) with v2's own prompt layout, scores with the same scorer (with and without e5), prints per-language/per-kind tables and the first failed lines, writes `research_v2_eval/v2_baseline_report.json`. Test is refused. |
 | `smoke` | T4 | 16/8/8 records, 6 steps, checkpoint every 2, writes only under `research_v3_smoke/` |
 | `full` | T4 | all 1000 train records, checkpoint every 25 steps to the private HF repo under `research_v3/` |
 
