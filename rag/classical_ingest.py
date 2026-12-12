@@ -230,7 +230,7 @@ def validate_source_config(source: Any) -> None:
         raise IngestError(f"Source entry is missing fields: {', '.join(missing)}")
     if not SOURCE_ID_RE.fullmatch(str(source["source_id"])):
         raise IngestError(f"Unsafe source_id: {source['source_id']!r}")
-    if source["parser"] not in {"sushruta", "astangahrdaya"}:
+    if source["parser"] not in {"sushruta", "astangahrdaya", "caraka"}:
         raise IngestError(f"Unsupported parser for {source['source_id']}: {source['parser']}")
     parsed_url = urlparse(str(source["url"]))
     if parsed_url.scheme != "https" or parsed_url.hostname != "raw.githubusercontent.com":
@@ -468,6 +468,8 @@ def source_metadata(
         "attribution": source["attribution"],
         "tei_header_credit": dict(header_credit),
         "license": dict(license_info),
+        # Recorded human licence decision, when the registry carries one.
+        "license_review": source.get("license_review"),
     }
 
 
@@ -646,6 +648,308 @@ def parse_astangahrdaya(
     return passages
 
 
+# SARIT carakasamhita.xml IDs: Ca.<sthāna>.<adhyāya>[.<pāda>].<verse>[.<sub>][-<part>][ab|cd|ef|a|b]
+CA_ID_RE = re.compile(r"^Ca((?:\.\d+)+)(-\d+)?([a-f]{1,2})?$")
+# Visible label form of sub-numbered verses, e.g. "Ca.2.7.7,(1)" for Ca.2.7.7.1.
+CA_LABEL_SUBNUMBER_RE = re.compile(r"^(Ca(?:\.\d+)+),\((\d+)\)$")
+# "(&…)" marks text of a printed-edition footnote placed in the e-text (see the TEI header).
+CA_FOOTNOTE_SPAN_RE = re.compile(r"\(&([^()]*?)&?\)")
+CA_COLOPHON_NAME_RE = re.compile(r"(\S+)\s+nāma\b")
+# Keep <lem> (the edition's reading); <rdg>, <note>, <label>, <head> and <trailer> stay excluded.
+CARAKA_EXCLUDED_TAGS = EXCLUDED_INLINE_TAGS - {"app"}
+
+
+def caraka_heading(element: ET.Element) -> list[str]:
+    return [normalize_whitespace(text.rstrip("/ ")) for text in direct_head_texts(element) if text.rstrip("/ ")]
+
+
+def caraka_unit_text(element: ET.Element, line_id: str | None) -> tuple[str, list[dict[str, Any]]]:
+    """Return the edition text of one <l> or <p> and the variant readings removed from it."""
+    parts: list[str] = []
+    variants: list[dict[str, Any]] = []
+    pending: list[tuple[int, dict[str, Any]]] = []
+
+    def visit(node: ET.Element) -> None:
+        if node.text:
+            parts.append(node.text)
+        for child in node:
+            name = local_name(child.tag)
+            if name == "note":
+                reading = normalize_whitespace("".join(child.itertext()))
+                if reading:
+                    pending.append((len(parts), {"type": "note", "reading": reading, "line_id": line_id}))
+            elif name == "app":
+                lemma = next((child_lem for child_lem in direct_children(child, "lem")), None)
+                for rdg in descendants(child, "rdg"):
+                    pending.append(
+                        (
+                            len(parts),
+                            {
+                                "type": "rdg",
+                                "reading": normalize_whitespace("".join(rdg.itertext())),
+                                "witness": rdg.get("wit"),
+                                "lemma": normalize_whitespace("".join(lemma.itertext())) if lemma is not None else None,
+                                "lemma_witness": lemma.get("wit") if lemma is not None else None,
+                                "line_id": line_id,
+                            },
+                        )
+                    )
+                if lemma is not None:
+                    visit(lemma)
+            elif name not in CARAKA_EXCLUDED_TAGS:
+                visit(child)
+            if child.tail:
+                parts.append(child.tail)
+
+    visit(element)
+    for index, variant in pending:
+        # Locates the reading in the text: the edition words that follow the note.
+        variant["following_text"] = normalize_whitespace("".join(parts[index:]))[:60]
+        variants.append(variant)
+    # SARIT's e-text often has no space where an anchor or note sat; keep the raw join.
+    return normalize_whitespace("".join(parts)), variants
+
+
+def normalize_caraka_id(
+    raw_id: str | None, label: str | None, division: Sequence[str]
+) -> tuple[str | None, list[dict[str, str]], dict[str, str] | None]:
+    """Return (usable id, corrections applied, rejection) for one SARIT Caraka xml:id."""
+    if raw_id is None or not raw_id.strip():
+        return None, [], None
+    corrections: list[dict[str, str]] = []
+    value = raw_id.strip()
+    if value != raw_id:
+        corrections.append({"original": raw_id, "corrected": value, "rule": "removed surrounding whitespace"})
+    compact_label = re.sub(r"\s+", "", label or "")
+    label_match = CA_LABEL_SUBNUMBER_RE.fullmatch(compact_label)
+    if label_match:
+        from_label = f"{label_match.group(1)}.{label_match.group(2)}"
+        if from_label != value:
+            corrections.append(
+                {"original": value, "corrected": from_label, "rule": f"rebuilt from visible label {compact_label!r}"}
+            )
+            value = from_label
+    if ".-" in value:
+        fixed = value.replace(".-", "-")
+        corrections.append({"original": value, "corrected": fixed, "rule": "normalised '.-' to '-' like sibling IDs"})
+        value = fixed
+    match = CA_ID_RE.fullmatch(value)
+    if not match:
+        return None, corrections, {"xml_id": raw_id, "reason": "does not match the Ca.<sthāna>.<adhyāya>.<verse> scheme"}
+    numbers = match.group(1).split(".")[1:]
+    expected = list(division)
+    if numbers[: len(expected)] != expected or len(numbers) <= len(expected):
+        return (
+            None,
+            corrections,
+            {
+                "xml_id": raw_id,
+                "reason": f"does not name a verse inside its division Ca.{'.'.join(expected)}",
+            },
+        )
+    return value, corrections, None
+
+
+def caraka_base_reference(xml_id: str) -> str:
+    """Group half-verse IDs (ab/cd/ef) into one verse reference.
+
+    A single letter is not a half-verse: ``Ca.5.1.9a`` and ``Ca.5.1.9b`` are separate
+    paragraphs with other text between them, so they keep their own references.
+    """
+    match = CA_ID_RE.fullmatch(xml_id)
+    if not match:
+        raise ValueError(f"Not a usable Caraka ID: {xml_id}")
+    suffix = match.group(3) or ""
+    kept = "" if suffix in {"ab", "cd", "ef"} else suffix
+    return f"Ca{match.group(1)}{match.group(2) or ''}{kept}"
+
+
+def caraka_units(division: ET.Element) -> Iterator[tuple[str | None, str | None, ET.Element, int | None]]:
+    """Yield (xml:id, label, element, verse-group key) for each <l>/<p> in document order."""
+    for group_index, child in enumerate(division):
+        name = local_name(child.tag)
+        if name == "lg":
+            group_id = child.get(XML_ID)
+            for position, line in enumerate(direct_children(child, "l")):
+                raw_id = line.get(XML_ID) or (group_id if position == 0 else None)
+                label = next((text_without(item, set()) for item in direct_children(line, "label")), None)
+                yield raw_id, label, line, group_index
+        elif name == "p":
+            label = next((text_without(item, set()) for item in direct_children(child, "label")), None)
+            yield child.get(XML_ID), label, child, None
+
+
+def finish_caraka_text(raw_text: str, span_open: bool) -> tuple[str, list[str], bool, bool]:
+    """Separate contained edition-footnote spans; flag spans that cross passage boundaries."""
+    footnotes = [normalize_whitespace(item) for item in CA_FOOTNOTE_SPAN_RE.findall(raw_text)]
+    text = CA_FOOTNOTE_SPAN_RE.sub(" ", raw_text)
+    unresolved = span_open
+    for character_index, character in enumerate(text):
+        if text.startswith("(&", character_index):
+            span_open = True
+            unresolved = True
+        elif character == ")" and span_open:
+            span_open = False
+            unresolved = True
+    # A bare "&" is only a footnote anchor; it can sit inside a word, so it is removed, not spaced.
+    text = normalize_whitespace(text.replace("&", ""))
+    return text, [item for item in footnotes if item], unresolved, span_open
+
+
+def parse_caraka(
+    root: ET.Element,
+    source: Mapping[str, Any],
+    source_info: Mapping[str, Any],
+) -> list[dict[str, Any]]:
+    body = next((element for element in root.iter() if local_name(element.tag) == "body"), None)
+    if body is None:
+        raise SourceRejectedError(f"No <body> in {source['source_id']}")
+    sthanas = [child for child in direct_children(body, "div") if child.get("n")]
+    if not sthanas:
+        raise SourceRejectedError(f"No sthāna divisions found in {source['source_id']}")
+
+    passages: list[dict[str, Any]] = []
+    used_references: set[str] = set()
+    for sthana in sthanas:
+        sthana_number = str(sthana.get("n"))
+        sthana_headings = caraka_heading(sthana)
+        sthana_info = {"number": sthana_number, "name": sthana_headings[0] if sthana_headings else None, "headings": sthana_headings}
+        for adhyaya in direct_children(sthana, "div"):
+            adhyaya_number = str(adhyaya.get("n") or "")
+            padas = list(direct_children(adhyaya, "div"))
+            leaves = [(pada, str(pada.get("n") or "")) for pada in padas] if padas else [(adhyaya, None)]
+            for leaf, pada_number in leaves:
+                division = [sthana_number, adhyaya_number] + ([pada_number] if pada_number else [])
+                trailers = [text_without(item, set()) for item in direct_children(leaf, "trailer")]
+                colophon_names = [m.group(1) for t in trailers for m in [CA_COLOPHON_NAME_RE.search(t)] if m]
+                adhyaya_headings = caraka_heading(adhyaya)
+                adhyaya_info = {
+                    "number": adhyaya_number,
+                    "name": None if pada_number else (colophon_names[0] if colophon_names else None),
+                    "headings": adhyaya_headings,
+                    "colophon": None if pada_number else (trailers[0] if trailers else None),
+                }
+                pada_info = (
+                    {
+                        "number": pada_number,
+                        "name": colophon_names[0] if colophon_names else None,
+                        "headings": caraka_heading(leaf),
+                        "colophon": trailers[0] if trailers else None,
+                    }
+                    if pada_number
+                    else None
+                )
+                passages.extend(
+                    caraka_leaf_passages(
+                        leaf, division, source, source_info, sthana_info, adhyaya_info, pada_info, used_references
+                    )
+                )
+    if not passages:
+        raise SourceRejectedError(f"No Carakasaṃhitā passages found in {source['source_id']}")
+    # Document order. Unnumbered passages ("Ca.1.4.7+1") and part IDs ("Ca.1.18.7-2") do not
+    # sort reliably by reference, so output follows the e-text instead.
+    for sequence, passage in enumerate(passages):
+        passage["sequence"] = sequence
+    return passages
+
+
+def caraka_leaf_passages(
+    leaf: ET.Element,
+    division: Sequence[str],
+    source: Mapping[str, Any],
+    source_info: Mapping[str, Any],
+    sthana_info: Mapping[str, Any],
+    adhyaya_info: Mapping[str, Any],
+    pada_info: Mapping[str, Any] | None,
+    used_references: set[str],
+) -> list[dict[str, Any]]:
+    groups: list[dict[str, Any]] = []
+    current: dict[str, Any] | None = None
+    last_numbered: str | None = None
+    unnumbered_count: dict[str, int] = defaultdict(int)
+    division_prefix = "Ca." + ".".join(division)
+
+    for raw_id, label, element, group_key in caraka_units(leaf):
+        xml_id, corrections, rejection = normalize_caraka_id(raw_id, label, division)
+        text, variants = caraka_unit_text(element, xml_id or (raw_id.strip() if raw_id else None))
+        if not xml_id and not text and not variants and not rejection:
+            continue  # empty <l/> separators
+        if xml_id:
+            id_key = f"xml:id {xml_id}"
+            if id_key in used_references:
+                raise SourceRejectedError(f"Carakasaṃhitā xml:id {xml_id} occurs twice")
+            used_references.add(id_key)
+            reference = caraka_base_reference(xml_id)
+            if not (current and current["numbered"] and current["reference"] == reference):
+                if reference in used_references:
+                    raise SourceRejectedError(f"Carakasaṃhitā reference {reference} occurs twice")
+                used_references.add(reference)
+                current = {"reference": reference, "numbered": True, "follows": None, "units": []}
+                groups.append(current)
+            last_numbered = reference
+            current["line_ids"] = current.get("line_ids", []) + [xml_id]
+        else:
+            same_verse_group = current is not None and current["numbered"] and group_key is not None and current.get("group_key") == group_key
+            # Consecutive unnumbered prose stays one passage; each unnumbered verse group is its own.
+            continuing_unnumbered = (
+                current is not None
+                and not current["numbered"]
+                and current["follows"] == last_numbered
+                and current.get("group_key") == group_key
+                and (group_key is not None or current.get("group_key") is None)
+            )
+            if not (same_verse_group or continuing_unnumbered):
+                anchor = last_numbered or division_prefix
+                unnumbered_count[anchor] += 1
+                reference = f"{anchor}+{unnumbered_count[anchor]}"
+                if reference in used_references:
+                    raise SourceRejectedError(f"Carakasaṃhitā reference {reference} occurs twice")
+                used_references.add(reference)
+                current = {"reference": reference, "numbered": False, "follows": last_numbered, "units": []}
+                groups.append(current)
+        assert current is not None
+        current["group_key"] = group_key
+        current["units"].append(text)
+        current.setdefault("variants", []).extend(variants)
+        current.setdefault("corrections", []).extend(corrections)
+        if rejection:
+            current.setdefault("rejected", []).append(rejection)
+
+    passages: list[dict[str, Any]] = []
+    span_open = False
+    for group in groups:
+        text, footnotes, unresolved, span_open = finish_caraka_text(" ".join(group["units"]), span_open)
+        if not text and not footnotes:
+            LOGGER.warning("Skipping empty Carakasaṃhitā passage %s", group["reference"])
+            continue
+        # A numbered verse can sit wholly inside an edition-footnote span (Ca.1.27.277).
+        # Its text is kept, but flagged so it is never presented as main-text reading.
+        text_is_edition_footnote = not text
+        if text_is_edition_footnote:
+            text = " ".join(footnotes)
+        passage = base_passage(source, source_info, group["reference"], text, str(source["edition_status"]))
+        line_ids = group.get("line_ids", [])
+        passage.update(
+            {
+                "xml_id": line_ids[0] if line_ids else None,
+                "line_ids": line_ids,
+                "numbered": group["numbered"],
+                "follows_reference": group["follows"],
+                "sthana": dict(sthana_info),
+                "adhyaya": dict(adhyaya_info),
+                "pada": dict(pada_info) if pada_info else None,
+                "id_corrections": group.get("corrections", []),
+                "rejected_xml_ids": group.get("rejected", []),
+                "variant_readings": group.get("variants", []),
+                "edition_footnotes": footnotes,
+                "edition_footnote_unresolved": unresolved,
+                "text_is_edition_footnote": text_is_edition_footnote,
+            }
+        )
+        passages.append(passage)
+    return passages
+
+
 def parse_source(
     content: bytes,
     source: Mapping[str, Any],
@@ -658,6 +962,8 @@ def parse_source(
     metadata = source_metadata(source, integrity, license_info, credits)
     if source["parser"] == "sushruta":
         passages = parse_sushruta(root, source, metadata)
+    elif source["parser"] == "caraka":
+        passages = parse_caraka(root, source, metadata)
     else:
         passages = parse_astangahrdaya(root, source, metadata)
     return passages, metadata
@@ -665,6 +971,13 @@ def parse_source(
 
 def natural_reference_key(reference: str) -> tuple[Any, ...]:
     return tuple(int(part) if part.isdigit() else part.casefold() for part in re.split(r"(\d+)", reference))
+
+
+def passage_order_key(passage: Mapping[str, Any]) -> tuple[Any, ...]:
+    sequence = passage.get("sequence")
+    if isinstance(sequence, int):
+        return (0, sequence)
+    return (1, natural_reference_key(str(passage["canonical_reference"])))
 
 
 def deduplicate_and_sort(passages: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -682,7 +995,7 @@ def deduplicate_and_sort(passages: Iterable[dict[str, Any]]) -> list[dict[str, A
         unique.values(),
         key=lambda item: (
             item["source"]["source_id"],
-            natural_reference_key(item["canonical_reference"]),
+            passage_order_key(item),
             item["passage_id"],
         ),
     )
@@ -707,7 +1020,7 @@ def passages_to_retrieval_documents(passages: Sequence[Mapping[str, Any]]) -> li
     for key in sorted(grouped):
         work, sthana_number, sthana_name, adhyaya_number, adhyaya_name = key
         members = sorted(
-            grouped[key], key=lambda item: natural_reference_key(str(item["canonical_reference"]))
+            grouped[key], key=lambda item: (str(item["source"]["source_id"]), passage_order_key(item))
         )
         source_ids = sorted({str(item["source"]["source_id"]) for item in members})
         grouping_identity = "\x1f".join((*key, *source_ids))

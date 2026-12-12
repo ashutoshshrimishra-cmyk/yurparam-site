@@ -200,6 +200,24 @@
       "language": "sa-Latn",
       "edition_status": "SARIT edition; machine-readable transcription",
       "attribution": "SARIT; base e-text compiled and edited by R. P. Das and R. E. Emmerick; TEI editing by Richard Mahoney, Patrick McAllister, Dominik Wujastyk, and Jinkyoung Choi as named in the TEI header."
+    },
+    {
+      "source_id": "sarit_carakasamhita",
+      "parser": "caraka",
+      "work": "Carakasaṃhitā",
+      "repository": "sarit/SARIT-corpus",
+      "ref": "master",
+      "file_path": "carakasamhita.xml",
+      "url": "https://raw.githubusercontent.com/sarit/SARIT-corpus/master/carakasamhita.xml",
+      "language": "sa-Latn",
+      "edition_status": "SARIT edition; machine-readable transcription of the Yādavaśarman Trivikramātmaja Ācārya (Trikamji) edition",
+      "attribution": "SARIT; Carakasaṃhitā ed. Yādavaśarman Trivikramātmaja Ācārya (Nirnaya Sagar 1941 / Munshiram Manoharlal 1981) as named in the TEI sourceDesc; machine-readable version by Tsutomu Yamashita, Yasutaka Muroya, Yukio Yamanaka and Madhu K. P.",
+      "license_review": {
+        "decision": "accepted",
+        "reviewed_by": "repository owner",
+        "reviewed_on": "2026-12-11",
+        "note": "CC BY-SA 3.0 stated in the teiHeader is accepted although availability/@status is 'restricted'. Attribution and share-alike obligations apply to redistributed text and derived corpora."
+      }
     }
   ]
 }

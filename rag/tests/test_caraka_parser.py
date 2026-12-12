@@ -1,0 +1,231 @@
+"""SARIT Carakasaṃhitā parser: ID defects, variant notes, footnote spans, unnumbered text."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+import classical_ingest as c
+
+REGISTRY = Path(__file__).resolve().parents[1] / "classical_sources.json"
+
+# Shapes copied from the real carakasamhita.xml, including its defects.
+TEI = """<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><fileDesc><publicationStmt>
+<availability status="restricted"><p><ref target="http://creativecommons.org/licenses/by-sa/3.0/" type="licence">
+Distributed by SARIT under a Creative Commons Attribution-ShareAlike 3.0 Unported License.</ref></p></availability>
+</publicationStmt></fileDesc></teiHeader><text><body>
+<div type="level1" n="1"><head>sūtrasthānam /</head>
+  <div type="level2" n="1"><head>prathamo 'adhyāyaḥ /</head>
+    <p xml:id="Ca.1.1.1ab"><label>Ca.1.1.1ab </label>athāto dīrghañjīvitīyamadhyāyaṃ vyākhyāsyāmaḥ // </p>
+    <lg>
+      <l xml:id="Ca.1.1.3ab"><label>Ca.1.1.3ab </label>dīrghaṃ jīvitamanvicchan / </l>
+      <l xml:id="Ca.1.1.3cd"><label>Ca.1.1.3cd </label>indramugratapā buddhvā // </l>
+    </lg>
+    <lg>
+      <l xml:id="Ca.1.1.14ab"><label>Ca.1.1.14ab </label>brahmajñānasya nidhayo <note> yamasya</note>damasya niyamasya ca / </l>
+      <l/>
+      <l>tapasastejasā dīptā // </l>
+    </lg>
+    <lg><l>guru piṣṭamayaṃ tasmāt/ </l><l>na jātu bhuktavān// </l></lg>
+    <lg><l>doṣāṇāṃ bahusaṃsargāt/ </l><l>ṣaṭtvaṃ tu nātivartante// </l></lg>
+    <p xml:id="Ca.1.1.15"><label>Ca.1.1.15 </label>saṃgraheṇodāhṛtya; (&amp;tatra) trayaḥ&amp; kaṣāyāḥ//</p>
+    <p>(&amp;yantraniṣpīḍitāddravyādrasaḥ/ </p>
+    <p>kṣiptvoṣṇatoye mṛditaṃ//) teṣāṃ yathāpūrvaṃ balādhikyam// </p>
+    <p xml:id="Ca.1.1.16"><label>Ca.1.1.16 </label>(&amp;nānādravyaiḥ samāyuktaḥ//)</p>
+    <p xml:id="Ca.1.1.17 "><label>Ca.1.1.17 </label>mānama<app><lem wit="#Ācārya">b</lem><rdg wit="#Wujastyk">v</rdg></app>ahitamanasā//</p>
+    <p xml:id="Ca.1.2-1"><label>Ca.1.2-1</label>kṣayaḥ śoṣasyāyatanam//</p>
+    <trailer>ityagniveśakṛte tantre carakapratisaṃskṛte sūtrasthāne dīrghañjīvitīyo nāma prathamo 'adhyāyaḥ /</trailer>
+  </div>
+</div>
+<div type="level1" n="2"><head>nidānasthānam/</head>
+  <div type="level2" n="7"><head>saptamo 'adhyāyaḥ/</head>
+    <p xml:id="Ca.2.7.71"><label>Ca.2.7.7,(1) </label>tato 'anantaram//</p>
+    <p xml:id="Ca.2.7.7.2"><label>Ca.2.7.7,(2) </label>tatredam//</p>
+    <p xml:id="Ca.2.7.8.-1"><label>Ca.2.7.8.-1</label>ayaṃ tvatra viśeṣaḥ//</p>
+    <p xml:id="Ca.2.7.8-2"><label>Ca.2.7.8-2</label>dvitīyaḥ//</p>
+    <p xml:id="Ca.2.7.9a"><label>Ca.2.7.9a </label>nīlaśyāvatāmra/</p>
+    <p>iti prakṛtivikṛtivarṇāḥ//</p>
+    <p xml:id="Ca.2.7.9b"><label>Ca.2.7.9b </label>tatra prakṛtivarṇam//</p>
+    <lg xml:id="Ca.2.7.10"><l><label>Ca.2.7.10 </label>netrabastipraṇetṝṇāṃ/ </l><l>vetti yastena// </l></lg>
+    <p xml:id="Ca.2.7.11"><label>Ca.2.7.11 </label>(&amp;open span/</p>
+    <p xml:id="Ca.2.7.12"><label>Ca.2.7.12 </label>still inside//)</p>
+    <trailer>ityagniveśakṛte tantre carakapratisaṃskṛte nidānasthāne nāmāṣṭamo 'adhyāyaḥ/</trailer>
+  </div>
+</div>
+<div type="level1" n="6"><head>cikitsāsthānam/</head>
+  <div type="level2" n="1">
+    <div type="level3" n="2"><head>rasāyanādhyāye dvitīyaḥ pādaḥ/</head>
+      <p xml:id="Ca.6.1.2.1"><label>Ca.6.1.2.1 </label>athātaḥ prāṇakāmīyaṃ rasāyanapādaṃ vyākhyāsyāmaḥ//</p>
+      <trailer>ityagniveśakṛte tantre cikitsāsthāne rasāyanādhyāye prāṇakāmīyo nāma dvitīyaḥ pādaḥ/</trailer>
+    </div>
+  </div>
+</div>
+</body></text></TEI>"""
+
+ALLOWLIST = [
+    {
+        "license_id": "CC-BY-SA-3.0",
+        "required_phrases": ["creative commons attribution-sharealike 3.0", "creativecommons.org/licenses/by-sa/3.0"],
+    }
+]
+
+
+@pytest.fixture
+def caraka_source():
+    registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
+    return next(source for source in registry["sources"] if source["source_id"] == "sarit_carakasamhita")
+
+
+@pytest.fixture
+def passages(caraka_source):
+    records, metadata = c.parse_source(
+        TEI.encode(), caraka_source, {"sha256": "0" * 64, "fetched_at": "2026-12-11T00:00:00Z"}, ALLOWLIST
+    )
+    return {record["canonical_reference"]: record for record in c.deduplicate_and_sort(records)}, metadata
+
+
+def test_registry_entry_is_valid_and_records_owner_review(caraka_source):
+    c.validate_source_config(caraka_source)
+    assert caraka_source["parser"] == "caraka"
+    assert caraka_source["url"].endswith("/sarit/SARIT-corpus/master/carakasamhita.xml")
+    assert caraka_source["license_review"]["decision"] == "accepted"
+
+
+def test_licence_and_review_are_carried_into_metadata(passages):
+    _records, metadata = passages
+    assert metadata["license"]["license_id"] == "CC-BY-SA-3.0"
+    assert metadata["license"]["availability_status"] == "restricted"
+    assert metadata["license_review"]["reviewed_by"] == "repository owner"
+
+
+def test_half_verses_group_and_labels_are_stripped(passages):
+    records, _ = passages
+    verse = records["Ca.1.1.3"]
+    assert verse["line_ids"] == ["Ca.1.1.3ab", "Ca.1.1.3cd"]
+    assert verse["text"] == "dīrghaṃ jīvitamanvicchan / indramugratapā buddhvā //"
+    assert all("Ca." not in record["text"] for record in records.values())
+    assert records["Ca.1.1.1"]["line_ids"] == ["Ca.1.1.1ab"]
+
+
+def test_variant_note_removed_from_text_and_kept_with_location(passages):
+    records, _ = passages
+    verse = records["Ca.1.1.14"]
+    assert verse["text"] == "brahmajñānasya nidhayo damasya niyamasya ca / tapasastejasā dīptā //"
+    (variant,) = verse["variant_readings"]
+    assert variant["type"] == "note"
+    assert variant["reading"] == "yamasya"
+    assert variant["line_id"] == "Ca.1.1.14ab"
+    assert variant["following_text"].startswith("damasya")
+
+
+def test_app_keeps_lemma_and_records_reading(passages):
+    records, _ = passages
+    verse = records["Ca.1.1.17"]
+    assert verse["text"] == "mānamabahitamanasā//"
+    (variant,) = verse["variant_readings"]
+    assert (variant["type"], variant["lemma"], variant["reading"], variant["witness"]) == ("rdg", "b", "v", "#Wujastyk")
+
+
+def test_unnumbered_verse_groups_get_their_own_references(passages):
+    records, _ = passages
+    first, second = records["Ca.1.1.14+1"], records["Ca.1.1.14+2"]
+    assert first["numbered"] is False and first["follows_reference"] == "Ca.1.1.14"
+    assert first["text"] == "guru piṣṭamayaṃ tasmāt/ na jātu bhuktavān//"
+    assert second["text"] == "doṣāṇāṃ bahusaṃsargāt/ ṣaṭtvaṃ tu nātivartante//"
+    assert first["line_ids"] == [] and first["xml_id"] is None
+
+
+def test_footnote_span_and_anchor_are_separated(passages):
+    records, _ = passages
+    assert records["Ca.1.1.15"]["text"] == "saṃgraheṇodāhṛtya; trayaḥ kaṣāyāḥ//"
+    assert records["Ca.1.1.15"]["edition_footnotes"] == ["tatra"]
+    prose = records["Ca.1.1.15+1"]
+    assert prose["text"] == "teṣāṃ yathāpūrvaṃ balādhikyam//"
+    assert prose["edition_footnotes"] == ["yantraniṣpīḍitāddravyādrasaḥ/ kṣiptvoṣṇatoye mṛditaṃ//"]
+    assert all("&" not in record["text"] for record in records.values())
+
+
+def test_numbered_verse_wholly_in_footnote_is_kept_and_flagged(passages):
+    records, _ = passages
+    verse = records["Ca.1.1.16"]
+    assert verse["text"] == "nānādravyaiḥ samāyuktaḥ//"
+    assert verse["text_is_edition_footnote"] is True
+    assert records["Ca.1.1.15"]["text_is_edition_footnote"] is False
+
+
+def test_footnote_span_crossing_passages_is_flagged_not_dropped(passages):
+    records, _ = passages
+    assert records["Ca.2.7.11"]["edition_footnote_unresolved"] is True
+    assert records["Ca.2.7.12"]["edition_footnote_unresolved"] is True
+    assert "still inside" in records["Ca.2.7.12"]["text"]
+    assert records["Ca.2.7.10"]["edition_footnote_unresolved"] is False
+
+
+def test_id_defects_are_corrected_and_logged(passages):
+    records, _ = passages
+    fixed = records["Ca.2.7.7.1"]
+    assert fixed["line_ids"] == ["Ca.2.7.7.1"]
+    assert fixed["id_corrections"][0]["original"] == "Ca.2.7.71"
+    assert "label" in fixed["id_corrections"][0]["rule"]
+    assert records["Ca.1.1.17"]["id_corrections"][0]["original"] == "Ca.1.1.17 "
+    assert records["Ca.2.7.8-1"]["id_corrections"][0]["original"] == "Ca.2.7.8.-1"
+    assert "Ca.2.7.8-2" in records
+
+
+def test_id_outside_its_division_is_rejected_but_text_kept(passages):
+    records, _ = passages
+    assert "Ca.1.2-1" not in records
+    (kept,) = [record for record in records.values() if record["rejected_xml_ids"]]
+    assert kept["canonical_reference"] == "Ca.1.1.17+1"
+    assert kept["rejected_xml_ids"][0]["xml_id"] == "Ca.1.2-1"
+    assert kept["text"] == "kṣayaḥ śoṣasyāyatanam//"
+
+
+def test_single_letter_suffix_is_not_a_half_verse(passages):
+    records, _ = passages
+    assert records["Ca.2.7.9a"]["text"] == "nīlaśyāvatāmra/"
+    assert records["Ca.2.7.9a+1"]["text"] == "iti prakṛtivikṛtivarṇāḥ//"
+    assert records["Ca.2.7.9b"]["text"] == "tatra prakṛtivarṇam//"
+
+
+def test_lg_level_id_and_pada_structure(passages):
+    records, _ = passages
+    assert records["Ca.2.7.10"]["line_ids"] == ["Ca.2.7.10"]
+    assert records["Ca.2.7.10"]["text"] == "netrabastipraṇetṝṇāṃ/ vetti yastena//"
+    pada = records["Ca.6.1.2.1"]
+    assert pada["sthana"]["number"] == "6" and pada["adhyaya"]["number"] == "1"
+    assert pada["pada"]["number"] == "2" and pada["pada"]["name"] == "prāṇakāmīyo"
+
+
+def test_names_come_from_heads_and_colophons_only(passages):
+    records, _ = passages
+    assert records["Ca.1.1.3"]["sthana"]["name"] == "sūtrasthānam"
+    assert records["Ca.1.1.3"]["adhyaya"]["name"] == "dīrghañjīvitīyo"
+    # Fused sandhi ("nāmāṣṭamo") gives no safe name; the colophon text is kept instead.
+    assert records["Ca.2.7.7.1"]["adhyaya"]["name"] is None
+    assert records["Ca.2.7.7.1"]["adhyaya"]["colophon"].endswith("nāmāṣṭamo 'adhyāyaḥ/")
+
+
+def test_output_keeps_document_order_and_unique_ids(passages):
+    records, _ = passages
+    ordered = sorted(records.values(), key=lambda record: record["sequence"])
+    references = [record["canonical_reference"] for record in ordered]
+    assert references.index("Ca.1.1.14") < references.index("Ca.1.1.14+1") < references.index("Ca.1.1.15")
+    assert references.index("Ca.2.7.9a") < references.index("Ca.2.7.9a+1") < references.index("Ca.2.7.9b")
+    assert len({record["passage_id"] for record in records.values()}) == len(records)
+    assert all(record["evidence_category"] == "classical_tradition" for record in records.values())
+
+
+def test_duplicate_reference_rejects_source(caraka_source):
+    duplicated = TEI.replace('xml:id="Ca.2.7.7.2"', 'xml:id="Ca.2.7.7.1"').replace("Ca.2.7.7,(2)", "Ca.2.7.7,(1)")
+    with pytest.raises(c.SourceRejectedError, match="occurs twice"):
+        c.parse_source(duplicated.encode(), caraka_source, {"sha256": "0", "fetched_at": "t"}, ALLOWLIST)
+
+
+def test_retrieval_documents_keep_every_reference(passages):
+    records, _ = passages
+    documents = c.passages_to_retrieval_documents(list(records.values()))
+    cited = {reference["canonical_reference"] for document in documents for reference in document["references"]}
+    assert cited == set(records)
