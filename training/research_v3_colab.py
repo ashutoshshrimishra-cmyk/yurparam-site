@@ -56,13 +56,14 @@ class Settings:
     rare_designs: tuple = ("meta_analysis", "systematic_review", "rct")
     oversample_factor: int = 3
     # Training.
-    max_seq_len: int = 2048
+    max_seq_len: int = 2048          # website context limit; v2 trained with 1536
     lora_r: int = 16
     lora_alpha: int = 32
     lora_dropout: float = 0.05
     target_modules: tuple = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
     epochs: float = 2.0
-    learning_rate: float = 2e-4
+    learning_rate: float = 1e-4      # v2 medium run (owner, 12 Dec): lr 1e-4, cosine
+    lr_scheduler: str = "cosine"
     per_device_batch: int = 1
     grad_accum: int = 8
     save_every_steps: int = 25
@@ -563,7 +564,7 @@ def train(settings: Settings, data: dict, hub: Hub, model=None, tokenizer=None):
 
     args = TrainingArguments(
         output_dir=str(output), num_train_epochs=settings.epochs, max_steps=6 if settings.smoke else -1,
-        learning_rate=settings.learning_rate, per_device_train_batch_size=settings.per_device_batch,
+        learning_rate=settings.learning_rate, lr_scheduler_type=settings.lr_scheduler, per_device_train_batch_size=settings.per_device_batch,
         per_device_eval_batch_size=1, gradient_accumulation_steps=1 if settings.smoke else settings.grad_accum,
         eval_strategy="steps", eval_steps=settings.save_every_steps, save_strategy="steps",
         save_steps=settings.save_every_steps, save_total_limit=settings.keep_local_checkpoints,

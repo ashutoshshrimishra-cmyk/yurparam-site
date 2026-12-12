@@ -35,9 +35,9 @@ Open items that only the owner can decide or supply (MASTER_PLAN §0 STOP list).
 
 ## Research adapter v3 (M5)
 
-14. **`build_info.json` key** holding the system prompt. The script assumes `system_prompt` (`Settings.system_prompt_key`, dotted paths allowed).
-15. **Data v2.4 record schema.** The scorer accepts the field names in `rag/research_scorer_config.json` (`question`/`query`, `sources`/`context`, `answer`/`output`, `language`, `kind`, `design`). If records only have chat `messages`, the script stops and prints the keys it found; send one redacted record.
-16. **v2 settings and eval:** v2 LoRA hyperparameters, v2 prompt layout, `eval_summary.json` metric definitions, and the IDs of the 40 eval questions (`v2_eval_ids.txt`, one per line).
+14. ~~`build_info.json` key~~: confirmed `system_prompt` (owner, 12 Dec 2026).
+15. **Data v2.4 record schema:** keys confirmed (id, kind, lang, design, question, sources, answer, claims, n_src, ref). The inner shape of `sources` is still unseen; `MODE = "data_check"` prints SCHEMA OK/FAIL per split.
+16. **v2 prompt and eval:** hyperparameters received (D-38). Still needed: the old notebook's `rs_prompt` function (v2 prompt layout; it is not in this repo), `eval_summary.json` metric definitions, and the IDs of the 40 eval questions (`v2_eval_ids.txt`).
 17. **Semantic threshold.** Run `MODE = "data_check"` on Kaggle CPU and pick `semantic_min_support` from the printed calibration table (`rag/evidence_config.json`).
 18. **Doctor test set.** Keywords + filled `docs/doctor_keyword_review_template.csv`, kept private; and confirm the proposed 70% metric (top result relevance ≥ 2, reference correct, summary faithful).
 19. **Hindi caution strings** in `rag/i18n/hi.json` (`evidence.*`, `summary.*`) need review.
