@@ -30,3 +30,6 @@ caraka_pilot/
 verse_review/
 *verse_review_*.csv
 verse_table*.jsonl
+
+# Space spot-check output
+space_check_results.json
