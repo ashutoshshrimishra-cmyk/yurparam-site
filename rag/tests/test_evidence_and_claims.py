@@ -253,3 +253,25 @@ def test_generator_timeout_falls_back(lexicon):  # noqa: F811
     cfg["generation"] = {**cfg["generation"], "timeout_ms": 50}
     response = pipeline(FakeGenerator(text="x [1].", delay=0.5), lexicon, cfg)
     assert response["summary"] == {**response["summary"], "mode": "source_cards_only", "reason": "generator timeout"}
+
+
+# --- sentence splitting seen in real research-adapter output (12 Dec 2026); TEST DATA ---
+
+def test_citation_after_full_stop_stays_with_its_sentence():
+    text = "Extract reduced anxiety scores compared with placebo in adults (P = .040). [1]\nNext line here [2]."
+    assert cc.split_claims(text) == ["Extract reduced anxiety scores compared with placebo in adults (P = .040). [1]", "Next line here [2]."]
+
+
+def test_single_initial_does_not_split_a_sentence():
+    assert cc.split_claims("W. somnifera inhibited oxidative stress in rodent brain. [1]") == [
+        "W. somnifera inhibited oxidative stress in rodent brain. [1]"]
+    assert len(cc.split_claims("Smith et al. reported lower scores [1]. Another finding [2].")) == 2
+
+
+def test_pmid_digits_are_not_treated_as_study_numbers():
+    source = {"number": 1, "chunk_id": "c1", "text": "Ashwagandha root extract reduced perceived stress scores compared with placebo.",
+              "citation": {"pmid": "31517876"}}
+    result = cc.verify_claims("Ashwagandha root extract reduced perceived stress scores, PMID 31517876 [1].", [source])
+    assert result["claims"] and not result["dropped"]
+    fake = cc.verify_claims("Ashwagandha root extract reduced perceived stress scores, PMID 99999999 [1].", [source])
+    assert fake["fake_ids"] == ["99999999"]

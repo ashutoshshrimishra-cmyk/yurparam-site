@@ -69,8 +69,38 @@ def cited_numbers(sentence: str) -> list[int]:
     return _cited_numbers(sentence)
 
 
+CITATION_ONLY_RE = re.compile(r"^(?:\[\s*\d+\s*(?:[,;–-]\s*\d+\s*)*\]\s*)+[.।]?$")
+# A full stop after these does not end a sentence (single initials such as "W. somnifera").
+ABBREVIATION_END_RE = re.compile(r"(?:\b[A-Z]|\bet al|\be\.g|\bi\.e|\bvs|\bcf|\bapprox|\bFig|\bNo|\bDr|\bSp|\bspp)\.$")
+
+
 def split_claims(text: str) -> list[str]:
-    return [part.strip() for part in SENTENCE_RE.split(text or "") if part and part.strip()]
+    """Split into sentences; keep "… text. [1]" together and do not split after initials.
+
+    Models often put the citation after the full stop. A fragment that is only citations
+    belongs to the sentence before it.
+    """
+    value = text or ""
+    parts: list[tuple[str, str]] = []  # (sentence, separator that followed it)
+    position = 0
+    for match in SENTENCE_RE.finditer(value):
+        parts.append((value[position:match.start()], match.group(0)))
+        position = match.end()
+    parts.append((value[position:], ""))
+    out: list[str] = []
+    joinable = False  # previous sentence ended in an abbreviation, on the same line
+    for raw, separator in parts:
+        part = raw.strip()
+        if not part:
+            continue
+        if out and CITATION_ONLY_RE.match(part):
+            out[-1] = f"{out[-1]} {part}"
+        elif out and joinable:
+            out[-1] = f"{out[-1]} {part}"
+        else:
+            out.append(part)
+        joinable = "\n" not in separator and bool(ABBREVIATION_END_RE.search(out[-1]))
+    return out
 
 
 def verify_claims(
@@ -126,7 +156,9 @@ def verify_claims(
                 fake_ids.extend(missing)
                 reason = "identifier_not_in_cited_source"
         if not reason:
-            numbers_in_claim = [n.rstrip("%").replace(",", ".") for n in NUMBER_RE.findall(DOI_RE.sub(" ", body))]
+            # Identifiers were checked above; their digits are not study numbers.
+            without_ids = PMCID_RE.sub(" ", PMID_RE.sub(" ", DOI_RE.sub(" ", body)))
+            numbers_in_claim = [n.rstrip("%").replace(",", ".") for n in NUMBER_RE.findall(without_ids)]
             source_numbers = {n.rstrip("%").replace(",", ".") for n in NUMBER_RE.findall(source_text)}
             if any(n not in source_numbers for n in numbers_in_claim):
                 reason = "number_not_in_cited_source"
