@@ -46,3 +46,39 @@ CHARAKA SOURCE RULES (Page 3 में जोड़ो):
 1. SARIT: मंज़ूरी है। SARIT carakasamhita.xml को मुख्य सोर्स मानकर registry में जोड़ो और उसका parser बनाओ (ID की गड़बड़ियाँ और variant notes हैंडल करते हुए)।
 2. AIKosh: अभी इसकी ज़रूरत नहीं है, इसे skip/hold पर रखो।
 3. DCS: इसे छोड़ दो (drop कर दो), Hellwig से कन्फर्म करने की ज़रूरत नहीं है।
+
+## Page 3 owner instructions: parser confirmation and translation research (11 Dec 2026, verbatim)
+
+Proceed with the following decisions for Page 3 (Charaka sources):
+
+1. SARIT (`carakasamhita.xml`): APPROVED as the primary source for the mool Sanskrit text. Add it to the registry and build the parser. Make sure the parser handles:
+   - Fixing `Ca.2.7.71` -> `Ca.2.7.7.1`
+   - Trimming trailing spaces on the 3 affected IDs
+   - Handling the ~146 verse groups without IDs cleanly
+   - Stripping the 200 inline variant-reading notes from the main verse text
+
+2. AIKosh: SKIP / HOLD for now. Since SARIT provides complete, structured XML, we do not need the PDFs right now.
+
+3. DCS (Hellwig): DROP completely. Do not contact Hellwig.
+
+---
+
+Additional Research Task (DO NOT ingest yet — only verify and document in `docs/CHARAKA_SOURCES.md`):
+
+Check the following sources for English/Hindi translations and Sanskrit commentary. Verify their actual licence/copyright status (do not blindly trust IA tags), coverage, and OCR/text usability:
+
+1. Kaviratna English Translation (Public Domain candidate):
+   - BIU Santé scan: https://archive.org/details/BIUSante_47357
+   - Direct OCR text: https://archive.org/stream/BIUSante_47357/BIUSante_47357_djvu.txt
+   - Combined Vol 1–5: https://archive.org/details/charakasamhitaagnivesaavinashchandrakaviratnavolume15translation_335_
+
+2. Hindi / Multi-language Candidates (verify copyright term carefully):
+   - Gulabkunwerba Ayurvedic Society Vol. 1 (1949): https://archive.org/details/in.ernet.dli.2015.326549
+   - Satya Narayana Shastri Hindi Vol. 1 (1962): https://archive.org/details/in.ernet.dli.2015.429875
+
+3. SARIT Sanskrit Commentary:
+   - Inspect `cakrapanidatta-ayurvedadipika.xml` for coverage, verse-ID mapping against `carakasamhita.xml`, and the exact CC BY-SA 3.0 vs 4.0 header conflict.
+
+Report back with the parser status for SARIT Caraka and a brief verdict table for these translation/commentary sources.
+
+Also (owner, same message): "upaer jo kiya h plese bug check kr lena step by step". Additional owner-supplied link: Kaviratna HathiTrust record, https://catalog.hathitrust.org/Record/002074393.
