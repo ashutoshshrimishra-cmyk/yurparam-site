@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "note": "Citation display for classical passages. Numbers come from the source divisions; names and abbreviations are display choices and may be edited here without code changes. Names follow the sources' own headings where they have them.",
+  "works": {
+    "Carakasaṃhitā": {
+      "abbreviation": "Ca.",
+      "id_prefix": "Ca",
+      "id_label": "SARIT",
+      "evidence": "Sthāna order and names from the <head> of each level1 div in SARIT carakasamhita.xml (sūtrasthānam … siddhisthānam).",
+      "sthanas": {
+        "1": {"name": "Sūtrasthāna", "abbreviation": "Sū."},
+        "2": {"name": "Nidānasthāna", "abbreviation": "Ni."},
+        "3": {"name": "Vimānasthāna", "abbreviation": "Vi."},
+        "4": {"name": "Śārīrasthāna", "abbreviation": "Śā."},
+        "5": {"name": "Indriyasthāna", "abbreviation": "In."},
+        "6": {"name": "Cikitsāsthāna", "abbreviation": "Ci."},
+        "7": {"name": "Kalpasthāna", "abbreviation": "Ka."},
+        "8": {"name": "Siddhisthāna", "abbreviation": "Si."}
+      }
+    },
+    "Aṣṭāṅgahṛdayasaṃhitā": {
+      "abbreviation": "AH",
+      "id_prefix": "Ah",
+      "id_label": "SARIT",
+      "evidence": "SARIT part headings are only 'Part 1'…'Part 6'. Order taken from the collated Kuṇṭe & Navare 1902 title in the teiHeader ('sūtra-śārīra-nidāna-cikitsā-kalpa-uttarasthāna'), consistent with the file's chapter counts 30/6/16/22/6/40.",
+      "sthanas": {
+        "1": {"name": "Sūtrasthāna", "abbreviation": "Sū."},
+        "2": {"name": "Śārīrasthāna", "abbreviation": "Śā."},
+        "3": {"name": "Nidānasthāna", "abbreviation": "Ni."},
+        "4": {"name": "Cikitsāsthāna", "abbreviation": "Ci."},
+        "5": {"name": "Kalpasthāna", "abbreviation": "Ka."},
+        "6": {"name": "Uttarasthāna", "abbreviation": "U."}
+      }
+    },
+    "Suśrutasaṃhitā": {
+      "abbreviation": "Su.",
+      "id_prefix": "SS",
+      "id_label": "Saktumiva 2",
+      "evidence": "Sthāna numbers and names from rag/classical_sources.json, which records them per Saktumiva 2 file.",
+      "sthanas": {
+        "1": {"name": "Sūtrasthāna", "abbreviation": "Sū."},
+        "2": {"name": "Nidānasthāna", "abbreviation": "Ni."},
+        "3": {"name": "Śārīrasthāna", "abbreviation": "Śā."},
+        "4": {"name": "Cikitsāsthāna", "abbreviation": "Ci."},
+        "5": {"name": "Kalpasthāna", "abbreviation": "Ka."},
+        "6": {"name": "Uttaratantra", "abbreviation": "U."}
+      }
+    }
+  },
+  "templates": {
+    "verse": {
+      "label": "{work_abbr} {sthana_abbr} {locus}",
+      "source_label": "{id_label} {source_id}",
+      "text_en": "{work_abbr} {sthana_abbr} {locus} ({id_label} {source_id})",
+      "text_hi": "{work_abbr} {sthana_abbr} {locus} ({id_label} {source_id})"
+    },
+    "unnumbered": {
+      "label": "after {work_abbr} {sthana_abbr} {anchor_locus}, unnumbered text",
+      "source_label": "{id_label}: after {anchor_id}, no verse number",
+      "text_en": "Unnumbered text after {work_abbr} {sthana_abbr} {anchor_locus} ({id_label} {anchor_id})",
+      "text_hi": "{work_abbr} {sthana_abbr} {anchor_locus} के बाद, बिना number का पाठ ({id_label} {anchor_id} के बाद)"
+    },
+    "unnumbered_at_start": {
+      "label": "start of {work_abbr} {sthana_abbr} {chapter}, unnumbered text",
+      "source_label": "{id_label}: before the first numbered verse",
+      "text_en": "Unnumbered text at the start of {work_abbr} {sthana_abbr} {chapter}",
+      "text_hi": "{work_abbr} {sthana_abbr} {chapter} के आरंभ में, बिना number का पाठ"
+    },
+    "uncertain": {
+      "label": "{work_abbr} {sthana_abbr} {chapter}, line {source_id} (reference uncertain)",
+      "source_label": "{id_label} {source_id}",
+      "text_en": "{work_abbr} {sthana_abbr} {chapter}, {id_label} line {source_id}, printed “{printed}”; reference uncertain",
+      "text_hi": "{work_abbr} {sthana_abbr} {chapter}, {id_label} line {source_id}, छपा अंक “{printed}”; reference अनिश्चित"
+    }
+  }
+}

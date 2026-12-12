@@ -89,7 +89,7 @@ def passages(caraka_source):
     records, metadata = c.parse_source(
         TEI.encode(), caraka_source, {"sha256": "0" * 64, "fetched_at": "2026-12-11T00:00:00Z"}, ALLOWLIST
     )
-    return {record["canonical_reference"]: record for record in c.deduplicate_and_sort(records)}, metadata
+    return {record["internal_reference"]: record for record in c.deduplicate_and_sort(records)}, metadata
 
 
 def test_registry_entry_is_valid_and_records_owner_review(caraka_source):
@@ -184,7 +184,8 @@ def test_id_outside_its_division_is_rejected_but_text_kept(passages):
     records, _ = passages
     assert "Ca.1.2-1" not in records
     (kept,) = [record for record in records.values() if record["rejected_xml_ids"]]
-    assert kept["canonical_reference"] == "Ca.1.1.17+1"
+    assert kept["internal_reference"] == "Ca.1.1.17+1"
+    assert kept["canonical_reference"] is None
     assert kept["rejected_xml_ids"][0]["xml_id"] == "Ca.1.2-1"
     assert kept["text"] == "kṣayaḥ śoṣasyāyatanam//"
 
@@ -217,7 +218,7 @@ def test_names_come_from_heads_and_colophons_only(passages):
 def test_output_keeps_document_order_and_unique_ids(passages):
     records, _ = passages
     ordered = sorted(records.values(), key=lambda record: record["sequence"])
-    references = [record["canonical_reference"] for record in ordered]
+    references = [record["internal_reference"] for record in ordered]
     assert references.index("Ca.1.1.14") < references.index("Ca.1.1.14+1") < references.index("Ca.1.1.15")
     assert references.index("Ca.2.7.9a") < references.index("Ca.2.7.9a+1") < references.index("Ca.2.7.9b")
     assert len({record["passage_id"] for record in records.values()}) == len(records)
@@ -233,7 +234,7 @@ def test_duplicate_reference_rejects_source(caraka_source):
 def test_retrieval_documents_keep_every_reference(passages):
     records, _ = passages
     documents = c.passages_to_retrieval_documents(list(records.values()))
-    cited = {reference["canonical_reference"] for document in documents for reference in document["references"]}
+    cited = {reference["internal_reference"] for document in documents for reference in document["references"]}
     assert cited == set(records)
 
 
@@ -265,8 +266,63 @@ def test_documents_mark_footnote_and_unnumbered_text(passages):
     records, _ = passages
     documents = c.passages_to_retrieval_documents(list(records.values()))
     text = "\n".join(document["text"] for document in documents)
-    assert "[Ca.1.1.16; printed-edition footnote] nānādravyaiḥ" in text
-    assert "[Ca.1.1.14+1; unnumbered in the edition] guru piṣṭamayaṃ" in text
-    flags = {ref["canonical_reference"]: ref for document in documents for ref in document["references"]}
+    assert "[Ca. Sū. 1.16; printed-edition footnote] nānādravyaiḥ" in text
+    assert "[after Ca. Sū. 1.14, unnumbered text] guru piṣṭamayaṃ" in text
+    flags = {ref["internal_reference"]: ref for document in documents for ref in document["references"]}
     assert flags["Ca.1.1.16"]["text_is_edition_footnote"] is True
     assert flags["Ca.1.1.14+1"]["numbered"] is False
+    assert flags["Ca.1.1.14+1"]["canonical_reference"] is None
+    assert flags["Ca.1.1.14+1"]["citable_as_verse"] is False
+
+
+def test_unnumbered_passages_have_no_canonical_reference(passages):
+    records, _ = passages
+    for record in records.values():
+        if record["numbered"]:
+            assert record["reference_kind"] == "verse"
+            assert record["canonical_reference"] == record["internal_reference"]
+            assert record["citable_as_verse"] is True
+        else:
+            assert record["reference_kind"] == "unnumbered"
+            assert record["canonical_reference"] is None
+            assert record["citable_as_verse"] is False
+
+
+def test_display_uses_sthana_names_from_config(passages):
+    records, _ = passages
+    verse = records["Ca.1.1.3"]["display_reference"]
+    assert verse["label"] == "Ca. Sū. 1.3"
+    assert verse["source_label"] == "SARIT Ca.1.1.3"
+    pada = records["Ca.6.1.2.1"]["display_reference"]
+    assert pada["label"] == "Ca. Ci. 1.2.1"
+    after = records["Ca.1.1.14+1"]["display_reference"]
+    assert after["text_hi"] == "Ca. Sū. 1.14 के बाद, बिना number का पाठ (SARIT Ca.1.1.14 के बाद)"
+    assert after["text_en"] == "Unnumbered text after Ca. Sū. 1.14 (SARIT Ca.1.1.14)"
+    assert "Ca.1.1.14+1" not in after["text_hi"] + after["text_en"] + after["label"]
+
+
+def test_display_config_drives_names_not_code(caraka_source):
+    config = c.load_display_config()
+    config["works"]["Carakasaṃhitā"]["sthanas"]["1"]["abbreviation"] = "Sūtra"
+    records, _ = c.parse_source(
+        TEI.encode(), caraka_source, {"sha256": "0", "fetched_at": "t"}, ALLOWLIST, display_config=config
+    )
+    first = next(record for record in records if record["internal_reference"] == "Ca.1.1.3")
+    assert first["display_reference"]["label"] == "Ca. Sūtra 1.3"
+
+
+def test_edition_and_attribution_come_from_header(passages):
+    records, metadata = passages
+    source = records["Ca.1.1.3"]["source"]
+    assert source is not None and metadata["license"]["license_id"] == "CC-BY-SA-3.0"
+    # The test TEI has no sourceDesc/respStmt, so nothing is invented.
+    assert source["edition"] is None
+    assert source["responsibilities"] == []
+
+
+def test_unnumbered_origin_is_recorded(passages):
+    records, _ = passages
+    assert records["Ca.1.1.14+1"]["unnumbered_origin"] == "verse_group"
+    assert records["Ca.1.1.15+1"]["unnumbered_origin"] == "prose"
+    assert records["Ca.1.1.17+1"]["unnumbered_origin"] == "prose"  # text of a rejected ID
+    assert records["Ca.1.1.3"]["unnumbered_origin"] is None
