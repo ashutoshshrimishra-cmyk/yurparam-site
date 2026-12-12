@@ -8,7 +8,8 @@
     "answer": ["answer", "output", "response", "target"],
     "language": ["language", "lang"],
     "kind": ["kind", "question_kind", "type", "task"],
-    "design": ["design", "study_design", "study_type"]
+    "design": ["design", "study_design", "study_type"],
+    "ref": ["ref", "refs"]
   },
   "source_fields": {
     "number": ["number", "n", "id", "idx"],

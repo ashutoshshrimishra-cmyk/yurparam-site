@@ -174,3 +174,32 @@ def test_train_resume_val_and_single_test(workspace, capsys):
     assert json.loads((hub_root / "test_report.json").read_text())["smoke"] is True
     with pytest.raises(RuntimeError, match="already used"):
         module.test_once(s, data, model, tokenizer, hub)
+
+
+def owner_record(i: int, split: str) -> dict:
+    """Field names as reported by the owner for Data v2.4 (values synthetic)."""
+    return {
+        "id": f"{split}-{i}", "kind": "findings", "lang": "en", "design": "RCT",
+        "question": f"What did trial {i} find?",
+        "sources": [{"title": "Trial", "text": SOURCE_EN}],
+        "answer": "Ashwagandha root extract reduced perceived stress scores compared with placebo in 60 adults [1].",
+        "claims": ["Ashwagandha root extract reduced perceived stress scores"], "n_src": 1, "ref": [1, "PMID:12345678"],
+    }
+
+
+def test_data_check_with_owner_schema_uses_all_records(tmp_path):
+    module = load_script()
+    data_dir = tmp_path / "data_v2"
+    data_dir.mkdir()
+    for split, count in (("train", 30), ("val", 10), ("test", 12)):
+        (data_dir / f"{split}.jsonl").write_text("\n".join(json.dumps(owner_record(i, split)) for i in range(count)) + "\n")
+    (data_dir / "build_info.json").write_text(json.dumps({"version": "2.4", "system_prompt": "TEST", "seed": 1}))
+    s = module.Settings(smoke=False, data_zip=str(tmp_path / "missing.zip"), data_dir=str(data_dir),
+                        doctor_keywords_csv="", use_semantic=False, output_dir=str(tmp_path / "run"))
+    data = module.prepare_data(s)
+    assert data["info"]["counts"] == {"train": 30, "val": 10, "test": 12}
+    first = data["splits"]["train"][0]
+    assert first["sources"][0]["citation"] == {"pmid": "12345678"}
+    assert first["sources"][0]["evidence"]["study_type"] == "rct"       # from the record design (one source)
+    gold = data["info"]["gold_check"]["train"]["overall"]
+    assert gold["strict"] == gold["n"] == 30
