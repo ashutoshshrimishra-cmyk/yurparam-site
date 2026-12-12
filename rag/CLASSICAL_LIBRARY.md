@@ -14,6 +14,15 @@ Saktumiva 1, 10k alignment files, manuscript transcription files, and other repo
 
 Raw branch URLs select the latest file at ingestion time. Every accepted payload is therefore pinned in the generated metadata by its source URL, repository and ref, file path, fetch timestamp, and SHA-256 digest. Keep a released `raw/` directory and `classical_manifest.json` together when exact reproducibility matters.
 
+## Licence lane (MASTER_PLAN §3)
+
+Every registry entry carries `licence_lane`: `status` (`cleared`, `review`, `pending` or `blocked`), `redistribution_allowed`, `scope`, who decided and when, an optional `permission_file`, and a note. The registry is validated at load. `redistribution_allowed: true` is refused unless the status is `cleared`.
+
+- `cleared` and `review` sources are fetched and parsed into the local index.
+- `pending` and `blocked` sources are never fetched. The ingester skips them and lists them under `skipped_by_licence_lane` in the manifest.
+- Sources not yet in the registry live in `source_candidates.json`, which may hold only `pending` or `blocked` entries. For each pending candidate, `permission_files_present()` reports whether the owner has added `docs/permissions/<source_id>.md`. None exist yet.
+- The lane is copied into every passage as `source.licence_lane`. The TEI licence gate below still runs for every file; the lane never replaces it.
+
 ## Licensing gate
 
 Neither upstream repository has a top-level license that can authorize the complete corpus. The ingester therefore checks every TEI document independently:
@@ -26,7 +35,7 @@ Neither upstream repository has a top-level license that can authorize the compl
 
 The initial allowlist covers Public Domain, CC BY 4.0, and CC BY-SA 3.0/4.0. Adding a source under another license requires an explicit, reviewed allowlist entry. A registry claim alone never bypasses the TEI-header check.
 
-Non-commercial or no-derivatives terms reject a file even when an allowlisted phrase is also present. The check covers the availability text and attribute values such as `ref/@target`. The TEI `availability/@status` value is stored as `availability_status`. All 13 current files say `restricted` while their text grants CC BY-SA 3.0; that combination needs human licence review before redistribution and does not by itself reject a file. A registry entry may record such a review in `license_review` (decision, reviewer, date, note); it is copied into every passage's `source.license_review`. The Caraka entry carries the owner's acceptance. A review never bypasses the TEI-header check.
+Non-commercial or no-derivatives terms reject a file even when an allowlisted phrase is also present. The check covers the availability text and attribute values such as `ref/@target`. The TEI `availability/@status` value is stored as `availability_status`. All 13 current files say `restricted` while their text grants CC BY-SA 3.0; that combination needs human licence review before redistribution and does not by itself reject a file. The owner's decision is recorded in the registry's `licence_lane` (see above) and copied into every passage's `source.licence_lane`. The Caraka entry is `cleared`. A review never bypasses the TEI-header check.
 
 A header whose visible text and licence link name different licences is rejected as contradictory, even if both are allowlisted. SARIT's `cakrapanidatta-ayurvedadipika.xml` says "ShareAlike 4.0 Unported" but links to `by-sa/3.0`, so the gate rejects it; none of the 13 registry files is affected.
 
@@ -142,7 +151,7 @@ Caraka records carry `evidence_category: classical_tradition`, like the other cl
 
 `--public-export-dir DIR` writes a public subset next to the full internal output. Only that directory may be shared or uploaded, for example to a Hugging Face dataset. There is no classical upload command; `build_index.py --push-to-hub` uploads only the modern index.
 
-- Only sources whose registry `license_review.decision` is `accepted` are included. Today that is Caraka alone. The 11 Suśruta files and Aṣṭāṅgahṛdaya are `pending` (audit A-13).
+- Only sources whose registry `licence_lane` is `status: cleared` with `redistribution_allowed: true` are included. Today that is Caraka alone. The 11 Suśruta files and Aṣṭāṅgahṛdaya are `review`: they stay in the local index and are never exported (audit A-13).
 - `edition_footnotes`, `variant_readings` and `edition_page_references` are removed until the owner has reviewed their licence.
 - Passages whose text is a printed-edition footnote (`Ca.1.27.277`) or may contain one (`edition_footnote_unresolved`, 16 passages) are left out.
 - `public_manifest.json` records the policy, the counts excluded per reason and per source, and each included source's licence, review, attribution and edition.

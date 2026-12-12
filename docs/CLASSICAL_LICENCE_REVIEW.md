@@ -1,6 +1,6 @@
 # Classical licence review: open decisions (audit A-13)
 
-Prepared 11 Dec 2026 for the owner. Status in `rag/classical_sources.json`: Caraka `accepted`; Aṣṭāṅgahṛdaya and all 11 Suśruta files `pending`. Pending sources are parsed internally but are excluded from every public or Hugging Face export by code (`--public-export-dir`).
+Prepared 11 Dec 2026 for the owner. Licence lane in `rag/classical_sources.json` (MASTER_PLAN §3): Caraka `cleared`; Aṣṭāṅgahṛdaya and all 11 Suśruta files `review`. Review sources are parsed into the local development index only and are excluded from every public or Hugging Face export by code (`--public-export-dir`).
 
 Everything below is read from the files' own TEI headers. This is a summary for a decision, not legal advice.
 
