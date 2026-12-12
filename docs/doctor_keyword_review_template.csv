@@ -1,0 +1,2 @@
+keyword,language,query,result_rank,result_id,collection,relevance_0_3,reference_correct_y_n,summary_faithful_y_n_na,expected_answer_kind,note,reviewer,date
+EXAMPLE ROW - DELETE,en,EXAMPLE: ashwagandha for stress,1,EXAMPLE:PMID-or-chunk-id,modern,,,,findings,"Fill relevance 0-3 (0 not relevant, 3 directly answers), reference_correct y/n (title/PMID/DOI/passage match the source), summary_faithful y/n/na (na if no summary shown). Keywords in this file are test-only and are never used for training.",,

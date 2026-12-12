@@ -1,6 +1,17 @@
 # Query pipeline and agents (M4)
 
-Code: `rag/query_rules.py` (rule engine), `rag/agents.py` (agents + arbiter). Config: `rag/query_config.json`. No LLM is used for any decision; the optional generator is disabled (`generator.enabled: false` in every response).
+Code: `rag/query_rules.py` (rule engine), `rag/agents.py` (agents + arbiter). Config: `rag/query_config.json`. No LLM is used for any decision. The optional summary generator (M5) is off by default (`rag/generator_config.json` `enabled: false`); every response then carries `summary: {enabled: false, mode: "source_cards_only"}`.
+
+## Summary generator (M5, optional)
+
+`run_pipeline(..., generator=None, generator_config=None)`. A generator comes from `generator.safe_make_generator(config)`, which never raises: it returns `(generator, None)` or `(None, reason)`, for example when the generator is disabled or the system prompt file is missing. The model itself loads lazily on the first call; a load error there becomes `source_cards_only` with a reason. Either way the site stays retrieval-only.
+
+- **Input:** only cards that passed the arbiter for this audience, at most `max_sources` (3), each cut to `max_source_chars`. The prompt is built by `rag/research_prompt.py`, the same format used in v3 training. Prompt plus answer stay within `context_limit_tokens` (2048); source text is trimmed, the question never is.
+- **Adapter:** private HF repo `hf_repo_id` + `subfolder`. The token comes only from the env var named in `token_env` (`HF_TOKEN`). `base_config_patch` loads AyurParam as `LlamaForCausalLM`. `ANVESHA_SYSTEM_PROMPT_FILE` points at `build_info.json`.
+- **Labels from metadata:** study type, caution, PMID/DOI come from the card's metadata (`rag/evidence.py`, `rag/evidence_config.json`), never from the model. Sentences in which the model writes these labels are dropped.
+- **Claim check:** `claim_check.verify_claims` runs on every output. A sentence is dropped if it has no [n], cites an unknown source, names an ID or number not in the cited source, states a design the metadata does not have, or has under 0.6 content-word support. Hindi/Hinglish claims against English sources use e5 similarity (`semantic_min_support`, not calibrated yet; see `docs/TRAINING_V3.md`). If no claim survives, `summary.mode` is `source_cards_only` and only the cards are shown.
+- **Failures:** timeout, load error or empty fit → `source_cards_only` with a `reason`. Retrieval results are never blocked.
+- **Eval numbers** live only in `rag/model_eval.json` (owner-reported, not reproduced).
 
 ## Rule engine (pure functions)
 

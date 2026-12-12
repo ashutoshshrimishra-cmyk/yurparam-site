@@ -32,3 +32,13 @@ Open items that only the owner can decide or supply (MASTER_PLAN §0 STOP list).
 11. **Emergency wording (STOP e).** Phrases are seeded only from MASTER_PLAN §8 (English). The user-facing message (`safety.emergency`, India 112) and Hindi or Hinglish phrases need your approved wording. Until then an emergency query returns no research results and no message text.
 12. **Hindi UI strings.** `rag/i18n/hi.json` is an agent draft; please review.
 13. **Rules R1–R9** are referenced in the M4 brief but defined in the missing spec.
+
+## Research adapter v3 (M5)
+
+14. **`build_info.json` key** holding the system prompt. The script assumes `system_prompt` (`Settings.system_prompt_key`, dotted paths allowed).
+15. **Data v2.4 record schema.** The scorer accepts the field names in `rag/research_scorer_config.json` (`question`/`query`, `sources`/`context`, `answer`/`output`, `language`, `kind`, `design`). If records only have chat `messages`, the script stops and prints the keys it found; send one redacted record.
+16. **v2 settings and eval:** v2 LoRA hyperparameters, v2 prompt layout, `eval_summary.json` metric definitions, and the IDs of the 40 eval questions (`v2_eval_ids.txt`, one per line).
+17. **Semantic threshold.** Run `MODE = "data_check"` on Kaggle CPU and pick `semantic_min_support` from the printed calibration table (`rag/evidence_config.json`).
+18. **Doctor test set.** Keywords + filled `docs/doctor_keyword_review_template.csv`, kept private; and confirm the proposed 70% metric (top result relevance ≥ 2, reference correct, summary faithful).
+19. **Hindi caution strings** in `rag/i18n/hi.json` (`evidence.*`, `summary.*`) need review.
+20. **`HF_TOKEN`** with write access to the private adapters repo, in Colab/Kaggle Secrets only.

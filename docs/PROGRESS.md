@@ -53,3 +53,12 @@ Appended after every task (MASTER_PLAN §0). Newest last. Read with AGENT_SPEC.m
   - Retraction data does not exist yet (flagged `not_checked`).
 - **Observed:** proposed synonym expansions add noise. For "ashwagandha sleep" the top 5 expansions include "Vajigandha", "Turagi" and "Kushtagandhini", and the expanded group overlaps the original by only 0.33, so both groups are shown labelled. The expanded group comes from proposed entries; an expert review should prune it.
 - **Next:** M2, Research API v1 (expose `run_pipeline` through /search), then M3.
+
+## 2026-12-12 — M5: metadata labels, claim check, generator config, research scorer, v3 training script
+
+- **Files:** `rag/evidence.py` + `rag/evidence_config.json`, `rag/claim_check.py`, `rag/generator.py` + `rag/generator_config.json`, `rag/model_eval.json`, `rag/research_prompt.py`, `rag/research_scorer.py` + `rag/research_scorer_config.json`, `rag/requirements-generator.txt`; `rag/agents.py` (response key `summary`); `training/research_v3_colab.py`; tests `rag/tests/test_evidence_and_claims.py`, `rag/tests/test_research_scorer.py`, `training/tests/test_research_v3_smoke.py`; docs `docs/TRAINING_V3.md`, `docs/doctor_keyword_review_template.csv`, `docs/AGENTS.md`.
+- **Website:** generator off by default. When on: private HF adapter via config (token from env `HF_TOKEN`), AyurParam config patch, system prompt file, ≤ 3 cards, 2048-token context, claim check on every output, source cards only on any failure.
+- **Tests run:** `pytest rag/tests training/tests`: 270 passed. `npm test`: 36/36. `ruff check rag training`: clean. `node --check`: clean.
+- **Smoke (CPU, tiny random Llama, synthetic data):** the whole v3 script ran: train, checkpoints 2/4/6 to a local hub, resume, val report, v2 vs v3 test, single-use guard.
+- **Observed:** e5-small similarity for 4 synthetic sentences: correct Hindi 0.873, correct Hinglish 0.859, unrelated ~0.80. The 0.88 threshold looks too high; calibrate with `data_check` on the real gold answers.
+- **Not run:** real AyurParam, real adapter, real Data v2.4, any GPU run (no HF token or data here). No v3 result exists.

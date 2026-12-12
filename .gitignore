@@ -17,3 +17,11 @@ classical_library/
 # Built lexicon (third-party data; publishing needs owner approval)
 lexicon_build/
 rag/lexicon/
+
+# Doctor test set (keywords, filled reviews): private, never committed, never used for training.
+doctor_review/
+*doctor_keywords*.csv
+*doctor_review_filled*.csv
+# Training data and run outputs (private Data v2.4 and adapters)
+data_v2/
+research_v3_run*/

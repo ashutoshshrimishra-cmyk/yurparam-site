@@ -195,3 +195,125 @@ No agent may write to the lexicon, the index, or any file. No network calls exce
 7) DELIVERABLES
 Code, tests, docs/LEXICON_SPEC.md (schema, statuses, import flow, sources + licence table with your verified decisions), docs/AGENTS.md (agent roles, arbiter rules, timeouts), reviewer CSV template, PROGRESS/DECISIONS updated, STEP REPORT (what ran, exact test results, what could not be verified, licence questions for the owner).
 Stop and ask the owner only for: licence decisions, publishing, safety wording, two sources contradicting each other.
+
+## Owner messages, 12 Dec 2026: research adapter and v3 (verbatim)
+
+### Message 1 (chat)
+
+Research adapter: ayurparam-research-adapters/research_v2_full/adapter_final
+Eval (40 q): strict 65%, basic 100%, fake ID 0.
+Study type और caution line metadata से code में जोड़ो, model से मत लिखवाओ।
+हर claim को source से मिलाओ; न मिले तो हटाकर सिर्फ़ source card दिखाओ।
+
+### Message 2 (steering)
+
+Training मैंने Colab पर कर ली है। तुम्हें repo में नहीं दिखेगी।
+Private HF model repo: ashutoshshrimishra/ayurparam-research-adapters
+- Adapter: research_v2_full/adapter_final
+- Base: bharatgenai/AyurParam (load के लिए config में model_type=llama,
+  architectures=LlamaForCausalLM किया था, auto_map हटाया था)
+- System prompt: DATA_V2.zip के build_info.json में
+- Eval: research_lora_v2_full.zip के eval_summary.json में
+  (40 q: strict 65%, basic 100%, fake ID 0)
+इसे generator adapter में config से जोड़ो। Token secret से लो, code में मत लिखो।
+Study type और caution metadata से code में लगाओ, और हर claim को source से मिलाओ।
+PROJECT: AyurParam, an Ayurveda research assistant. Reply in Hindi (Devanagari) with English technical terms.
+
+WHAT EXISTS
+- Base: bharatgenai/AyurParam. LoRA adapters trained on Kaggle T4 (QLoRA).
+- Research adapter (medium run): 28/30 on a strict format+faithfulness test (93%), fake PMID/DOI 0. Test data came from the same template machine, so this is NOT scientific accuracy. Base model scored ~53% on the earlier light scorer.
+- Chat adapter A: 81/83 on its own test.
+- Data v2.4 (private): train 1000, val 100, test 120; English/Hindi/Hinglish; question kinds: findings, limits, design, proof_guard, abstain, compare. Built from Europe PMC abstracts. Known weak spots: compare examples (about 6.6%), occasional recommendation sentence treated as a result.
+- Backups: BACKUP_KEEP.zip and aacharya_research_lora.zip (adapters only).
+- Kiro builds the backend: lexicon (statuses proposed/approved/rejected, only doctor CSV can approve), query rule engine, 3 read-only agents (lexicon, retrieval, critic) with a deterministic arbiter.
+
+RULES
+- Training teaches answer style, not Ayurveda knowledge. Knowledge comes from retrieval.
+- Every claim cites [n]; no invented PMID/DOI; say "not enough evidence" when sources do not support an answer.
+- Modern disease <-> classical disease pairs are always "possibly related", never equal, until a doctor approves.
+- No dosing, diagnosis or prescriptions.
+- Doctor's keywords stay out of training and form the test set.
+- Only licence-checked sources (no NC/ND). Keep datasets Private.
+
+GOAL: raise real accuracy (target 70% on the doctor's test set; the starting number is unmeasured until that set exists).
+
+TASKS
+1. Define the metric: what exactly is the "56%" and on which test? Build a scorer for it.
+2. Plan: retrieval first, then doctor-reviewed QA, then classical text examples, then re-train.
+3. Write the training cell for Data v2.4 with a strict scorer that checks English, Hindi and Hinglish answers against the training format (smoke run first, HF checkpoint backup).
+4. After every run report: per-language and per-kind scores, top failure reasons, and what could not be verified. Claim no number that was not measured.
+
+CONSTRAINTS: Kaggle GPU quota is low. Data work runs on CPU (Accelerator None, Internet On). Never put tokens in chat or code.
+
+### Message 3 (steering, latest)
+
+TITLE: AyurParam research adapter v3 + website integration
+BRANCH: feature/research-explorer-ui. main में merge मत करो।
+पहले docs/AGENT_SPEC.md और docs/MASTER_PLAN.md पढ़ो। जवाब हिंदी में, छोटा।
+
+मौजूदा स्थिति (training Colab पर हुई है, repo में नहीं दिखेगी)
+- Private HF model repo: ashutoshshrimishra/ayurparam-research-adapters
+- v2 adapter: research_v2_full/adapter_final
+- Base: bharatgenai/AyurParam (load के लिए config model_type=llama,
+  architectures=LlamaForCausalLM, auto_map हटाया)
+- Data: DATA_V2.zip (train 1000, val 100, test 120)
+- v2 training सिर्फ़ 500 examples, 2 epoch
+- v2 eval (40 q): strict 65%, basic 100%, fake ID 0;
+  findings 56%, limits 43%, design 67%
+
+काम 1: v3 training का Colab T4 script लिखो (चलाऊँगा मैं)
+- सारे 1000 train examples
+- कम मिलने वाले designs (meta-analysis, systematic review, RCT) को
+  सिर्फ़ train में oversample करो
+- हर 25 step पर HF checkpoint, resume हो सके
+- सारे फ़ैसले val पर लो। test सिर्फ़ आख़िर में एक बार
+- v2 और v3 को उसी scorer और उन्हीं सवालों पर तुलना करो
+- नया folder research_v3; v2 को मत मिटाओ
+
+काम 2: website
+- adapter को config से generator adapter में जोड़ो
+- study type, caution, PMID/DOI metadata से code लगाए, model से नहीं
+- हर claim source से मिलाओ; न मिले तो हटाओ और source card दिखाओ
+- model न चले तो retrieval-only mode
+- एक बार में 2-3 abstracts, context limit 2048 tokens
+
+काम 3: जाँच
+- doctor के keywords के लिए CSV template: relevant? reference सही?
+  summary faithful?
+- ये keywords training में कभी मत डालो
+
+नियम: कोई नकली citation या number नहीं। token secret से लो।
+कुछ publish या public मत करो। जो test नहीं चला, साफ़ लिखो।
+अंत में report: क्या बना, क्या चला, क्या बाकी।
+
+### Message 4 (steering, project summary)
+
+> PROJECT: AyurParam, an Ayurveda research assistant. Reply in Hindi (Devanagari) with English technical terms.
+>
+> WHAT EXISTS
+> - Base: bharatgenai/AyurParam. LoRA adapters trained on Kaggle T4 (QLoRA).
+> - Research adapter (medium run): 28/30 on a strict format+faithfulness test (93%), fake PMID/DOI 0. Test data came from the same template machine, so this is NOT scientific accuracy. Base model scored ~53% on the earlier light scorer.
+> - Chat adapter A: 81/83 on its own test.
+> - Data v2.4 (private): train 1000, val 100, test 120; English/Hindi/Hinglish; question kinds: findings, limits, design, proof_guard, abstain, compare. Built from Europe PMC abstracts. Known weak spots: compare examples (about 6.6%), occasional recommendation sentence treated as a result.
+> - Backups: BACKUP_KEEP.zip and aacharya_research_lora.zip (adapters only).
+> - Kiro builds the backend: lexicon (statuses proposed/approved/rejected, only doctor CSV can approve), query rule engine, 3 read-only agents (lexicon, retrieval, critic) with a deterministic arbiter.
+>
+> RULES
+> - Training teaches answer style, not Ayurveda knowledge. Knowledge comes from retrieval.
+> - Every claim cites [n]; no invented PMID/DOI; say "not enough evidence" when sources do not support an answer.
+> - Modern disease <-> classical disease pairs are always "possibly related", never equal, until a doctor approves.
+> - No dosing, diagnosis or prescriptions.
+> - Doctor's keywords stay out of training and form the test set.
+> - Only licence-checked sources (no NC/ND). Keep datasets Private.
+>
+> GOAL: raise real accuracy (target 70% on the doctor's test set; the starting number is unmeasured until that set exists).
+>
+> TASKS
+> 1. Define the metric: what exactly is the "56%" and on which test? Build a scorer for it.
+> 2. Plan: retrieval first, then doctor-reviewed QA, then classical text examples, then re-train.
+> 3. Write the training cell for Data v2.4 with a strict scorer that checks English, Hindi and Hinglish answers against the training format (smoke run first, HF checkpoint backup).
+> 4. After every run report: per-language and per-kind scores, top failure reasons, and what could not be verified. Claim no number that was not measured.
+>
+> CONSTRAINTS: Kaggle GPU quota is low. Data work runs on CPU (Accelerator None, Internet On). Never put tokens in chat or code.
+
+Handled in `docs/TRAINING_V3.md` (metric, plan, run modes incl. CPU `data_check`, report format) and `training/research_v3_colab.py` (Colab and Kaggle).

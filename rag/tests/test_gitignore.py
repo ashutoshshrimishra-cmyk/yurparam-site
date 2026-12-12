@@ -18,6 +18,11 @@ IGNORED = [
     "rag/index_output/index.faiss",
     "ayurveda_index/metadata.sqlite3",
     "rag/.pytest_cache/v/cache/lastfailed",
+    "doctor_review/round1.csv",
+    "docs/doctor_keywords.csv",
+    "doctor_keywords_2026.csv",
+    "data_v2/train.jsonl",
+    "training/research_v3_run_smoke/checkpoint-2/adapter_model.safetensors",
 ]
 TRACKED = [
     "rag/build_index.py",
@@ -25,6 +30,8 @@ TRACKED = [
     "rag/pinned_sources.json",
     "rag/tests/test_gitignore.py",
     "docs/AUDIT_REPORT.md",
+    "docs/doctor_keyword_review_template.csv",
+    "training/research_v3_colab.py",
 ]
 
 
