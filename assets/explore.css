@@ -2511,6 +2511,107 @@ body.signin-is-open .signin-modal {
   }
 }
 
+.ask-answer-dialog {
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100dvh - 36px);
+  padding: 22px;
+  overflow: auto;
+  border: 1px solid #d6e5df;
+  border-radius: 12px;
+  color: #183e3c;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(2, 38, 36, 0.28);
+}
+
+.ask-answer-dialog::backdrop {
+  background: rgba(4, 35, 34, 0.56);
+  backdrop-filter: blur(3px);
+}
+
+.ask-answer-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.ask-answer-kicker {
+  color: #0d776d;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.ask-answer-header h2 {
+  margin: 4px 0 0;
+  color: #183e3c;
+  font-size: 22px;
+}
+
+.ask-answer-close {
+  display: grid;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid #cfdbd6;
+  border-radius: 8px;
+  color: #244a45;
+  background: #fff;
+  cursor: pointer;
+}
+
+.ask-answer-close:hover,
+.ask-answer-close:focus-visible {
+  border-color: #63a397;
+  outline: none;
+  color: #075e58;
+}
+
+.ask-answer-close svg {
+  width: 17px;
+  height: 17px;
+}
+
+.ask-answer-question {
+  margin: 18px 0 14px;
+  padding: 12px 14px;
+  border-left: 3px solid #0d776d;
+  border-radius: 0 6px 6px 0;
+  color: #294d48;
+  background: #f1f7f3;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ask-answer-content {
+  max-height: 48dvh;
+  min-height: 54px;
+  overflow: auto;
+  color: #263d3b;
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ask-answer-disclaimer {
+  margin: 18px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #e4ece8;
+  color: #71837e;
+  font-size: 10px;
+}
+
+@media (max-width: 480px) {
+  .ask-answer-dialog {
+    padding: 18px;
+  }
+
+  .ask-answer-header h2 {
+    font-size: 19px;
+  }
+}
+
 /* Ask a Question search strip.
    Desktop: a white strip extends to the right from the sidebar edge, on the same row as the Ask item.
    Mobile: the same strip appears as a full-width bar under the header.
