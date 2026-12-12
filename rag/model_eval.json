@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "note": "Evaluation results are read from this file by the API; code and UI never contain benchmark numbers. Entries marked owner_reported were not reproduced here.",
+  "results": [
+    {
+      "adapter_id": "ayurparam-research-adapters/research_v2_full/adapter_final",
+      "status": "owner_reported",
+      "reported_on": "2026-12-12",
+      "reported_via": "owner message in the Kiro session",
+      "question_count": 40,
+      "metrics": {
+        "strict": {"value": 0.65, "definition": null},
+        "basic": {"value": 1.0, "definition": null},
+        "fake_id_count": {"value": 0, "definition": null}
+      },
+      "eval_set": null,
+      "split": null,
+      "reproduced": false,
+      "open_questions": [
+        "Definitions of 'strict' and 'basic' scoring",
+        "Which 40 questions; were they excluded from adapter training (test split)?",
+        "Was the claim verifier applied before scoring, and does 'fake ID' mean fabricated DOI/PMID/PMCID or fabricated source numbers?"
+      ]
+    }
+  ]
+}

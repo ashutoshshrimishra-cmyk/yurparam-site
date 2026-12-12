@@ -1,0 +1,8 @@
+# Optional: only for the summary generator (rag/generator.py, provider local_peft) and the
+# v3 training script. The site runs retrieval-only without these.
+-r requirements.txt
+torch>=2.2
+transformers>=4.45,<6
+peft>=0.13,<1
+accelerate>=0.34,<2
+# bitsandbytes>=0.43   # GPU only, for 4-bit loading (load_in_4bit: true)

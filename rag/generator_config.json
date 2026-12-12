@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.1",
+  "note": "Generator adapter (MASTER_PLAN §7). Model and adapter IDs are config values; the token comes only from the environment variable named in token_env. Generation only summarises already-retrieved, licence-cleared cards (2-3 per call) and claim_check.verify_claims always runs afterwards. Disabled until the private adapter is reachable from the API host.",
+  "enabled": false,
+  "provider": "local_peft",
+  "providers_available": ["none", "local_peft", "openai_compatible"],
+  "adapter": {
+    "hf_repo_id": "ashutoshshrimishra/ayurparam-research-adapters",
+    "subfolder": "research_v2_full/adapter_final",
+    "revision": null,
+    "local_path_env": "ANVESHA_ADAPTER_DIR",
+    "token_env": "HF_TOKEN",
+    "base_model_id": "bharatgenai/AyurParam",
+    "base_config_patch": {
+      "set": {"model_type": "llama", "architectures": ["LlamaForCausalLM"]},
+      "remove": ["auto_map"],
+      "note": "Owner's load fix for AyurParam with LlamaForCausalLM (no remote code)."
+    },
+    "load_in_4bit": false,
+    "device_map": "auto"
+  },
+  "system_prompt": {
+    "file_env": "ANVESHA_SYSTEM_PROMPT_FILE",
+    "json_key": "system_prompt",
+    "required": true,
+    "note": "Training system prompt (DATA_V2.zip → build_info.json). If required and missing, the generator is unavailable and the site stays retrieval-only. The json_key is an assumption until build_info.json is seen."
+  },
+  "openai_compatible": {
+    "base_url_env": "ANVESHA_GENERATOR_URL",
+    "api_key_env": "ANVESHA_GENERATOR_KEY",
+    "model": "ayurparam-research-v2"
+  },
+  "generation": {
+    "context_limit_tokens": 2048,
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "max_sources": 3,
+    "max_source_chars": 2400,
+    "timeout_ms": 20000
+  },
+  "eval_file": "model_eval.json"
+}

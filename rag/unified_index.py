@@ -133,6 +133,10 @@ class SentenceTransformerEmbedder:
     def encode_query(self, text: str) -> Any:
         return self._encode([f"{self.config['query_prefix']}{text}"])
 
+    def encode_symmetric(self, texts: Sequence[str]) -> Any:
+        """Same prefix on both sides, for claim-vs-sentence similarity (e5: 'query: ')."""
+        return self._encode([f"{self.config['query_prefix']}{text}" for text in texts])
+
 
 def make_embedder(embedding: Mapping[str, Any]) -> Embedder | None:
     provider = embedding.get("provider")
@@ -657,6 +661,10 @@ class UnifiedIndex:
             name: Collection(index_dir / "collections" / name, info, embedder)
             for name, info in manifest["collections"].items()
         }
+
+    @property
+    def embedder(self) -> Embedder | None:
+        return next((c.embedder for c in self.collections.values() if c.embedder is not None), None)
 
     def search(self, collection: str, query: str, top_k: int = 10) -> list[SearchHit]:
         if collection not in self.collections:
