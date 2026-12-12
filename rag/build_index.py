@@ -1031,6 +1031,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     finally:
         session.close()
 
+    # Pinned papers are saved beside corpus.jsonl so the index can be rebuilt (or reused by
+    # unified_index.py) from this directory alone.
+    write_corpus(args.output_dir / "pinned_papers.jsonl", pinned_papers)
     # Pinned records win on a deliberate ID collision, and remain independent of max-papers.
     papers_by_id = {paper.paper_id: paper for paper in papers}
     papers_by_id.update({paper.paper_id: paper for paper in pinned_papers})
@@ -1069,7 +1072,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "min_chunk_words": args.min_chunk_words,
         "started_at": started_at,
         "built_at": utc_now(),
-        "artifacts": ["index.faiss", "chunk_ids.npy", "metadata.sqlite3", "corpus.jsonl"],
+        "artifacts": ["index.faiss", "chunk_ids.npy", "metadata.sqlite3", "corpus.jsonl", "pinned_papers.jsonl"],
     }
     atomic_write_json(args.output_dir / "manifest.json", manifest)
     LOGGER.info("Built %d papers and %d chunks (%d dimensions)", len(papers), len(chunks), dimension)

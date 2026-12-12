@@ -134,6 +134,31 @@ prompt, citations = build_grounded_prompt(
 
 The retriever returns structured dictionaries with RRF score, section, snippet, source URL, IDs, bibliographic metadata, OA status, license, pinned/trusted status, and content source. FTS input is reduced to quoted word tokens so user-supplied FTS operators cannot alter the query. Model-self queries such as `AyurParam क्या है?` or `Who are you?` explicitly prioritize the pinned official paper rather than relying on an accidental vector match.
 
+## Unified index (classical + modern, M1)
+
+`unified_index.py` builds both collections and one `manifest.json` with a single command, and refuses to load an index that does not match `index_config.json`.
+
+```bash
+# Everything from scratch: classical TEI ingestion + a 500-paper Europe PMC pilot
+python unified_index.py build --output-dir /kaggle/working/anvesha_index \
+  --work-dir /kaggle/working/anvesha_inputs --run-classical-ingest --fetch-europe-pmc 500
+
+# Reuse a Kaggle-built modern index (build_index.py output) without re-embedding
+python unified_index.py build --output-dir OUT --classical-passages classical_output/classical_passages.jsonl \
+  --modern-kaggle /kaggle/working/ayurveda_index
+
+python unified_index.py check --index-dir OUT                         # exit 1 on any mismatch
+python unified_index.py search --index-dir OUT "ashwagandha sleep"   # each collection separately
+```
+
+Layout: `OUT/manifest.json` and `OUT/collections/{classical,modern}/` holding `chunks.jsonl`, `lexical.sqlite3` and, when dense search is configured, `dense.faiss` with `dense_ids.npy`. `lexical.sqlite3` has an FTS5 word table and an FTS5 `trigram` table over folded text. Folding removes Latin diacritics only, so `jivitamanv` finds `jīvitamanvicchan`; Devanagari is left unchanged.
+
+- **Config values, not code constants:** embedding provider, model ID, dimension, prefixes and normalisation; tokenizers; reranker; modern chunking; RRF settings. Set `embedding.provider` to `none` for a lexical-only index that needs no model.
+- **Startup check (`open_unified_index`):** refuses to load and lists every problem when any of these differ from config: index format, schema, embedding settings, tokenizers, a required collection, dense presence, file checksums, lexical row counts, or FAISS rows and dimension.
+- **Kaggle reuse:** the Kaggle manifest must name the configured model, dimension and chunking. Its chunk IDs must equal those rebuilt from its `corpus.jsonl` plus `pinned_papers.jsonl`; vectors are then re-ordered, not re-computed.
+- **Licence lane:** classical chunks keep their registry lane; `pending` and `blocked` are refused. A modern chunk is `cleared` only for licence-gated OA full text and the CC BY arXiv paper; abstract metadata is `review`, for the local index only. The manifest sets `public_export_allowed` only when every chunk is redistributable.
+- **Scores:** reciprocal-rank fusion of words + n-grams + dense **within one collection**. Each hit carries `score_scope` (`classical-rrf` or `modern-rrf`). Never compare scores across collections. No reranker is configured yet (`reranker.provider: none`).
+
 ## Optional Hugging Face dataset upload
 
 The default dataset repository is `ashutoshshrimishra/Anvesha`:

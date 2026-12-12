@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "index_format": "anvesha-unified-1",
+  "note": "Expected shape of a unified index. The backend refuses to start when manifest.json disagrees with this file. Model IDs are config values (MASTER_PLAN §7).",
+  "required_collections": ["classical", "modern"],
+  "embedding": {
+    "provider": "sentence-transformers",
+    "model_id": "intfloat/multilingual-e5-small",
+    "dimension": 384,
+    "query_prefix": "query: ",
+    "passage_prefix": "passage: ",
+    "normalize": true,
+    "batch_size": 64
+  },
+  "lexical": {
+    "word_tokenizer": "unicode61 remove_diacritics 2",
+    "ngram_tokenizer": "trigram",
+    "ngram_folding": "latin-diacritics-removed-casefolded"
+  },
+  "reranker": {
+    "provider": "none",
+    "model_id": null
+  },
+  "modern_chunking": {
+    "chunk_words": 220,
+    "chunk_overlap": 40,
+    "min_chunk_words": 50
+  },
+  "retrieval": {
+    "rrf_k": 60,
+    "candidates": 50
+  }
+}
