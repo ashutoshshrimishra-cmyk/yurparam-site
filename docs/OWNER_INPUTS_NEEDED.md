@@ -8,6 +8,12 @@ Open items that only the owner can decide or supply (MASTER_PLAN §0 STOP list).
 
 ## Licence and permission decisions (STOP a)
 
+0. **Lexicon sources (M4).** Details in `docs/LEXICON_SPEC.md`.
+   - **WHO ISTA Ayurveda** is CC BY-NC-SA 3.0 IGO and **ICD-11 TM2** is CC BY-ND 3.0 IGO. Under your rules both are blocked, even though the brief listed "WHO open terms" as loadable. Load them only if you obtain WHO permission for commercial or derivative use.
+   - **NAMASTE** has no licence or terms on its portal. Decide, or obtain written permission from the Ministry of Ayush.
+   - **AI4Bharat Indic-Glossaries** and **Ayurwiki** need a decision.
+   - The one loaded source (Amidha Herb Database, CC BY 4.0) does not state its own upstream sources. Confirm that it is acceptable.
+
 2. **Aṣṭāṅgahṛdaya (SARIT) and 11 Suśruta (Saktumiva 2) files.** Lane: `review`. They are in the local index and excluded from public export. Header summary: `docs/CLASSICAL_LICENCE_REVIEW.md`.
 3. **Caraka (SARIT) `redistribution_allowed: true`.** Carried over from your 11 Dec 2026 acceptance, which already allowed the public export of the Caraka subset (without footnotes or variants). Please confirm, since MASTER_PLAN now makes redistribution a separate flag.
 4. **Edition footnotes and variant readings** (Caraka, Aṣṭāṅgahṛdaya): withheld from every export until you review their licence.
@@ -18,3 +24,11 @@ Open items that only the owner can decide or supply (MASTER_PLAN §0 STOP list).
 
 7. **Hugging Face dataset upload** of any index or public export. Not done; needs your go-ahead and a WRITE token in Kaggle Secrets.
 8. **Kaggle artifacts.** M1 can import a Kaggle-built modern index (`build_index.py` output directory). Provide the directory when ready.
+
+## Review and safety (M4)
+
+9. **Reviewer CSV.** Template: `docs/reviewer_lexicon_template.csv`. Columns: term, target_term, relation, decision (y/n/partial), reviewer, date. Export proposed entries with `python rag/lexicon.py export-review`. Import is the only way to approve.
+10. **Source authority tier order.** Currently WHO/ICD (1) > NAMASTE (2) > others (3) in `rag/query_config.json` `lexicon.source_tiers`. Confirm, or change it there.
+11. **Emergency wording (STOP e).** Phrases are seeded only from MASTER_PLAN §8 (English). The user-facing message (`safety.emergency`, India 112) and Hindi or Hinglish phrases need your approved wording. Until then an emergency query returns no research results and no message text.
+12. **Hindi UI strings.** `rag/i18n/hi.json` is an agent draft; please review.
+13. **Rules R1–R9** are referenced in the M4 brief but defined in the missing spec.

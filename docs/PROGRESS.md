@@ -28,3 +28,28 @@ Appended after every task (MASTER_PLAN §0). Newest last. Read with AGENT_SPEC.m
 - **Pilot facts:** 500 Europe PMC papers fetched in resumable steps, because Europe PMC timed out often; plus the pinned arXiv paper. 109 papers have licence-gated full text and 391 are abstract-only. 470 records produced chunks (A-26). Modern lanes: 3,444 chunks cleared, 582 review. Classical: 10,236 cleared, 15,198 review. `public_export_allowed: false`.
 - **Unverified / not run:** T10 is inferred (spec not received). A real Kaggle artifact. Retrieval quality (no gold set yet). No reranker (`provider: none`).
 - **Next:** M2, Research API v1.
+
+## 2026-12-12 — M4 (pulled ahead of M2/M3 by the owner): lexicon, rule engine, 3-agent pipeline
+
+- **Files:** `rag/text_normalize.py`, `rag/lexicon.py`, `rag/lexicon_sources.json`, `rag/query_rules.py`, `rag/query_config.json`, `rag/agents.py`, `rag/i18n/{en,hi}.json`; tests `rag/tests/test_lexicon_and_query.py` (60 tests), `rag/tests/test_agents.py` (13 tests); docs `docs/LEXICON_SPEC.md`, `docs/AGENTS.md`, `docs/reviewer_lexicon_template.csv`; `rag/requirements*.txt` (+indic-transliteration, MIT); `.gitignore` (built lexicon).
+- **Licence checks (12 Dec 2026):**
+  - WHO ISTA: IRIS `dc.rights` CC BY-NC-SA 3.0 IGO → blocked.
+  - ICD-11: CC BY-ND 3.0 IGO → blocked.
+  - NAMASTE: no licence or terms found → review; not scraped.
+  - AI4Bharat glossaries: aggregator licence over unverified upstreams → review.
+  - Ayurwiki: no licence → review.
+  - NAMASTE-bundling GitHub repos → blocked.
+  - Amidha Herb Database: CC BY 4.0 → loaded.
+- **Loaded:** 2,004 entries (all `proposed`), 347 concepts, 122 review-queue items (all `ambiguous_within_source`); 0 approved or rejected.
+- **Tests run:** `pytest rag/tests`: 207 passed. `npm test`: 36/36. `ruff check rag`: clean.
+- **Latency (measured, pilot index, CPU):** pipeline p50 69.5 ms, p95 81.7 ms, max 109.3 ms over 60 runs (30 queries × 2); 0 partial. Lexicon load 38.4 ms; index + model load 6,850 ms.
+- **Unverified / not done:**
+  - No disease or concept terminology is loaded (all candidate sources are blocked or under review).
+  - The emergency message is not written (needs owner wording).
+  - Hindi i18n is a draft.
+  - The optional generator is not implemented (disabled by design).
+  - The UI does not render bridges yet (M3).
+  - R1–R9 and T9 come from the missing spec; T9 here covers lexicon and retrieved text only.
+  - Retraction data does not exist yet (flagged `not_checked`).
+- **Observed:** proposed synonym expansions add noise. For "ashwagandha sleep" the top 5 expansions include "Vajigandha", "Turagi" and "Kushtagandhini", and the expanded group overlaps the original by only 0.33, so both groups are shown labelled. The expanded group comes from proposed entries; an expert review should prune it.
+- **Next:** M2, Research API v1 (expose `run_pipeline` through /search), then M3.
