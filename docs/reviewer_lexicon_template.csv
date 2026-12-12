@@ -1,0 +1,2 @@
+term,target_term,relation,decision,reviewer,date,source_id,entry_id,current_status,note
+Ashwagandha,Withania somnifera,exact,,,,amidha_herb_database_v2,,proposed,EXAMPLE ROW: fill decision (y/n/partial) reviewer and date; relation may be corrected to exact|broader|narrower|related|approximate

@@ -1,0 +1,117 @@
+{
+  "schema_version": "1.0",
+  "note": "Lexicon source decisions (M4). Only entries with decision 'load' and an allowed licence are loaded; every loaded entry starts as status 'proposed'. Evidence for each decision: docs/LEXICON_SPEC.md. Checked 2026-12-12.",
+  "allowed_licences": ["CC0-1.0", "CC-BY-4.0", "CC-BY-3.0", "CC-BY-SA-3.0", "CC-BY-SA-4.0", "OGL-India"],
+  "sources": [
+    {
+      "source_id": "amidha_herb_database_v2",
+      "name": "Amidha Ayurveda Herb Database v2.0 (S. Varshney)",
+      "decision": "load",
+      "tier": "other",
+      "licence_id": "CC-BY-4.0",
+      "licence_text": "This dataset is released under the Creative Commons Attribution 4.0 International License (CC BY 4.0). (README; LICENSE file is the CC BY 4.0 legal code)",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://github.com/sciencewithsaucee-sudo/herb-database",
+      "data_url": "https://raw.githubusercontent.com/sciencewithsaucee-sudo/herb-database/1cabe83b9e3ea498dd93dc4989202f424282cf80/herb.json",
+      "data_sha256": "93a7dd1f244b931e5dcf82a9fe37112d549370c05b6c0eefb2b1cd81ae8a4140",
+      "doi": "10.5281/zenodo.17475351",
+      "attribution": "Varshney, S. (2026). Amidha Ayurveda Herb Database v2.0. Zenodo. DOI: 10.5281/zenodo.17475351. CC BY 4.0.",
+      "retrieved_at": "2026-12-12",
+      "loader": "amidha_herb_database",
+      "fields_loaded": ["name", "botanical_name", "english_name", "sanskrit_synonyms"],
+      "fields_not_loaded": "main_indications, pacify/aggravate, rasa/guna/virya/vipaka/prabhav: therapeutic and pharmacological claims, not terminology",
+      "caveat": "Compiler-declared licence; the underlying sources of the names are not stated in the dataset. Romanised ASCII only (no diacritics, no Devanagari)."
+    },
+    {
+      "source_id": "who_ista_ayurveda_2022",
+      "name": "WHO international standard terminologies on Ayurveda (2022)",
+      "decision": "blocked",
+      "tier": "who",
+      "licence_id": "CC-BY-NC-SA-3.0-IGO",
+      "licence_text": "dc.rights: CC BY-NC-SA 3.0 IGO; dc.rights.uri: https://creativecommons.org/licenses/by-nc-sa/3.0/igo",
+      "licence_url": "https://creativecommons.org/licenses/by-nc-sa/3.0/igo",
+      "source_url": "https://iris.who.int/handle/10665/365543",
+      "retrieved_at": "2026-12-12",
+      "reason": "Non-commercial licence (owner rule: NC excluded). Content not downloaded."
+    },
+    {
+      "source_id": "who_icd11_tm2",
+      "name": "WHO ICD-11 Traditional Medicine chapter (TM2) and ICD-11 mappings",
+      "decision": "blocked",
+      "tier": "icd",
+      "licence_id": "CC-BY-ND-3.0-IGO",
+      "licence_text": "ICD-11 is licensed under the Creative Commons Attribution-NoDerivs 3.0 IGO license (CC BY-ND 3.0 IGO).",
+      "licence_url": "https://icd.who.int/icdapi/docs2/license/",
+      "source_url": "https://icd.who.int/browse/",
+      "retrieved_at": "2026-12-12",
+      "reason": "No-derivatives licence (owner rule: ND excluded); building lexicon mappings is an adaptation. The ICD API also needs registered credentials. Content not downloaded."
+    },
+    {
+      "source_id": "namaste_ayush",
+      "name": "NAMASTE portal (Ministry of Ayush): morbidity codes and Standardised Ayurveda Terminologies (SAT)",
+      "decision": "review",
+      "tier": "namaste",
+      "licence_id": null,
+      "licence_text": "No licence, terms of use or copyright policy found on the portal pages checked; footer: 'Website content owned by Ministry of Ayush, Government of India'.",
+      "licence_url": null,
+      "source_url": "https://namaste.ayush.gov.in/",
+      "retrieved_at": "2026-12-12",
+      "reason": "Licence unclear; data is served only through the portal's JavaScript (no published download). Not scraped. Needs an owner decision or written permission."
+    },
+    {
+      "source_id": "ai4bharat_indic_glossaries",
+      "name": "AI4Bharat Indic-Glossaries (aggregated from IndoWordNet, Bharatavani, CSTT, OSF, NLPC, Anuvaad)",
+      "decision": "review",
+      "tier": "other",
+      "licence_id": "CC-BY-4.0",
+      "licence_text": "The datasets are licensed under : CC BY 4.0 (README)",
+      "licence_url": "http://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://github.com/AI4Bharat/Indic-Glossaries",
+      "retrieved_at": "2026-12-12",
+      "reason": "Aggregator licence over third-party glossaries whose own terms were not verified (e.g. IndoWordNet, CSTT). General-domain, not Ayurveda-specific. Not downloaded."
+    },
+    {
+      "source_id": "namaste_github_derivatives",
+      "name": "GitHub projects bundling NAMASTE/ICD-11 data (e.g. Not-Buddy/CodeVedas_SIH, bhusareMayur/Namaste-ICD11)",
+      "decision": "blocked",
+      "tier": "other",
+      "licence_id": null,
+      "licence_text": "Code licence MIT or none; it cannot license Ministry of Ayush or WHO data.",
+      "source_url": "https://github.com/Not-Buddy/CodeVedas_SIH",
+      "retrieved_at": "2026-12-12",
+      "reason": "Redistributed third-party data without a data licence."
+    },
+    {
+      "source_id": "ayurwiki",
+      "name": "Ayurwiki (hpnadig/ayurwiki)",
+      "decision": "review",
+      "tier": "other",
+      "licence_id": null,
+      "licence_text": "GitHub reports no licence for the repository.",
+      "source_url": "https://github.com/hpnadig/ayurwiki",
+      "retrieved_at": "2026-12-12",
+      "reason": "No licence found."
+    },
+    {
+      "source_id": "iitk_ayurjnanam",
+      "name": "Āyurjñānam, IIT Kanpur",
+      "decision": "blocked",
+      "tier": "other",
+      "licence_id": "CC-BY-NC-SA-4.0",
+      "licence_text": "CC BY-NC-SA 4.0 (owner-verified, Page 3)",
+      "source_url": null,
+      "retrieved_at": "2026-12-11",
+      "reason": "Non-commercial licence."
+    },
+    {
+      "source_id": "wisdomlib_glossary",
+      "name": "Wisdomlib glossary and concept pages",
+      "decision": "blocked",
+      "tier": "other",
+      "licence_id": null,
+      "source_url": "https://www.wisdomlib.org/",
+      "retrieved_at": "2026-12-12",
+      "reason": "Viewer site; link only, never scraped (owner rule)."
+    }
+  ]
+}

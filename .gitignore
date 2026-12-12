@@ -13,3 +13,7 @@ index_output/
 classical_output/
 ayurveda_index/
 classical_library/
+
+# Built lexicon (third-party data; publishing needs owner approval)
+lexicon_build/
+rag/lexicon/
