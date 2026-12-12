@@ -14,6 +14,9 @@ import time
 import uuid
 from typing import Any, Awaitable, Callable, Mapping, Sequence
 
+from evidence import card_evidence, load_evidence_config
+from claim_check import semantic_support_from_embedder
+from generator import summarise
 from lexicon import Lexicon, sources_differ
 from query_rules import QueryRejected, analyse_query
 
@@ -83,7 +86,11 @@ def _flags_for(card: Mapping[str, Any], null_markers: Sequence[str]) -> list[str
     if not card.get("expert_verified"):
         flags.append("verification_status:unverified")
     if card["collection"] == "modern":
-        flags.append("retraction:not_checked" if card.get("retraction") is None else f"retraction:{card['retraction']}")
+        evidence = card_evidence(card, load_evidence_config())
+        if "retracted_per_metadata" in evidence["flags"]:
+            flags.append("retraction:retracted_per_metadata")
+        else:
+            flags.append("retraction:not_checked" if card.get("retraction") is None else f"retraction:{card['retraction']}")
         text = str(card.get("text") or "").casefold()
         if any(marker in text for marker in null_markers):
             flags.append("reports_null_or_adverse_findings")
@@ -154,7 +161,8 @@ def arbitrate(
                         ok, reason, flags = check_card(card, retrieved, audience, markers)
                         flags = [*flags, "critic_unavailable"]
                     if ok:
-                        kept.append({**card, "flags": flags})
+                        # Study type and caution keys come from metadata rules, never from a model.
+                        kept.append({**card, "flags": flags, "evidence": card_evidence(card, load_evidence_config())})
                     else:
                         dropped.append({"chunk_id": card.get("chunk_id"), "collection": collection, "variant": variant, "reason": reason})
                 shown[variant] = kept
@@ -176,6 +184,11 @@ def arbitrate(
         "bridge_flags": (critic or {}).get("bridge_flags", []),
         "dropped": dropped,
     }
+
+
+def semantic_support_from(index: Any) -> Any:
+    """Cross-lingual claim support from the index's own embedder (max cosine to any source sentence)."""
+    return semantic_support_from_embedder(getattr(index, "embedder", None))
 
 
 # --- pipeline ---------------------------------------------------------------------------
@@ -203,6 +216,8 @@ async def run_pipeline(
     audience: str | None = None,
     agents: Mapping[str, AgentFn] | None = None,
     request_id: str | None = None,
+    generator: Any | None = None,
+    generator_config: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     request_id = request_id or uuid.uuid4().hex
     started = time.perf_counter()
@@ -242,6 +257,21 @@ async def run_pipeline(
     for name in ("lexicon", "retrieval", "critic"):
         status.setdefault(name, {"state": "not_run"})
     arbitrated = arbitrate(analysis, lexicon_out, retrieval, critic, audience, config)
+    summary: dict[str, Any] = {"enabled": False, "mode": "source_cards_only", "reason": "generator disabled"}
+    if generator is not None and generator_config is not None:
+        # Only cards that passed the arbiter (licence-cleared for this audience) are summarised.
+        shown, seen = [], set()
+        for group in arbitrated["results"].values():
+            for variant in ("original", "expanded"):
+                for card in group["groups"].get(variant) or []:
+                    if card["chunk_id"] not in seen:
+                        seen.add(card["chunk_id"])
+                        shown.append(card)
+        summary = await summarise(
+            analysis["query"], shown, generator, generator_config,
+            claim_language=analysis["explain"]["language"]["language"],
+            semantic_support=semantic_support_from(index),
+        )
     partial = [name for name, item in status.items() if item.get("state") != "ok"]
     response = {
         "request_id": request_id,
@@ -254,7 +284,7 @@ async def run_pipeline(
         "partial": bool(partial),
         "partial_reasons": partial,
         "agents": status,
-        "generator": {"enabled": False, "note": "No generation; retrieval-only results."},
+        "summary": summary,
         "elapsed_ms": round((time.perf_counter() - started) * 1000, 1),
     }
     log_request(

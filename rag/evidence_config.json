@@ -1,0 +1,276 @@
+{
+  "schema_version": "1.0",
+  "note": "Study type and caution lines come only from record metadata (Europe PMC pubTypeList, content_source, collection) through these rules, never from a model. First matching rule wins. Caution texts live in rag/i18n/*.json; they are agent drafts awaiting owner review (docs/OWNER_INPUTS_NEEDED.md).",
+  "study_type_rules": [
+    {
+      "study_type": "correction_notice",
+      "publication_types": [
+        "published erratum",
+        "correction"
+      ]
+    },
+    {
+      "study_type": "meta_analysis",
+      "publication_types": [
+        "meta-analysis"
+      ]
+    },
+    {
+      "study_type": "systematic_review",
+      "publication_types": [
+        "systematic review",
+        "systematic-review"
+      ]
+    },
+    {
+      "study_type": "trial_protocol",
+      "publication_types": [
+        "clinical trial protocol"
+      ]
+    },
+    {
+      "study_type": "rct",
+      "publication_types": [
+        "randomized controlled trial"
+      ]
+    },
+    {
+      "study_type": "clinical_trial",
+      "publication_types": [
+        "clinical trial",
+        "controlled clinical trial",
+        "pragmatic clinical trial",
+        "clinical trial, phase i",
+        "clinical trial, phase ii",
+        "clinical trial, phase iii",
+        "clinical trial, phase iv"
+      ]
+    },
+    {
+      "study_type": "observational",
+      "publication_types": [
+        "observational study",
+        "cohort studies",
+        "case-control studies",
+        "cross-sectional studies"
+      ]
+    },
+    {
+      "study_type": "case_report",
+      "publication_types": [
+        "case reports",
+        "case-report",
+        "case-study"
+      ]
+    },
+    {
+      "study_type": "review",
+      "publication_types": [
+        "review",
+        "review-article",
+        "scoping review"
+      ]
+    },
+    {
+      "study_type": "commentary",
+      "publication_types": [
+        "editorial",
+        "letter",
+        "comment",
+        "article-commentary",
+        "discussion"
+      ]
+    },
+    {
+      "study_type": "methods",
+      "publication_types": [
+        "methods-article",
+        "validation study",
+        "data-paper"
+      ]
+    }
+  ],
+  "default_study_type": "design_not_stated",
+  "flag_rules": [
+    {
+      "flag": "retracted_per_metadata",
+      "publication_types": [
+        "retracted publication"
+      ]
+    },
+    {
+      "flag": "preprint_not_peer_reviewed",
+      "publication_types": [
+        "preprint"
+      ]
+    }
+  ],
+  "abstract_only_content_sources": [
+    "abstract_metadata",
+    "pinned_fallback_summary"
+  ],
+  "claim_design_words": {
+    "rct": [
+      "randomized",
+      "randomised",
+      "rct",
+      "placebo-controlled",
+      "double-blind"
+    ],
+    "meta_analysis": [
+      "meta-analysis",
+      "meta analysis",
+      "pooled analysis"
+    ],
+    "systematic_review": [
+      "systematic review"
+    ],
+    "clinical_trial": [
+      "clinical trial"
+    ],
+    "case_report": [
+      "case report"
+    ],
+    "observational": [
+      "cohort",
+      "case-control",
+      "cross-sectional"
+    ]
+  },
+  "design_word_compatible": {
+    "rct": [
+      "rct",
+      "clinical_trial"
+    ],
+    "clinical_trial": [
+      "rct",
+      "clinical_trial",
+      "trial_protocol"
+    ],
+    "meta_analysis": [
+      "meta_analysis"
+    ],
+    "systematic_review": [
+      "systematic_review",
+      "meta_analysis"
+    ],
+    "case_report": [
+      "case_report"
+    ],
+    "observational": [
+      "observational"
+    ]
+  },
+  "claim_check": {
+    "min_content_words": 3,
+    "min_support": 0.6,
+    "stopwords_en": [
+      "a",
+      "an",
+      "the",
+      "and",
+      "or",
+      "of",
+      "in",
+      "on",
+      "at",
+      "to",
+      "for",
+      "with",
+      "by",
+      "from",
+      "as",
+      "is",
+      "are",
+      "was",
+      "were",
+      "be",
+      "been",
+      "this",
+      "that",
+      "these",
+      "those",
+      "it",
+      "its",
+      "their",
+      "there",
+      "which",
+      "who",
+      "also",
+      "may",
+      "might",
+      "can",
+      "could",
+      "has",
+      "have",
+      "had",
+      "not",
+      "no",
+      "than",
+      "more",
+      "less",
+      "such",
+      "some",
+      "both",
+      "into",
+      "about",
+      "between",
+      "after",
+      "before",
+      "during",
+      "while",
+      "study",
+      "studies",
+      "paper",
+      "source",
+      "sources",
+      "reported",
+      "reports",
+      "report",
+      "found",
+      "showed",
+      "shows",
+      "suggest",
+      "suggests",
+      "suggested",
+      "according"
+    ],
+    "stopwords_hi": [
+      "है",
+      "हैं",
+      "और",
+      "का",
+      "की",
+      "के",
+      "में",
+      "से",
+      "को",
+      "पर",
+      "यह",
+      "वह",
+      "भी",
+      "था",
+      "थी",
+      "थे",
+      "एक",
+      "इस",
+      "उस",
+      "कि",
+      "जो",
+      "लिए",
+      "गया",
+      "गई",
+      "किया"
+    ],
+    "reserved_label_patterns": [
+      "^\\s*(study\\s*(type|design)|evidence\\s*(level|grade|strength)|caution|disclaimer|note|limitation[s]?)\\s*[:\\-]",
+      "\\bnot medical advice\\b",
+      "\\bconsult (a|your) (doctor|physician|practitioner)\\b",
+      "\\bस्टडी टाइप\\b",
+      "^\\s*(सावधानी|अस्वीकरण)\\s*[:\\-]"
+    ],
+    "semantic_min_support": 0.88,
+    "semantic_note": "Used only for claims in a different script/language from their sources (Hindi, Hinglish) and only when an embedder is supplied. Threshold is UNCALIBRATED; calibrate on the validation split before relying on it.",
+    "cross_language_min_deva_ratio": 0.5
+  }
+}
