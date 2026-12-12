@@ -26,6 +26,11 @@
   const askTrigger = document.querySelector("#askTrigger");
   const askStrip = document.querySelector("#askStrip");
   const askInput = document.querySelector("#askInput");
+  const askSearchButton = askStrip?.querySelector('[type="submit"]');
+  const askAnswerDialog = document.querySelector("#askAnswerDialog");
+  const askAnswerClose = document.querySelector("#askAnswerClose");
+  const askAnswerQuestion = document.querySelector("#askAnswerQuestion");
+  const askAnswerContent = document.querySelector("#askAnswerContent");
   const askStripInner = askStrip?.querySelector(".ask-strip-inner");
   const askMeasureContext = document.createElement("canvas").getContext("2d");
   const desktopLayout = window.matchMedia("(min-width: 821px)");
@@ -40,6 +45,7 @@
   let signInHideTimer;
   let chatBackdropTimer;
   let chatPending = false;
+  let askPending = false;
   let lastChatTrigger = chatLauncher;
   const chatTransitionDuration = 1500;
   const signInTransitionDuration = 460;
@@ -332,6 +338,26 @@
     }
   }
 
+  async function submitAskQuestion(question) {
+    askPending = true;
+    askSearchButton.disabled = true;
+    askAnswerQuestion.textContent = question;
+    askAnswerContent.textContent = "Generating an answer…";
+    askAnswerContent.setAttribute("aria-busy", "true");
+    askAnswerDialog.showModal();
+
+    try {
+      askAnswerContent.textContent = await getChatAnswer(question);
+    } catch (error) {
+      console.error("AyurParam search request failed", error);
+      askAnswerContent.textContent = "Abhi jawab nahi mil pa raha hai. Kripya thodi der baad dobara try karein.";
+    } finally {
+      askPending = false;
+      askSearchButton.disabled = false;
+      askAnswerContent.setAttribute("aria-busy", "false");
+    }
+  }
+
   tabButtons.forEach((button, index) => {
     button.addEventListener("click", () => activateTab(button.dataset.tab));
     button.addEventListener("keydown", (event) => {
@@ -384,6 +410,8 @@
   });
   chatCloseButton?.addEventListener("click", () => setChatDrawer(false));
   chatBackdrop?.addEventListener("click", () => setChatDrawer(false));
+  askAnswerClose?.addEventListener("click", () => askAnswerDialog.close());
+  askAnswerDialog?.addEventListener("close", () => askTrigger?.focus({ preventScroll: true }));
 
   askTrigger?.addEventListener("click", (event) => {
     askOpenedByKeyboard = event.detail === 0; // a keyboard-activated click reports detail 0
@@ -392,14 +420,22 @@
 
   askStrip?.addEventListener("submit", (event) => {
     event.preventDefault();
+    const question = askInput.value.trim();
 
-    if (!askInput.value.trim()) {
+    if (!question) {
       askInput.focus({ preventScroll: true });
       showToast("Type a question first.");
       return;
     }
 
-    showToast("Search isn't connected yet. This is the interface only.");
+    if (chatPending || askPending) {
+      showToast("Please wait for the current response to finish.");
+      return;
+    }
+
+    askInput.value = "";
+    setAskStrip(false);
+    submitAskQuestion(question);
   });
 
   // A press anywhere outside the strip and its trigger dismisses it. The typed text is kept.

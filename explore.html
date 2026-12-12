@@ -361,6 +361,21 @@
     </div>
   </form>
 
+  <dialog class="ask-answer-dialog" id="askAnswerDialog" aria-labelledby="askAnswerTitle">
+    <header class="ask-answer-header">
+      <div>
+        <span class="ask-answer-kicker">AyurParam response</span>
+        <h2 id="askAnswerTitle">Answer</h2>
+      </div>
+      <button class="ask-answer-close" id="askAnswerClose" type="button" aria-label="Close answer">
+        <svg><use href="#icon-close"/></svg>
+      </button>
+    </header>
+    <p class="ask-answer-question" id="askAnswerQuestion"></p>
+    <div class="ask-answer-content" id="askAnswerContent" aria-live="polite" aria-busy="false"></div>
+    <p class="ask-answer-disclaimer">Educational information only. Not medical advice.</p>
+  </dialog>
+
   <button class="chat-backdrop" id="chatBackdrop" type="button" aria-label="Close chatbot panel" hidden></button>
 
   <aside class="chat-drawer" id="chatDrawer" aria-label="AyurParam chatbot">
