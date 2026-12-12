@@ -49,6 +49,12 @@ Distributed by SARIT under a Creative Commons Attribution-ShareAlike 3.0 Unporte
     <p>iti prakṛtivikṛtivarṇāḥ//</p>
     <p xml:id="Ca.2.7.9b"><label>Ca.2.7.9b </label>tatra prakṛtivarṇam//</p>
     <lg xml:id="Ca.2.7.10"><l><label>Ca.2.7.10 </label>netrabastipraṇetṝṇāṃ/ </l><l>vetti yastena// </l></lg>
+    <p xml:id="Ca.2.7.13"><label>Ca.2.7.13</label>bhavanti cātra--- <lg>
+        <l>naiva devā na gandharvā/</l>
+        <l>na cānye svayamakliṣṭam//</l>
+      </lg></p>
+    <lg><l xml:id="Ca.2.7.14"><label>Ca.2.7.14 </label>śete yadaucityādokaḥsātmyaṃ&amp;{ṅ.okasātmyaṃ} taducyate //</l></lg>
+    <p xml:id="Ca.2.7.15"><label>Ca.2.7.16</label>mislabelled//</p>
     <p xml:id="Ca.2.7.11"><label>Ca.2.7.11 </label>(&amp;open span/</p>
     <p xml:id="Ca.2.7.12"><label>Ca.2.7.12 </label>still inside//)</p>
     <trailer>ityagniveśakṛte tantre carakapratisaṃskṛte nidānasthāne nāmāṣṭamo 'adhyāyaḥ/</trailer>
@@ -229,3 +235,38 @@ def test_retrieval_documents_keep_every_reference(passages):
     documents = c.passages_to_retrieval_documents(list(records.values()))
     cited = {reference["canonical_reference"] for document in documents for reference in document["references"]}
     assert cited == set(records)
+
+
+def test_lg_nested_in_numbered_prose_stays_with_that_passage(passages):
+    records, _ = passages
+    verse = records["Ca.2.7.13"]
+    assert verse["text"] == "bhavanti cātra--- naiva devā na gandharvā/ na cānye svayamakliṣṭam//"
+    assert not any(record["text"].startswith("naiva devā") for record in records.values() if not record["numbered"])
+
+
+def test_inline_brace_variant_is_moved_out_of_text(passages):
+    records, _ = passages
+    verse = records["Ca.2.7.14"]
+    assert verse["text"] == "śete yadaucityādokaḥsātmyaṃ taducyate //"
+    (variant,) = verse["variant_readings"]
+    assert (variant["type"], variant["siglum"], variant["reading"]) == ("inline_brace", "ṅ", "okasātmyaṃ")
+    assert variant["following_text"].startswith("taducyate")
+
+
+def test_label_mismatch_is_logged_and_xml_id_kept(passages):
+    records, _ = passages
+    verse = records["Ca.2.7.15"]
+    assert verse["line_ids"] == ["Ca.2.7.15"]
+    (entry,) = verse["id_corrections"]
+    assert entry["original"] == "Ca.2.7.16" and "label differs" in entry["rule"]
+
+
+def test_documents_mark_footnote_and_unnumbered_text(passages):
+    records, _ = passages
+    documents = c.passages_to_retrieval_documents(list(records.values()))
+    text = "\n".join(document["text"] for document in documents)
+    assert "[Ca.1.1.16; printed-edition footnote] nānādravyaiḥ" in text
+    assert "[Ca.1.1.14+1; unnumbered in the edition] guru piṣṭamayaṃ" in text
+    flags = {ref["canonical_reference"]: ref for document in documents for ref in document["references"]}
+    assert flags["Ca.1.1.16"]["text_is_edition_footnote"] is True
+    assert flags["Ca.1.1.14+1"]["numbered"] is False
