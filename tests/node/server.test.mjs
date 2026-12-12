@@ -118,7 +118,7 @@ describe("POST /api/chat", () => {
     const response = await post(JSON.stringify({ data: ["  Agni?  ", []], extra: "dropped" }));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { answer: "echo: Agni?" });
-    assert.deepEqual(fakeGradio.lastBody, { data: ["Agni?", []] });
+    assert.deepEqual(fakeGradio.lastBody, { data: ["Agni?"] });
   });
 
   it("returns 405 with Allow for GET", async () => {
