@@ -157,7 +157,7 @@ export function createChatHandler({ fetchImpl = globalThis.fetch, env = process.
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // Only the validated question is forwarded; other client fields are dropped.
-        body: JSON.stringify({ data: [question, []] }),
+        body: JSON.stringify({ data: [question] }),
         signal
       });
       if (!postRes.ok) throw new UpstreamError(`Gradio submit returned HTTP ${postRes.status}`);
