@@ -330,7 +330,7 @@
     } catch (error) {
       console.error("AyurParam chat request failed", error);
       typingMessage.remove();
-      appendChatMessage("Abhi response nahi mil pa raha hai. Kripya thodi der baad dobara try karein.", "error");
+      appendChatMessage("I could not get a response right now. Please try again in a little while.", "error");
     } finally {
       chatPending = false;
       drawerSendButton.disabled = false;
@@ -346,14 +346,39 @@
     askAnswerContent.textContent = "Generating an answer…";
     askAnswerContent.setAttribute("aria-busy", "true");
     askAnswerProgress.hidden = false;
+    const expectedSeconds = 8;
+    const startedAt = Date.now();
+    const updateProgress = () => {
+      const elapsed = (Date.now() - startedAt) / 1000;
+      const progress = elapsed < expectedSeconds
+        ? (elapsed / expectedSeconds) * 90
+        : 90 + 9 * (1 - Math.exp(-(elapsed - expectedSeconds) / 10));
+      askAnswerProgress.style.setProperty("--ap", `${progress}%`);
+      askAnswerProgress.dataset.wait = `Thinking… ${elapsed.toFixed(1)}s`;
+      askAnswerProgress.setAttribute("aria-valuenow", String(Math.floor(progress)));
+      askAnswerProgress.setAttribute("aria-valuetext", `Thinking for ${elapsed.toFixed(1)} seconds`);
+    };
+    updateProgress();
+    const progressTimer = window.setInterval(updateProgress, 100);
+    askAnswerDialog.classList.add("is-loading");
     askAnswerDialog.showModal();
 
     try {
-      askAnswerContent.textContent = await getChatAnswer(question);
+      const answer = await getChatAnswer(question);
+      askAnswerProgress.style.setProperty("--ap", "100%");
+      askAnswerProgress.setAttribute("aria-valuenow", "100");
+      await new Promise((resolve) => window.setTimeout(resolve, 250));
+      askAnswerDialog.close();
     } catch (error) {
       console.error("AyurParam search request failed", error);
-      askAnswerContent.textContent = "Abhi jawab nahi mil pa raha hai. Kripya thodi der baad dobara try karein.";
+      askAnswerDialog.close();
     } finally {
+      window.clearInterval(progressTimer);
+      askAnswerDialog.classList.remove("is-loading");
+      askAnswerProgress.style.removeProperty("--ap");
+      delete askAnswerProgress.dataset.wait;
+      askAnswerProgress.removeAttribute("aria-valuenow");
+      askAnswerProgress.setAttribute("aria-valuetext", "In progress");
       askPending = false;
       askSearchButton.disabled = false;
       askAnswerProgress.hidden = true;
