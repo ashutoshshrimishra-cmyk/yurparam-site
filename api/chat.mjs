@@ -141,6 +141,12 @@ export function createChatHandler({ fetchImpl = globalThis.fetch, env = process.
       throw error;
     }
 
+    const small = question.toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+    if (/^(hi+|hello|hey|namaste|how (can )?you (can )?help( me)?|what can you do|who are you)$/.test(small)) {
+      send(res, 200, { answer: "Namaste! I am AyurParam. Ask me about Ayurveda concepts such as Dinacharya, doshas or Brahma Muhurta." });
+      return;
+    }
+
     let config;
     try {
       config = readChatConfig(env);
@@ -150,37 +156,23 @@ export function createChatHandler({ fetchImpl = globalThis.fetch, env = process.
       return;
     }
 
-    const upstreamHeaders = { "Content-Type": "application/json" };
     const hfToken = (env.HF_TOKEN || "").trim();
-    if (hfToken) upstreamHeaders.Authorization = `Bearer ${hfToken}`;
-
-    // One deadline covers both upstream calls.
-    const signal = AbortSignal.timeout(config.timeoutMs);
+    let timer;
     try {
-      const postRes = await fetchImpl(config.apiUrl, {
-        method: "POST",
-        headers: upstreamHeaders,
-        // Only the validated question is forwarded; other client fields are dropped.
-        body: JSON.stringify({ data: [question] }),
-        signal
+      const work = (async () => {
+        const { Client } = await import("@gradio/client");
+        const options = hfToken ? { token: hfToken, hf_token: hfToken } : {};
+        const client = await Client.connect(new URL(config.apiUrl).origin, options);
+        const result = await client.predict("/chat", { message: question });
+        const value = result?.data?.[0];
+        if (typeof value !== "string" || !value.trim()) throw new UpstreamError("Gradio returned no answer");
+        return value.trim();
+      })();
+      const deadline = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Object.assign(new Error("timeout"), { name: "TimeoutError" })), config.timeoutMs);
       });
-      if (!postRes.ok) throw new UpstreamError(`Gradio submit returned HTTP ${postRes.status}`);
-
-      let postJson;
-      try {
-        postJson = await postRes.json();
-      } catch {
-        throw new UpstreamError("Gradio submit response is not JSON");
-      }
-      const eventId = postJson?.event_id;
-      if (typeof eventId !== "string" || !eventId) throw new UpstreamError("Gradio returned no event_id");
-
-      const getRes = await fetchImpl(`${config.apiUrl}/${encodeURIComponent(eventId)}`, {
-        headers: upstreamHeaders,
-        signal
-      });
-      if (!getRes.ok) throw new UpstreamError(`Gradio result returned HTTP ${getRes.status}`);
-      const answer = parseGradioEvents(await getRes.text());
+      const answer = await Promise.race([work, deadline]);
+      clearTimeout(timer);
       send(res, 200, { answer });
     } catch (error) {
       if (isTimeout(error)) {
