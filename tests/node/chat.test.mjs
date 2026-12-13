@@ -7,7 +7,8 @@ import {
   createChatHandler,
   extractQuestion,
   parseGradioEvents,
-  readChatConfig
+  readChatConfig,
+  readRagConfig
 } from "../../api/chat.mjs";
 
 function fakeResponse() {
@@ -31,13 +32,39 @@ function fakeResponse() {
 
 const silentLogger = { error() {} };
 
-function gradioFetch({ answer = "Dinacharya is a daily routine.", calls = [] } = {}) {
+// Stand-in for @gradio/client: records connect() and predict() calls. TEST DATA only.
+function fakeGradio({ answer = "Dinacharya is a daily routine.", calls = [], predict } = {}) {
+  return async (origin, options) => {
+    calls.push({ kind: "connect", origin, options });
+    return {
+      predict: async (endpoint, payload) => {
+        calls.push({ kind: "predict", endpoint, payload });
+        if (predict) return predict(endpoint, payload);
+        return { data: [answer] };
+      }
+    };
+  };
+}
+
+const noFetch = async () => {
+  throw new Error("fetch must not be called in clinical mode");
+};
+
+const RAG_ENV = { AYURPARAM_RAG_API_URL: "https://example-rag.hf.space", AYURPARAM_RAG_TOKEN: "TEST-RAG-TOKEN" };
+const RAG_BODY = {
+  answer: "Retrieved 1 modern study and 1 classical passage; see the sources below.",
+  sources: [{ number: 1, title: "TEST trial", journal: "TEST J", year: 2024, study_type: "rct", url: "https://europepmc.org/article/MED/1",
+              pmid: "1", doi: null, abstract_only: false, flags: ["internal"] }],
+  classical_refs: [{ work: "TESTWORK", reference: "T 1.1", text: "TEST verse", licence: "CC-BY-SA-3.0", attribution: "TEST" }],
+  findings: [{ text: "TEST finding.", source: 1, kind: "verbatim_from_source" }],
+  gaps: ["TEST gap"],
+  meta: { request_id: "secret-internal" }
+};
+
+function ragFetch({ body = RAG_BODY, status = 200, calls = [] } = {}) {
   return async (url, options = {}) => {
     calls.push({ url, options });
-    if (options.method === "POST") {
-      return new Response(JSON.stringify({ event_id: "evt 1" }), { status: 200 });
-    }
-    return new Response(`event: complete\ndata: ${JSON.stringify([answer])}\n\n`, { status: 200 });
+    return new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
   };
 }
 
@@ -115,53 +142,63 @@ describe("parseGradioEvents", () => {
   });
 });
 
-describe("chat handler", () => {
+describe("chat handler, clinical Space (no AYURPARAM_RAG_API_URL)", () => {
   it("returns 405 with an Allow header for non-POST requests", async () => {
-    const res = await call(createChatHandler({ fetchImpl: gradioFetch(), env: {}, logger: silentLogger }), { method: "GET" });
+    const res = await call(createChatHandler({ fetchImpl: noFetch, connectGradio: fakeGradio(), env: {}, logger: silentLogger }), { method: "GET" });
     assert.equal(res.statusCode, 405);
     assert.equal(res.headers.allow, "POST");
   });
 
   it("validates before contacting the Space", async () => {
     const calls = [];
-    const handler = createChatHandler({ fetchImpl: gradioFetch({ calls }), env: {}, logger: silentLogger });
+    const handler = createChatHandler({ fetchImpl: noFetch, connectGradio: fakeGradio({ calls }), env: {}, logger: silentLogger });
     const res = await call(handler, { method: "POST", body: { data: ["a".repeat(601)] } });
     assert.equal(res.statusCode, 400);
     assert.equal(calls.length, 0);
   });
 
-  it("forwards only the trimmed question and returns the answer", async () => {
+  it("answers greetings without calling the model", async () => {
     const calls = [];
-    const handler = createChatHandler({ fetchImpl: gradioFetch({ calls }), env: {}, logger: silentLogger });
+    const handler = createChatHandler({ fetchImpl: noFetch, connectGradio: fakeGradio({ calls }), env: {}, logger: silentLogger });
+    const res = await call(handler, { method: "POST", body: { data: ["Hello"] } });
+    assert.equal(res.statusCode, 200);
+    assert.match(res.payload.answer, /AyurParam/);
+    assert.equal(calls.length, 0);
+  });
+
+  it("sends only the trimmed question to /chat and returns the answer", async () => {
+    const calls = [];
+    const handler = createChatHandler({ fetchImpl: noFetch, connectGradio: fakeGradio({ calls }), env: {}, logger: silentLogger });
     const res = await call(handler, {
       method: "POST",
       body: { data: ["  Dinacharya?  ", ["injected history"]], session_hash: "x", fn_index: 99 }
     });
     assert.equal(res.statusCode, 200);
     assert.deepEqual(res.payload, { answer: "Dinacharya is a daily routine." });
-    assert.equal(calls[0].url, DEFAULT_CHAT_API_URL);
+    assert.equal(calls[0].origin, new URL(DEFAULT_CHAT_API_URL).origin);
     // The Space's /chat endpoint takes one input (message); client-sent history is dropped.
-    assert.deepEqual(JSON.parse(calls[0].options.body), { data: ["Dinacharya?"] });
-    assert.equal(calls[1].url, `${DEFAULT_CHAT_API_URL}/evt%201`);
-    assert.ok(calls.every((entry) => entry.options.signal instanceof AbortSignal));
+    assert.deepEqual(calls[1], { kind: "predict", endpoint: "/chat", payload: { message: "Dinacharya?" } });
   });
 
-  it("sends HF_TOKEN only upstream, never back to the browser", async () => {
+  it("sends HF_TOKEN only to *.hf.space, never back to the browser", async () => {
     const calls = [];
     const env = { HF_TOKEN: "TEST-ONLY-NOT-A-TOKEN" };
-    const handler = createChatHandler({ fetchImpl: gradioFetch({ calls }), env, logger: silentLogger });
-    const res = await call(handler, { method: "POST", body: { data: ["Agni?"] } });
+    const res = await call(createChatHandler({ fetchImpl: noFetch, connectGradio: fakeGradio({ calls }), env, logger: silentLogger }),
+      { method: "POST", body: { data: ["Agni?"] } });
     assert.equal(res.statusCode, 200);
-    assert.ok(calls.every((entry) => entry.options.headers.Authorization === "Bearer TEST-ONLY-NOT-A-TOKEN"));
+    assert.equal(calls[0].options.token, "TEST-ONLY-NOT-A-TOKEN");
     assert.ok(!JSON.stringify(res.payload).includes("TEST-ONLY") && !JSON.stringify(res.headers).includes("TEST-ONLY"));
+    const tunnel = [];
+    await call(createChatHandler({ fetchImpl: noFetch, connectGradio: fakeGradio({ calls: tunnel }), logger: silentLogger,
+      env: { ...env, AYURPARAM_CHAT_API_URL: "https://abc.gradio.live/gradio_api/call/chat" } }), { method: "POST", body: { data: ["Agni?"] } });
+    assert.deepEqual(tunnel[0].options, {});
   });
 
   it("returns 504 when the Space does not answer within the timeout", async () => {
-    const hanging = (_url, { signal }) =>
-      new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
-    const handler = createChatHandler({ fetchImpl: hanging, env: { AYURPARAM_CHAT_TIMEOUT_MS: "30" }, logger: silentLogger });
+    const hanging = fakeGradio({ predict: () => new Promise(() => {}) });
+    const handler = createChatHandler({ fetchImpl: noFetch, connectGradio: hanging, env: { AYURPARAM_CHAT_TIMEOUT_MS: "30" }, logger: silentLogger });
     const started = Date.now();
-    const res = await call(handler, { method: "POST", body: { data: ["hi"] } });
+    const res = await call(handler, { method: "POST", body: { data: ["Agni?"] } });
     assert.equal(res.statusCode, 504);
     assert.ok(Date.now() - started < 2000);
     assert.deepEqual(Object.keys(res.payload), ["error"]);
@@ -170,23 +207,15 @@ describe("chat handler", () => {
   it("never returns upstream detail to the browser", async () => {
     const secret = "INTERNAL-TRACE ZeroGPU quota user=abc";
     const cases = [
-      async () => new Response("nope", { status: 503 }),
-      async (_url, options) =>
-        options.method === "POST"
-          ? new Response(JSON.stringify({ detail: secret }), { status: 200 })
-          : new Response("", { status: 200 }),
-      async (_url, options) =>
-        options.method === "POST"
-          ? new Response(JSON.stringify({ event_id: "e" }), { status: 200 })
-          : new Response(`event: error\ndata: "${secret}"\n\n`, { status: 200 }),
-      async () => {
-        throw new Error(secret);
-      }
+      fakeGradio({ predict: () => ({ data: ["   "] }) }),
+      fakeGradio({ predict: () => ({ data: [] }) }),
+      fakeGradio({ predict: () => { throw new Error(secret); } }),
+      async () => { throw new Error(secret); }
     ];
-    for (const fetchImpl of cases) {
+    for (const connectGradio of cases) {
       const logged = [];
-      const handler = createChatHandler({ fetchImpl, env: {}, logger: { error: (...args) => logged.push(args.join(" ")) } });
-      const res = await call(handler, { method: "POST", body: { data: ["hi"] } });
+      const handler = createChatHandler({ fetchImpl: noFetch, connectGradio, env: {}, logger: { error: (...args) => logged.push(args.join(" ")) } });
+      const res = await call(handler, { method: "POST", body: { data: ["Agni?"] } });
       assert.equal(res.statusCode, 502);
       assert.deepEqual(Object.keys(res.payload), ["error"]);
       assert.ok(!JSON.stringify(res.payload).includes(secret));
@@ -196,14 +225,85 @@ describe("chat handler", () => {
 
   it("returns 500 without detail when the configuration is invalid", async () => {
     const calls = [];
-    const handler = createChatHandler({
-      fetchImpl: gradioFetch({ calls }),
-      env: { AYURPARAM_CHAT_API_URL: "http://evil.example/chat" },
-      logger: silentLogger
-    });
-    const res = await call(handler, { method: "POST", body: { data: ["hi"] } });
+    const handler = createChatHandler({ fetchImpl: noFetch, connectGradio: fakeGradio({ calls }), logger: silentLogger,
+      env: { AYURPARAM_CHAT_API_URL: "http://evil.example/chat" } });
+    const res = await call(handler, { method: "POST", body: { data: ["Agni?"] } });
     assert.equal(res.statusCode, 500);
     assert.equal(calls.length, 0);
     assert.ok(!JSON.stringify(res.payload).includes("evil"));
+  });
+});
+
+describe("readRagConfig", () => {
+  it("is off without AYURPARAM_RAG_API_URL", () => {
+    assert.equal(readRagConfig({}), null);
+  });
+
+  it("builds the /search URL and keeps the token only for *.hf.space", () => {
+    assert.deepEqual(readRagConfig(RAG_ENV), { searchUrl: "https://example-rag.hf.space/search", timeoutMs: 20_000, token: "TEST-RAG-TOKEN" });
+    assert.equal(readRagConfig({ ...RAG_ENV, AYURPARAM_RAG_API_URL: "https://other.example/api/" }).token, "");
+    assert.equal(readRagConfig({ ...RAG_ENV, AYURPARAM_RAG_API_URL: "https://other.example/api/" }).searchUrl, "https://other.example/api/search");
+  });
+
+  it("rejects plain http except localhost, and bad timeouts", () => {
+    assert.throws(() => readRagConfig({ AYURPARAM_RAG_API_URL: "http://example.com" }));
+    assert.equal(readRagConfig({ AYURPARAM_RAG_API_URL: "http://127.0.0.1:7/" }).searchUrl, "http://127.0.0.1:7/search");
+    assert.throws(() => readRagConfig({ ...RAG_ENV, AYURPARAM_RAG_TIMEOUT_MS: "soon" }));
+  });
+});
+
+describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
+  it("posts the question and passes the research JSON through, known fields only", async () => {
+    const calls = [];
+    const handler = createChatHandler({ fetchImpl: ragFetch({ calls }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger });
+    const res = await call(handler, { method: "POST", body: { data: ["  Brahma Muhurta  "] } });
+    assert.equal(res.statusCode, 200);
+    assert.equal(calls[0].url, "https://example-rag.hf.space/search");
+    assert.deepEqual(JSON.parse(calls[0].options.body), { question: "Brahma Muhurta" });
+    assert.equal(calls[0].options.headers.Authorization, "Bearer TEST-RAG-TOKEN");
+    assert.deepEqual(Object.keys(res.payload), ["answer", "sources", "classical_refs", "findings", "gaps"]);
+    assert.equal(res.payload.sources[0].study_type, "rct");
+    assert.equal(res.payload.sources[0].flags, undefined);
+    assert.deepEqual(res.payload.findings, [{ text: "TEST finding.", source: 1 }]);
+    assert.equal(res.payload.classical_refs[0].reference, "T 1.1");
+    assert.ok(!JSON.stringify(res.payload).includes("TEST-RAG-TOKEN") && !JSON.stringify(res.payload).includes("secret-internal"));
+  });
+
+  it("drops unsafe URLs and odd types instead of passing them on", async () => {
+    const body = { ...RAG_BODY, sources: [{ ...RAG_BODY.sources[0], url: "javascript:alert(1)", study_type: "<b>x</b>", year: "2024" }], gaps: [1, "ok"] };
+    const res = await call(createChatHandler({ fetchImpl: ragFetch({ body }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger }),
+      { method: "POST", body: { data: ["Brahma Muhurta"] } });
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual([res.payload.sources[0].url, res.payload.sources[0].study_type, res.payload.sources[0].year], [null, null, null]);
+    assert.deepEqual(res.payload.gaps, ["ok"]);
+  });
+
+  it("empty retrieval stays empty", async () => {
+    const body = { answer: "", sources: [], classical_refs: [], findings: [], gaps: ["No modern study was retrieved for this question."] };
+    const res = await call(createChatHandler({ fetchImpl: ragFetch({ body }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger }),
+      { method: "POST", body: { data: ["xyz unknown"] } });
+    assert.deepEqual(res.payload, body);
+  });
+
+  it("maps upstream errors to fixed messages", async () => {
+    for (const [fetchImpl, status] of [
+      [ragFetch({ status: 503, body: "INTERNAL" }), 502],
+      [ragFetch({ body: "not json" }), 502],
+      [ragFetch({ body: { sources: [] } }), 502],
+      [ragFetch({ status: 400, body: { error: "empty" } }), 400]
+    ]) {
+      const res = await call(createChatHandler({ fetchImpl, connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger }),
+        { method: "POST", body: { data: ["Brahma Muhurta"] } });
+      assert.equal(res.statusCode, status);
+      assert.deepEqual(Object.keys(res.payload), ["error"]);
+      assert.ok(!JSON.stringify(res.payload).includes("INTERNAL"));
+    }
+  });
+
+  it("returns 504 on a research API timeout", async () => {
+    const hanging = (_url, { signal }) => new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+    const res = await call(createChatHandler({ fetchImpl: hanging, connectGradio: fakeGradio(), logger: silentLogger,
+      env: { ...RAG_ENV, AYURPARAM_RAG_TIMEOUT_MS: "30" } }), { method: "POST", body: { data: ["Brahma Muhurta"] } });
+    assert.equal(res.statusCode, 504);
   });
 });

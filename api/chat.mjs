@@ -3,6 +3,7 @@
 
 export const DEFAULT_CHAT_API_URL = "https://25f3001314-ayurparam-api.hf.space/gradio_api/call/chat";
 export const DEFAULT_CHAT_TIMEOUT_MS = 55_000;
+export const DEFAULT_RAG_TIMEOUT_MS = 20_000;
 export const MAX_QUESTION_CHARS = 600;
 export const MAX_BODY_BYTES = 64 * 1024;
 
@@ -87,6 +88,102 @@ export function readChatConfig(env = process.env) {
   return { apiUrl: apiUrl.href.replace(/\/+$/, ""), timeoutMs };
 }
 
+// Research API (M2, retrieval only). Enabled when AYURPARAM_RAG_API_URL is set; the Space is
+// private, so AYURPARAM_RAG_TOKEN (read token of the Space owner) is sent to *.hf.space only.
+export function readRagConfig(env = process.env) {
+  const rawUrl = (env.AYURPARAM_RAG_API_URL || "").trim();
+  if (!rawUrl) return null;
+  let url;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw new Error("AYURPARAM_RAG_API_URL is not a valid URL");
+  }
+  const isLocal = LOCAL_HOSTS.has(url.hostname);
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && isLocal)) {
+    throw new Error("AYURPARAM_RAG_API_URL must use https (http is allowed only for localhost)");
+  }
+  const rawTimeout = (env.AYURPARAM_RAG_TIMEOUT_MS || "").trim();
+  const timeoutMs = rawTimeout ? Number(rawTimeout) : DEFAULT_RAG_TIMEOUT_MS;
+  if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) throw new Error("AYURPARAM_RAG_TIMEOUT_MS must be a positive integer");
+  const token = url.hostname.endsWith(".hf.space") ? (env.AYURPARAM_RAG_TOKEN || "").trim() : "";
+  return { searchUrl: `${url.origin}${url.pathname.replace(/\/+$/, "")}/search`, timeoutMs, token };
+}
+
+const text = (value, max) => (typeof value === "string" ? value.slice(0, max) : null);
+const int = (value) => (Number.isInteger(value) ? value : null);
+const httpsUrl = (value) => {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+};
+const list = (value, max) => (Array.isArray(value) ? value.slice(0, max) : []);
+
+// Pass the research JSON through, keeping only known fields with checked types.
+export function sanitizeResearch(payload) {
+  if (!payload || typeof payload !== "object" || typeof payload.answer !== "string") {
+    throw new UpstreamError("Research API returned no answer field");
+  }
+  return {
+    answer: payload.answer.slice(0, 4000),
+    sources: list(payload.sources, 12)
+      .filter((item) => item && typeof item === "object")
+      .map((item) => ({
+        number: int(item.number),
+        title: text(item.title, 500),
+        journal: text(item.journal, 200),
+        year: int(item.year),
+        study_type: typeof item.study_type === "string" && /^[a-z_]{1,40}$/.test(item.study_type) ? item.study_type : null,
+        url: httpsUrl(item.url),
+        pmid: text(item.pmid, 20),
+        doi: text(item.doi, 200),
+        abstract_only: item.abstract_only === true
+      })),
+    classical_refs: list(payload.classical_refs, 12)
+      .filter((item) => item && typeof item === "object")
+      .map((item) => ({
+        work: text(item.work, 200),
+        reference: text(item.reference, 200),
+        text: text(item.text, 2000),
+        licence: text(item.licence, 60),
+        attribution: text(item.attribution, 600)
+      })),
+    findings: list(payload.findings, 12)
+      .filter((item) => item && typeof item === "object" && typeof item.text === "string")
+      .map((item) => ({ text: item.text.slice(0, 600), source: int(item.source) })),
+    gaps: list(payload.gaps, 12).filter((item) => typeof item === "string").map((item) => item.slice(0, 300))
+  };
+}
+
+async function askResearch(question, rag, fetchImpl) {
+  const headers = { "Content-Type": "application/json" };
+  if (rag.token) headers.Authorization = `Bearer ${rag.token}`;
+  const response = await fetchImpl(rag.searchUrl, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ question }),
+    signal: AbortSignal.timeout(rag.timeoutMs)
+  });
+  if (response.status === 400) return { rejected: true };
+  if (!response.ok) throw new UpstreamError(`Research API returned HTTP ${response.status}`);
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new UpstreamError("Research API response is not JSON");
+  }
+  return sanitizeResearch(payload);
+}
+
+async function defaultConnectGradio(origin, options) {
+  const { Client } = await import("@gradio/client");
+  return Client.connect(origin, options);
+}
+
 // Gradio streams Server-Sent Events. Returns the answer string from the `complete` event.
 export function parseGradioEvents(text) {
   let answer = null;
@@ -122,7 +219,12 @@ function send(res, statusCode, payload) {
   res.status(statusCode).json(payload);
 }
 
-export function createChatHandler({ fetchImpl = globalThis.fetch, env = process.env, logger = console } = {}) {
+export function createChatHandler({
+  fetchImpl = globalThis.fetch,
+  env = process.env,
+  logger = console,
+  connectGradio = defaultConnectGradio
+} = {}) {
   return async function handler(req, res) {
     if (req.method !== "POST") {
       res.setHeader?.("Allow", "POST");
@@ -147,6 +249,34 @@ export function createChatHandler({ fetchImpl = globalThis.fetch, env = process.
       return;
     }
 
+    let rag;
+    try {
+      rag = readRagConfig(env);
+    } catch (error) {
+      logger.error("AyurParam research proxy is misconfigured:", error.message);
+      send(res, 500, { error: "The chat service is not configured." });
+      return;
+    }
+    if (rag) {
+      try {
+        const result = await askResearch(question, rag, fetchImpl);
+        if (result.rejected) {
+          send(res, 400, { error: "Please rephrase the question." });
+          return;
+        }
+        send(res, 200, result);
+      } catch (error) {
+        if (isTimeout(error)) {
+          logger.error(`AyurParam research API timed out after ${rag.timeoutMs} ms`);
+          send(res, 504, { error: "The research service took too long to respond. Please try again." });
+          return;
+        }
+        logger.error("AyurParam research API failed:", error?.message ?? String(error));
+        send(res, 502, { error: "The research service is unavailable right now. Please try again shortly." });
+      }
+      return;
+    }
+
     let config;
     try {
       config = readChatConfig(env);
@@ -156,13 +286,13 @@ export function createChatHandler({ fetchImpl = globalThis.fetch, env = process.
       return;
     }
 
-    const hfToken = (env.HF_TOKEN || "").trim();
+    // The HF token goes only to Hugging Face Spaces, never to a tunnel such as *.gradio.live.
+    const hfToken = new URL(config.apiUrl).hostname.endsWith(".hf.space") ? (env.HF_TOKEN || "").trim() : "";
     let timer;
     try {
       const work = (async () => {
-        const { Client } = await import("@gradio/client");
         const options = hfToken ? { token: hfToken, hf_token: hfToken } : {};
-        const client = await Client.connect(new URL(config.apiUrl).origin, options);
+        const client = await connectGradio(new URL(config.apiUrl).origin, options);
         const result = await client.predict("/chat", { message: question });
         const value = result?.data?.[0];
         if (typeof value !== "string" || !value.trim()) throw new UpstreamError("Gradio returned no answer");
@@ -171,8 +301,8 @@ export function createChatHandler({ fetchImpl = globalThis.fetch, env = process.
       const deadline = new Promise((_, reject) => {
         timer = setTimeout(() => reject(Object.assign(new Error("timeout"), { name: "TimeoutError" })), config.timeoutMs);
       });
+      work.catch(() => {}); // a late failure after the deadline must not become an unhandled rejection
       const answer = await Promise.race([work, deadline]);
-      clearTimeout(timer);
       send(res, 200, { answer });
     } catch (error) {
       if (isTimeout(error)) {
@@ -183,6 +313,8 @@ export function createChatHandler({ fetchImpl = globalThis.fetch, env = process.
       // Upstream detail stays in server logs; the browser receives a fixed message.
       logger.error("AyurParam upstream failed:", error?.message ?? String(error));
       send(res, 502, { error: "The model service is unavailable right now. Please try again shortly." });
+    } finally {
+      clearTimeout(timer);
     }
   };
 }
