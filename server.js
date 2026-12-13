@@ -18,7 +18,8 @@ const files = new Map([
   ["/assets/9028195.jpg", { path: path.join(assetsPath, "9028195.jpg"), type: "image/jpeg" }],
   ["/assets/image.png", { path: path.join(assetsPath, "image.png"), type: "image/png" }],
   ["/assets/explore.css", { path: path.join(assetsPath, "explore.css"), type: "text/css; charset=utf-8" }],
-  ["/assets/explore.js", { path: path.join(assetsPath, "explore.js"), type: "text/javascript; charset=utf-8" }]
+  ["/assets/explore.js", { path: path.join(assetsPath, "explore.js"), type: "text/javascript; charset=utf-8" }],
+  ["/assets/cards-live.js", { path: path.join(assetsPath, "cards-live.js"), type: "text/javascript; charset=utf-8" }]
 ]);
 
 function sendJson(response, statusCode, payload) {

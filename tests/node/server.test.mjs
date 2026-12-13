@@ -15,20 +15,16 @@ function close(server) {
   return new Promise((resolve) => server.close(resolve));
 }
 
-// Minimal stand-in for the Gradio chat API so no test reaches Hugging Face.
+// Minimal stand-in for the research API (POST /search) so no test reaches Hugging Face.
 const fakeGradio = http.createServer((request, response) => {
-  if (request.method === "POST") {
-    let body = "";
-    request.on("data", (chunk) => (body += chunk));
-    request.on("end", () => {
-      fakeGradio.lastBody = JSON.parse(body);
-      response.writeHead(200, { "Content-Type": "application/json" });
-      response.end(JSON.stringify({ event_id: "evt" }));
-    });
-    return;
-  }
-  response.writeHead(200, { "Content-Type": "text/event-stream" });
-  response.end(`event: complete\ndata: ${JSON.stringify([`echo: ${fakeGradio.lastBody.data[0]}`])}\n\n`);
+  let body = "";
+  request.on("data", (chunk) => (body += chunk));
+  request.on("end", () => {
+    fakeGradio.lastBody = JSON.parse(body);
+    fakeGradio.lastPath = request.url;
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.end(JSON.stringify({ answer: `echo: ${fakeGradio.lastBody.question}`, sources: [], classical_refs: [], findings: [], gaps: [] }));
+  });
 });
 
 let base;
@@ -37,15 +33,15 @@ let savedUrl;
 
 before(async () => {
   const gradioPort = await listen(fakeGradio);
-  savedUrl = process.env.AYURPARAM_CHAT_API_URL;
-  process.env.AYURPARAM_CHAT_API_URL = `http://127.0.0.1:${gradioPort}/gradio_api/call/chat`;
+  savedUrl = process.env.AYURPARAM_RAG_API_URL;
+  process.env.AYURPARAM_RAG_API_URL = `http://127.0.0.1:${gradioPort}`;
   app = createServer();
   base = `http://127.0.0.1:${await listen(app)}`;
 });
 
 after(async () => {
-  if (savedUrl === undefined) delete process.env.AYURPARAM_CHAT_API_URL;
-  else process.env.AYURPARAM_CHAT_API_URL = savedUrl;
+  if (savedUrl === undefined) delete process.env.AYURPARAM_RAG_API_URL;
+  else process.env.AYURPARAM_RAG_API_URL = savedUrl;
   await close(app);
   await close(fakeGradio);
 });
@@ -72,6 +68,7 @@ describe("static routes", () => {
   const assets = [
     ["/assets/explore.css", /^text\/css/],
     ["/assets/explore.js", /^text\/javascript/],
+    ["/assets/cards-live.js", /^text\/javascript/],
     ["/assets/image.png", /^image\/png$/],
     ["/assets/9028195.jpg", /^image\/jpeg$/],
     ["/assets/9028195-clean.jpg", /^image\/jpeg$/]
@@ -117,8 +114,9 @@ describe("POST /api/chat", () => {
   it("returns the upstream answer for a valid question", async () => {
     const response = await post(JSON.stringify({ data: ["  Agni?  ", []], extra: "dropped" }));
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { answer: "echo: Agni?" });
-    assert.deepEqual(fakeGradio.lastBody, { data: ["Agni?"] });
+    assert.deepEqual(await response.json(), { answer: "echo: Agni?", sources: [], classical_refs: [], findings: [], gaps: [] });
+    assert.deepEqual(fakeGradio.lastBody, { question: "Agni?" });
+    assert.equal(fakeGradio.lastPath, "/search");
   });
 
   it("returns 405 with Allow for GET", async () => {
