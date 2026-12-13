@@ -368,6 +368,7 @@
       askAnswerProgress.style.setProperty("--ap", "100%");
       askAnswerProgress.setAttribute("aria-valuenow", "100");
       await new Promise((resolve) => window.setTimeout(resolve, 250));
+      window.fillCards?.(question, answer);
       askAnswerDialog.close();
     } catch (error) {
       console.error("AyurParam search request failed", error);

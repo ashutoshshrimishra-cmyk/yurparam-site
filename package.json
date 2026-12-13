@@ -9,5 +9,8 @@
     "dev": "node server.js",
     "test": "node --test \"tests/node/*.test.mjs\"",
     "test:py": "python -m pytest rag/tests"
+  },
+  "dependencies": {
+    "@gradio/client": "^2.9.0"
   }
 }

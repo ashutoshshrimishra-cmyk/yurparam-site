@@ -7,6 +7,8 @@
   <meta name="theme-color" content="#075b57">
   <title>AyurParam Research Explorer</title>
   <link rel="stylesheet" href="assets/explore.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" data-font="ss">
+<style data-font="ss">body, body * { font-family: "Source Sans 3", "Noto Sans Devanagari", sans-serif !important; }</style>
 </head>
 <body>
   <svg class="icon-sprite" aria-hidden="true">
@@ -139,8 +141,8 @@
                     <img src="assets/9028195-clean.jpg" alt="Illustration of a traditional Indian guru writing at sunrise">
                   </figure>
                   <div class="summary-copy">
-                    <h2>Wake during Brahma Muhurta</h2>
-                    <p><strong>≈ 1.5 hours (2 muhurtas) before sunrise</strong><br>Usually around 3:30–6:00 am, varying with season and location.</p>
+                    <h2 id="ayuTitle">Wake during Brahma Muhurta</h2>
+                    <p id="ayuSummary"><strong>≈ 1.5 hours (2 muhurtas) before sunrise</strong><br>Usually around 3:30–6:00 am, varying with season and location.</p>
                   </div>
                 </div>
 
@@ -168,7 +170,7 @@
             <article class="perspective-card research-card" id="research-view">
               <header class="card-heading card-heading--research">
                 <svg><use href="#icon-flask"/></svg>
-                <h1>Contemporary Research Evidence</h1>
+                <h1>Contemporary Research Evidence <small>(sample)</small></h1>
               </header>
               <div class="card-body">
                 <div class="summary-row">
@@ -210,7 +212,7 @@
                   <svg><use href="#icon-target"/></svg>
                   <h2>Integrated<br>Takeaway</h2>
                 </div>
-                <p>Both perspectives support an early, consistent wake time. Prioritise enough sleep and choose a schedule that fits your season, location and daily responsibilities.</p>
+                <p id="takeawayText">Both perspectives support an early, consistent wake time. Prioritise enough sleep and choose a schedule that fits your season, location and daily responsibilities.</p>
               </article>
               <button class="personalise-button" type="button" data-toast="Personalisation can be connected to location, season, chronotype and lifestyle inputs.">
                 <svg><use href="#icon-calendar"/></svg>
@@ -399,15 +401,15 @@
           <span class="drawer-avatar" aria-hidden="true"><svg><use href="#icon-lotus"/></svg></span>
           <div>
             <strong>Namaste!</strong>
-            <p>Main AyurParam hoon. Ayurveda concepts aur terminology ko educational context mein samajhne mein aapki madad kar sakta hoon.</p>
+            <p>I am AyurParam. I can help you understand Ayurveda concepts and terminology in an educational context.</p>
           </div>
         </article>
       </div>
 
       <div class="drawer-suggestions" id="drawerSuggestions" aria-label="Suggested questions">
-        <button type="button" data-chat-prompt="Ayurveda mein dinacharya kya hoti hai?">Dinacharya kya hoti hai?</button>
-        <button type="button" data-chat-prompt="Achchi neend ke liye Ayurveda kya kehta hai?">Achchi neend ke liye?</button>
-        <button type="button" data-chat-prompt="Brahma Muhurta ka kya arth hai?">Brahma Muhurta ka arth?</button>
+        <button type="button" data-chat-prompt="What is Dinacharya in Ayurveda?">What is Dinacharya?</button>
+        <button type="button" data-chat-prompt="What does Ayurveda say about good sleep?">For better sleep?</button>
+        <button type="button" data-chat-prompt="What does Brahma Muhurta mean?">Meaning of Brahma Muhurta?</button>
       </div>
     </div>
 
@@ -428,6 +430,7 @@
 
   <button class="sidebar-scrim" id="sidebarScrim" type="button" aria-label="Close navigation" hidden></button>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/explore.js" defer></script>
+  <script src="assets/cards-live.js"></script>
+    <script src="assets/explore.js" defer></script>
 </body>
 </html>
