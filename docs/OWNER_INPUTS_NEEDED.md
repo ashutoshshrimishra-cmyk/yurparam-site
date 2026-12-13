@@ -48,3 +48,9 @@ Open items that only the owner can decide or supply (MASTER_PLAN §0 STOP list).
 21. **Licence questions 1–7** in `docs/CLASSICAL_SOURCES.md` (ShareAlike, "restricted", upstream inputters, base edition, printed copy for the reviewer, public repo). The Caraka lane is `review` until you answer.
 22. **Reviewer:** a Sanskrit-knowing reviewer fills `/projects/sandbox/caraka_pilot/verse_review_su1_sample20.csv` (ok/error against the printed book) and sends it back for import.
 23. **Rules R1–R9** are referenced in the brief but not present in AGENT_SPEC.md (spec pages still missing).
+
+## Research API (M2)
+
+24. **HF login for the index upload and the Space.** This sandbox has no Hugging Face token, so the upload and the Space deploy must run where you can log in (Codespace or Kaggle). See docs/RESEARCH_API.md.
+25. **Classical licence decision** (docs/CLASSICAL_SOURCES.md): until Caraka/AH/Suśruta are cleared for public display, `classical_refs` is always empty on the website (the API reports how many passages were withheld).
+26. **Answer panel:** the branch has your popup-close + `cards-live.js` version; `tools/answer_in_page.py` (panel + Back) conflicts with it. Choose one.
