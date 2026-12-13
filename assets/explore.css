@@ -2523,6 +2523,45 @@ body.signin-is-open .signin-modal {
   box-shadow: 0 24px 70px rgba(2, 38, 36, 0.28);
 }
 
+.ask-answer-dialog.is-loading {
+  box-sizing: border-box;
+  height: min(176px, calc(100dvh - 36px));
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ask-answer-dialog.is-loading > * {
+  visibility: hidden;
+}
+
+.ask-answer-dialog.is-loading #askAnswerProgress {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  margin: 0;
+  border-radius: 8px;
+  background: linear-gradient(#ccebe5, #ccebe5) left / var(--ap, 0%) 100% no-repeat, #fff;
+  visibility: visible;
+}
+
+.ask-answer-dialog.is-loading #askAnswerProgress span {
+  display: none;
+}
+
+.ask-answer-dialog.is-loading #askAnswerProgress::after {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  color: #475569;
+  content: attr(data-wait);
+  font-size: 12px;
+}
+
 .ask-answer-dialog::backdrop {
   background: rgba(4, 35, 34, 0.56);
   backdrop-filter: blur(3px);
@@ -2600,7 +2639,7 @@ body.signin-is-open .signin-modal {
   width: 36%;
   height: 100%;
   border-radius: inherit;
-  background: #16887c;
+  background: linear-gradient(90deg, #90b3a3, #2f8e82, #90b3a3);
   animation: ask-answer-progress-slide 1.35s ease-in-out infinite;
 }
 
@@ -2763,4 +2802,45 @@ body.ask-is-open .ask-strip {
   .ask-strip-search {
     padding: 0 11px;
   }
+}
+
+/* Answer popup: no page dimming/blur, flat look instead of heavy shadow */
+.ask-answer-dialog::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.ask-answer-dialog,
+.ask-answer-dialog.is-loading {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+/* Loading: no white box, only the green progress fill shows over the page */
+.ask-answer-dialog.is-loading {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.ask-answer-dialog.is-loading #askAnswerProgress {
+  background: linear-gradient(#ccebe5, #ccebe5) left / var(--ap, 0%) 100% no-repeat;
+}
+
+/* Loading bar: bordered track, green fills from the left edge */
+.ask-answer-dialog.is-loading #askAnswerProgress {
+  border: 1.5px solid #7fc4b8;
+  border-radius: 8px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background:
+    linear-gradient(#ccebe5, #ccebe5) left top / var(--ap, 0%) 100% no-repeat,
+    rgba(255, 255, 255, 0.9);
+}
+
+/* Square corners for the two main card images */
+img[src="assets/9028195-clean.jpg"],
+img[src="assets/image.png"] {
+  border-radius: 0 !important;
 }
