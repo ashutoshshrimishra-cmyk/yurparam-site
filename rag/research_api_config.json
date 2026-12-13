@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "note": "Research API (M2) response rules. Every text below is fixed wording chosen by rules; findings are copied verbatim from the shown sources. No model writes any field.",
+  "limits": {
+    "max_sources": 6,
+    "max_findings": 5,
+    "max_classical_refs": 6
+  },
+  "strong_study_types": [
+    "rct",
+    "meta_analysis",
+    "systematic_review"
+  ],
+  "findings": {
+    "result_pattern": "\\b(significant(ly)?|reduc(ed|tion)|improv(ed|ement)|increas(ed|e)|decreas(ed|e)|associated with|was found|were found|showed|demonstrated|resulted in|no (significant )?difference|compared with|compared to)\\b",
+    "skip_pattern": "\\b(aim(s|ed)? (of|to|at)|objective|we hypothes|this (study|review) (aims|explores|discusses)|is needed|further (research|studies)|background)\\b",
+    "min_chars": 40,
+    "max_chars": 400
+  },
+  "gaps": {
+    "no_modern": "No modern study was retrieved for this question.",
+    "no_strong_design": "None of the retrieved studies is a randomized controlled trial, systematic review or meta-analysis.",
+    "abstract_only": "Only abstracts were available for the retrieved studies; full texts were not checked.",
+    "classical_withheld": "{n} classical passage(s) matched but are not cleared for public display (licence review pending).",
+    "no_classical": "No classical passage was retrieved for this question.",
+    "classical_unnumbered": "{n} classical passage(s) matched but have no verifiable verse number, so they are not cited.",
+    "partial": "Some retrieval steps did not finish in time; results may be incomplete."
+  },
+  "answer_template": "Retrieved {studies} and {passages}; see the sources below. This is a retrieval result, not a generated summary.",
+  "answer_finding_template": "First reported result, quoted from [{n}]: \"{text}\"",
+  "count_words": {
+    "study": [
+      "modern study",
+      "modern studies"
+    ],
+    "passage": [
+      "classical passage",
+      "classical passages"
+    ]
+  }
+}

@@ -1,0 +1,145 @@
+"""M2 Research API core: response fields come only from retrieval, rules and metadata.
+
+ALL DATA IN THIS FILE IS SYNTHETIC TEST DATA.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+
+import pytest
+
+import lexicon as lx
+import query_rules as qr
+import research_api as ra
+from test_lexicon_and_query import make_entry
+
+
+@dataclass
+class Hit:
+    rank: int
+    score: float
+    score_scope: str
+    chunk: dict
+    matched_by: list
+
+
+def classical(chunk_id, ref, text, source_id="test_classical", kind="verse"):
+    return {
+        "chunk_id": chunk_id, "record_id": chunk_id, "collection": "classical", "source_id": source_id,
+        "title": f"TEST {ref}", "text": text,
+        "licence": {"status": "cleared", "redistribution_allowed": True, "license_id": "CC-BY-SA-3.0", "attribution_statement": "TEST"},
+        "reference": {"work": "TESTWORK", "internal_reference": ref, "canonical_reference": ref if kind == "verse" else None,
+                      "reference_kind": kind, "citable_as_verse": kind == "verse", "line_ids": [f"{ref}ab"],
+                      "display_reference": {"label": f"T {ref}", "text_en": f"T {ref} (TEST {ref})"}},
+    }
+
+
+def modern(chunk_id, title, text, pub_type="Journal Article", lane="cleared", content_source="europe_pmc_oa_fulltext_xml"):
+    return {
+        "chunk_id": chunk_id, "record_id": f"paper_{chunk_id}", "collection": "modern", "title": title, "text": text,
+        "licence": {"status": lane, "redistribution_allowed": lane == "cleared"},
+        "citation": {"title": title, "journal": "TEST Journal", "year": 2024, "pmid": "12345678",
+                     "source_url": "https://europepmc.org/article/MED/12345678", "publication_type": pub_type,
+                     "content_source": content_source},
+    }
+
+
+CLASSICAL = [classical("k1", "T.1.1.1", "TEST verse about waking early"),
+             classical("k2", "T.1.1.1+1", "TEST unnumbered passage", kind="unnumbered"),
+             classical("k3", "T.2.1.1", "TEST verse from a review-lane source", source_id="test_review")]
+MODERN = [modern("m1", "TEST trial of early waking", "Background text. Early waking reduced fatigue scores compared with placebo in 40 adults.",
+                 "Randomized Controlled Trial"),
+          modern("m2", "TEST trial of early waking", "Same paper from a second source."),
+          modern("m3", "TEST survey", "This study aims to describe routines.", content_source="abstract_metadata")]
+LANES = {"test_classical": {"status": "cleared", "redistribution_allowed": True},
+         "test_review": {"status": "review", "redistribution_allowed": False}}
+
+
+class FakeIndex:
+    def __init__(self, classical_rows=CLASSICAL, modern_rows=MODERN, expanded_rows=None):
+        self.rows = {"classical": classical_rows, "modern": modern_rows}
+        self.expanded_rows = expanded_rows
+
+    def search(self, collection, query, top_k=10):
+        rows = self.rows[collection]
+        if self.expanded_rows is not None and "Otherplant" in query and collection == "modern":
+            rows = self.expanded_rows
+        return [Hit(i + 1, 1.0 / (61 + i), f"{collection}-rrf", dict(r), ["words"]) for i, r in enumerate(rows[:top_k])]
+
+
+def run(question, index, lexicon=None, audience="public"):
+    config = qr.load_query_config()
+    lexicon = lexicon or lx.Lexicon([], config["lexicon"])
+    citation_index = ra.citation_index_from_chunks(CLASSICAL)
+    wrapped = ra.LaneOverrideIndex(index, LANES)
+    return asyncio.run(ra.answer_question(question, index=wrapped, lexicon=lexicon, query_config=config,
+                                          citation_index=citation_index, audience=audience))
+
+
+def test_response_fields_and_sources_from_metadata():
+    out = run("early waking fatigue", FakeIndex())
+    assert set(out) == {"answer", "sources", "classical_refs", "findings", "gaps", "meta"}
+    first = out["sources"][0]
+    assert first == {**first, "title": "TEST trial of early waking", "journal": "TEST Journal", "year": 2024,
+                     "study_type": "rct", "url": "https://europepmc.org/article/MED/12345678"}
+    assert len(out["sources"]) == 2                       # duplicate paper (same title) shown once
+    assert out["sources"][1]["abstract_only"] is True
+    assert out["meta"]["generated_by"].endswith("no language model")
+
+
+def test_findings_are_verbatim_sentences_from_sources():
+    out = run("early waking fatigue", FakeIndex())
+    assert out["findings"] == [{"text": "Early waking reduced fatigue scores compared with placebo in 40 adults.",
+                                "source": 1, "kind": "verbatim_from_source"}]
+    assert all(f["text"] in MODERN[f["source"] - 1]["text"] for f in out["findings"])
+    assert '"Early waking reduced fatigue' in out["answer"]
+
+
+def test_classical_refs_only_verified_verses_from_cleared_lanes():
+    out = run("early waking fatigue", FakeIndex())
+    assert [c["reference"] for c in out["classical_refs"]] == ["T T.1.1.1 (TEST T.1.1.1)"]
+    assert out["classical_refs"][0]["text"] == "TEST verse about waking early"
+    assert out["meta"]["classical_withheld_by_licence"] == 1          # k3: review lane, public audience
+    assert any("not cleared for public display" in gap for gap in out["gaps"])
+
+
+def test_registry_lane_overrides_stale_index_lane():
+    stale = [classical("k9", "T.1.1.1", "TEST verse", source_id="test_review")]   # chunk says cleared
+    out = run("early waking", FakeIndex(classical_rows=stale))
+    assert out["classical_refs"] == [] and out["meta"]["classical_withheld_by_licence"] == 1
+
+
+def test_nothing_retrieved_gives_empty_lists_and_no_text():
+    out = run("early waking", FakeIndex(classical_rows=[], modern_rows=[]))
+    assert out["answer"] == "" and out["sources"] == [] and out["classical_refs"] == [] and out["findings"] == []
+    assert out["gaps"] == ["No modern study was retrieved for this question.", "No classical passage was retrieved for this question."]
+
+
+def test_gaps_from_study_types():
+    out = run("routines", FakeIndex(classical_rows=[], modern_rows=[MODERN[2]]))
+    assert "None of the retrieved studies is a randomized controlled trial, systematic review or meta-analysis." in out["gaps"]
+    assert "Only abstracts were available for the retrieved studies; full texts were not checked." in out["gaps"]
+    assert out["findings"] == []                                      # an aim sentence is not a finding
+
+
+def test_proposed_expansion_results_are_not_used_as_sources():
+    config = qr.load_query_config()
+    lexicon = lx.Lexicon([make_entry("Testherb", "Otherplant")], config["lexicon"])
+    noise = [modern("z1", "TEST unrelated herb study", "Otherplant improved memory scores in 90 rats compared with control.")]
+    out = run("Testherb", FakeIndex(modern_rows=[], classical_rows=[], expanded_rows=noise), lexicon=lexicon)
+    assert out["sources"] == [] and out["findings"] == []
+    assert out["meta"]["expansions"] and out["meta"]["expanded_results_used"] is False
+
+
+def test_invalid_query_raises():
+    with pytest.raises(qr.QueryRejected):
+        run("   ", FakeIndex())
+
+
+def test_emergency_returns_empty_lists():
+    phrase = qr.load_query_config()["emergency"]["phrases"][0]
+    out = run(phrase, FakeIndex())
+    assert out["meta"]["route"] == "emergency"
+    assert out["sources"] == [] and out["classical_refs"] == [] and out["findings"] == [] and out["gaps"] == []
