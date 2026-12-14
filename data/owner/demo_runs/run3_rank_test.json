@@ -1,0 +1,136 @@
+{
+ "index": "demo_index/run3",
+ "query": "Brahma Muhurta",
+ "pmid": "23781653",
+ "pmid_in_index": true,
+ "raw_modern_rank_top50_records": 1,
+ "raw_top5": [
+  {
+   "record_id": "paper_e5d32b8df2b6b4760c6a9807",
+   "pmid": "23781653",
+   "title": "Influence of early rising on performance in tasks requiring attention and memory.",
+   "lane": "review"
+  },
+  {
+   "record_id": "paper_1cb644169d513b6060eddd54",
+   "pmid": "41819018",
+   "title": "Knowledge, Attitude and Practice of selected Dinacarya practices among BAMS Students in Kerala - A Cross Sectional Study.",
+   "lane": "cleared"
+  },
+  {
+   "record_id": "paper_911a21f824322c3d093fc996",
+   "pmid": "42739755",
+   "title": "Ayurveda Treatments for Insomnia: A Narrative Review.",
+   "lane": "cleared"
+  },
+  {
+   "record_id": "paper_8c8de1e21dbe8629d2b7dd3f",
+   "pmid": "37270514",
+   "title": "The clinical evaluation of Basti along with Rasayana on symptoms of post-COVID-19 syndrome: an open-labeled proof of concept pragmatic study-a study protocol.",
+   "lane": "cleared"
+  },
+  {
+   "record_id": "paper_02e29d996da7a1c2ccb20fba",
+   "pmid": "42485741",
+   "title": "Ayurvedic management of grade III medial meniscal injury: A case report.",
+   "lane": "review"
+  }
+ ],
+ "local": {
+  "rank": 1,
+  "withheld_list_position": null,
+  "withheld_count": null,
+  "expanded_results_used": true,
+  "expansions": [
+   [
+    "sleep regularity",
+    "approved"
+   ],
+   [
+    "cortisol awakening response",
+    "approved"
+   ],
+   [
+    "academic performance",
+    "approved"
+   ],
+   [
+    "chronotype",
+    "approved"
+   ],
+   [
+    "social jetlag",
+    "approved"
+   ]
+  ],
+  "gaps": [],
+  "answer": "Retrieved 3 modern studies and 6 classical passages; see the sources below. This is a retrieval result, not a generated summary. First reported result, quoted from [1]: \"Brahma-muhurtha group after 20 days showed a significant improvement in the net scores for digit letter substitution task as well as scores for verbal and spatial memory tasks.\"",
+  "n_sources": 3,
+  "route": "comparative",
+  "top5": [
+   {
+    "n": 1,
+    "pmid": "23781653",
+    "title": "Influence of early rising on performance in tasks requiring attention and memory.",
+    "abstract_only": true
+   },
+   {
+    "n": 2,
+    "pmid": "41819018",
+    "title": "Knowledge, Attitude and Practice of selected Dinacarya practices among BAMS Students in Kerala - A Cross Sectional Study.",
+    "abstract_only": false
+   },
+   {
+    "n": 3,
+    "pmid": "42739755",
+    "title": "Ayurveda Treatments for Insomnia: A Narrative Review.",
+    "abstract_only": false
+   }
+  ]
+ },
+ "public": {
+  "rank": null,
+  "withheld_list_position": 1,
+  "withheld_count": 1,
+  "expanded_results_used": false,
+  "expansions": [
+   [
+    "Matsyakshi",
+    "proposed"
+   ],
+   [
+    "Brahmi",
+    "proposed"
+   ],
+   [
+    "Somavalli",
+    "proposed"
+   ],
+   [
+    "Kapoti",
+    "proposed"
+   ]
+  ],
+  "gaps": [
+   "None of the displayed studies is a randomized controlled trial, systematic review or meta-analysis, but at least one retrieved study that is not displayed is; based on 2 displayed records; 1 more not displayed.",
+   "12 classical passage(s) matched but are not cleared for public display (licence review pending)."
+  ],
+  "answer": "Retrieved 2 modern studies and 0 classical passages; see the sources below. This is a retrieval result, not a generated summary. 1 records not displayed (licence review); for these only the title, journal, year and link are listed, not the abstract.",
+  "n_sources": 2,
+  "route": "comparative",
+  "top5": [
+   {
+    "n": 1,
+    "pmid": "41819018",
+    "title": "Knowledge, Attitude and Practice of selected Dinacarya practices among BAMS Students in Kerala - A Cross Sectional Study.",
+    "abstract_only": false
+   },
+   {
+    "n": 2,
+    "pmid": "42739755",
+    "title": "Ayurveda Treatments for Insomnia: A Narrative Review.",
+    "abstract_only": false
+   }
+  ]
+ }
+}

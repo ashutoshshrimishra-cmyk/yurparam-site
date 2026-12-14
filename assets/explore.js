@@ -308,7 +308,18 @@
     }
 
     window.__lastResearch = payload;
-    return payload.answer.trim();
+    return payload.answer.trim() + withheldRecordsText(payload.withheld_records);
+  }
+
+  // Licence-review records: title, journal, year and link only (the proxy never passes abstract text).
+  function withheldRecordsText(block) {
+    if (!block || !Array.isArray(block.records) || !block.records.length) return "";
+    const lines = block.records.map((record) => {
+      const parts = [record.title, [record.journal, record.year].filter(Boolean).join(", "),
+        record.pmid ? `PMID ${record.pmid}` : (record.doi ? `DOI ${record.doi}` : ""), record.url];
+      return `• ${parts.filter(Boolean).join(" · ")}`;
+    });
+    return `\n\n${block.label || "Records not displayed (licence review)"}:\n${lines.join("\n")}`;
   }
 
   async function submitChatQuestion(rawQuestion) {

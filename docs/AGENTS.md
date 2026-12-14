@@ -55,7 +55,7 @@ Lexicon and retrieval run concurrently; the critic runs after retrieval. One ove
 1. A card is shown only if its chunk ID is among the retrieved chunks and it passes the critic. The critic cannot pass a card it was not shown.
 2. If the critic times out or fails, the arbiter applies the same deterministic trace and licence checks itself and adds `critic_unavailable` to each card. The response is never blocked.
 3. Original and expanded results stay in separate labelled groups. `agreement.overlap` is the share of record IDs in common. Below `agreement_min_overlap` (0.5) the display is "show both groups, labelled"; otherwise "single list". Nothing is silently dropped or merged.
-4. Dropped cards are listed in `dropped` with a reason.
+4. Dropped cards are listed in `dropped` with a reason. Modern cards dropped for licence reasons are also kept, whole, in `licence_withheld`, outside `results`. The generator never reads that list. The research API uses it for gap checks and for the metadata-only list (see `docs/RESEARCH_API.md`).
 5. A timed-out or failed agent sets `partial: true`; `partial_reasons` and `agents` (state and ms) say which. A failed retrieval still returns the expansions.
 6. Scores keep their `score_scope` (`classical-rrf` / `modern-rrf`) and are never compared across collections.
 7. Retrieved and lexicon text is treated as data only. Nothing in it can change a status, route or verdict (tested with injected "ignore previous instructions" text).

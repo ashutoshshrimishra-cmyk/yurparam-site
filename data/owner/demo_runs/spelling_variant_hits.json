@@ -1,0 +1,222 @@
+{
+ "date": "2026-12-14",
+ "database": "Europe PMC REST search, TITLE_ABS, names only, no guard",
+ "rules": [
+  "t/th: every single 't' not followed by 'h' becomes 'th' (Muhurta → Muhurtha), and every 'th' becomes 't'; a doubled 'tt' is left as it is",
+  "hyphen/space: words joined by spaces are also joined by hyphens, and hyphens are also written as spaces"
+ ],
+ "rows": [
+  {
+   "name": "Brahma Muhurta",
+   "variants": [
+    "Brahma-Muhurta",
+    "Brahma Muhurtha",
+    "Brahma-Muhurtha"
+   ],
+   "hits_name": 0,
+   "hits_with_variants": 1,
+   "gain": 1
+  },
+  {
+   "name": "Dantadhavana",
+   "variants": [
+    "Danthadhavana"
+   ],
+   "hits_name": 1,
+   "hits_with_variants": 1,
+   "gain": 0
+  },
+  {
+   "name": "Jihva Nirlekhan",
+   "variants": [
+    "Jihva-Nirlekhan"
+   ],
+   "hits_name": 0,
+   "hits_with_variants": 0,
+   "gain": 0
+  },
+  {
+   "name": "Ahara Vidhi",
+   "variants": [
+    "Ahara-Vidhi"
+   ],
+   "hits_name": 1,
+   "hits_with_variants": 1,
+   "gain": 0
+  },
+  {
+   "name": "Ratricharya",
+   "variants": [
+    "Rathricharya"
+   ],
+   "hits_name": 2,
+   "hits_with_variants": 2,
+   "gain": 0
+  },
+  {
+   "name": "Tambula",
+   "variants": [
+    "Thambula"
+   ],
+   "hits_name": 0,
+   "hits_with_variants": 0,
+   "gain": 0
+  },
+  {
+   "name": "Udvartana",
+   "variants": [
+    "Udvarthana"
+   ],
+   "hits_name": 3,
+   "hits_with_variants": 3,
+   "gain": 0
+  },
+  {
+   "name": "Ritu",
+   "variants": [
+    "Rithu"
+   ],
+   "hits_name": 35,
+   "hits_with_variants": 35,
+   "gain": 0
+  },
+  {
+   "name": "Ritusandhi",
+   "variants": [
+    "Rithusandhi"
+   ],
+   "hits_name": 0,
+   "hits_with_variants": 0,
+   "gain": 0
+  },
+  {
+   "name": "Hemanta",
+   "variants": [
+    "Hemantha"
+   ],
+   "hits_name": 2,
+   "hits_with_variants": 3,
+   "gain": 1
+  },
+  {
+   "name": "Vasanta",
+   "variants": [
+    "Vasantha"
+   ],
+   "hits_name": 6,
+   "hits_with_variants": 14,
+   "gain": 8
+  },
+  {
+   "name": "Ritu-anusara Ahara-Vihara",
+   "variants": [
+    "Ritu-anusara-Ahara-Vihara",
+    "Ritu anusara Ahara Vihara",
+    "Rithu-anusara Ahara-Vihara",
+    "Rithu-anusara-Ahara-Vihara",
+    "Rithu anusara Ahara Vihara"
+   ],
+   "hits_name": 0,
+   "hits_with_variants": 0,
+   "gain": 0
+  },
+  {
+   "name": "Adana kala",
+   "variants": [
+    "Adana-kala"
+   ],
+   "hits_name": 0,
+   "hits_with_variants": 0,
+   "gain": 0
+  },
+  {
+   "name": "Visarga kala",
+   "variants": [
+    "Visarga-kala"
+   ],
+   "hits_name": 0,
+   "hits_with_variants": 0,
+   "gain": 0
+  },
+  {
+   "name": "Ritu Shodhana",
+   "variants": [
+    "Ritu-Shodhana",
+    "Rithu Shodhana",
+    "Rithu-Shodhana"
+   ],
+   "hits_name": 0,
+   "hits_with_variants": 0,
+   "gain": 0
+  },
+  {
+   "name": "Ritu Haritaki",
+   "variants": [
+    "Ritu-Haritaki",
+    "Rithu Harithaki",
+    "Rithu-Harithaki"
+   ],
+   "hits_name": 0,
+   "hits_with_variants": 0,
+   "gain": 0
+  },
+  {
+   "name": "Dosha chaya–prakopa–prashama",
+   "variants": [
+    "Dosha-chaya–prakopa–prashama"
+   ],
+   "hits_name": 0,
+   "hits_with_variants": 0,
+   "gain": 0
+  },
+  {
+   "name": "Basti",
+   "variants": [
+    "Basthi"
+   ],
+   "hits_name": 159,
+   "hits_with_variants": 161,
+   "gain": 2
+  },
+  {
+   "name": "Raktamokshana",
+   "variants": [
+    "Rakthamokshana"
+   ],
+   "hits_name": 8,
+   "hits_with_variants": 8,
+   "gain": 0
+  },
+  {
+   "name": "Samsarjana krama",
+   "variants": [
+    "Samsarjana-krama"
+   ],
+   "hits_name": 5,
+   "hits_with_variants": 5,
+   "gain": 0
+  },
+  {
+   "name": "Kati basti",
+   "variants": [
+    "Kati-basti",
+    "Kathi basthi",
+    "Kathi-basthi"
+   ],
+   "hits_name": 3,
+   "hits_with_variants": 3,
+   "gain": 0
+  },
+  {
+   "name": "Janu basti",
+   "variants": [
+    "Janu-basti",
+    "Janu basthi",
+    "Janu-basthi"
+   ],
+   "hits_name": 0,
+   "hits_with_variants": 0,
+   "gain": 0
+  }
+ ]
+}

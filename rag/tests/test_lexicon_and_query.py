@@ -110,6 +110,8 @@ def test_real_source_decisions_file_is_consistent():
     blocked = {s["source_id"] for s in decisions["sources"] if s["decision"] == "blocked"}
     assert {"who_ista_ayurveda_2022", "who_icd11_tm2", "iitk_ayurjnanam"} <= blocked
     assert {s["source_id"] for s in decisions["sources"] if s["decision"] == "review"} >= {"namaste_ayush"}
+    # Owner content is never redistributed: every OWNER-PROVIDED source must be local_only.
+    assert all(s.get("scope") == "local_only" for s in loadable if s["licence_id"] == "OWNER-PROVIDED")
 
 
 def test_contradicting_sources_go_to_review_queue(built):

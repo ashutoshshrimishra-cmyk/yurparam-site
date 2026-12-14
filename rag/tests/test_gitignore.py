@@ -63,3 +63,30 @@ def test_generated_artifacts_are_ignored():
 
 def test_source_files_are_not_ignored():
     assert check_ignore(TRACKED) == set()
+
+
+SANDBOX_ARTIFACTS = [
+    "m1_index/manifest.json",
+    "m1_index/collections/classical/dense.faiss",
+    "m1_index_parts/m1_index.tar.gz.part00",
+    "m1_work/europe_pmc/corpus.jsonl",
+    "m1_work/classical/raw/sarit_carakasamhita.xml",
+    ".hf_cache/hub/models--intfloat--multilingual-e5-small/config.json",
+    ".venv-rag/bin/python",
+    ".kiro/sessions/x/messages.jsonl",
+    "lexsrc/herb.json",
+    "space_test/answers_run1.json",
+    "api_sample.json",
+    "space_sample_brahma.json",
+    "eval_private/gold_questions.jsonl",
+    "rag/gold_questions_real.jsonl",
+    "docs/expert_review_filled_round1.csv",
+    "aacharya/brain/data/kosha/siddhanta_kosha.json",
+    "concept_mappings/log.jsonl",
+    "docs/concept_mapping_review_round1.csv",
+]
+
+
+def test_sandbox_artifacts_and_private_eval_files_are_ignored():
+    assert check_ignore(SANDBOX_ARTIFACTS) == set(SANDBOX_ARTIFACTS)
+

@@ -85,3 +85,40 @@ Note: MASTER_PLAN's M5 is the summary generator; this brief is logged as the cla
 - **Node:** tests updated to the Space's one-input `/chat` schema; HF_TOKEN-header test added.
 - **Tests run:** pytest 310 passed; npm 37/37; ruff clean.
 - **Not run:** remaining 5 Space questions; v2 baseline on val (needs a T4 + token).
+
+## 2026-12-14 — Part 3: ports from AACHARYA (MIT, code only)
+
+- **Commits:** gitignore for sandbox artifacts and private eval inputs; Gulabkunverba → review (local); `rag/eval_retrieval.py` (+9 tests); `rag/answer_guards.py` wired into claim_check (+8 tests); `rag/evidence_tiers.py` wired into research_api and eval (+4 tests, research_api tests updated); emergency message proposal in OWNER_INPUTS_NEEDED (not enabled); Siddhanta Kosha pending candidate (+1 test).
+- **Real-data smoke:** eval CLI on m1_index with a 2-item synthetic gold set (adapter works; not a result). The three live Space answers keep the same verdicts under the new guards. "Brahma Muhurta" API: tier strong, same sources.
+- **Tests:** pytest 345 passed; ruff clean.
+- **Not done:** real gold questions (owner); threshold calibration on dev.
+
+## 2026-12-14 — Part 4: missing blueprint modules (M6/M7)
+
+- **Commits:** `rag/study_extraction.py` (+9 tests), `rag/gap_engine.py` (+7), `rag/concept_mapping.py` (+8), search log in `research_api` and proxy pass-through (+2 Python tests, Node tests updated), `rag/eval_abc.py` (+10), Space staging updated. Status table: `docs/BLUEPRINT_STATUS.md`.
+- **Real-data smoke (sandbox, public audience):** "Brahma Muhurta" via the staged Space app: 24 items screened, 3 included; tier strong; gap candidates INT-1, OUT-1, MET-1, MET-3, MET-4; no concept bridges (none reviewed). Extraction on 3 real abstracts: every span verbatim. Not results.
+- **Tests:** pytest 382 passed; npm 47/47; ruff clean.
+- **Not run:** any expert evaluation; Space deploy; A/B wiring to the real generator.
+
+## 2026-12-14 — Owner keyword file: loader, review outputs, demo fetch (code only)
+
+- **Code:** `rag/keyword_mapping.py` (parser; names split on " / ", keywords on ";"), lexicon loader `keyword_mapping_text`, `tools/keyword_mapping_outputs.py` (local reviewer CSV, proposed mapping labels, classical search terms), `tools/demo_fetch.py` (Europe PMC demo fetch, merged with the pilot corpus, search log; `--build-only`, `--reuse-vectors`), `unified_index.vectors_with_reuse` (copies vectors only for same chunk ID and same text).
+- **Data:** the owner file, its outputs, the demo corpus and the demo index stay outside the repository until the owner confirms the repository is private.
+- **Blocked:** registering the keyword source in the lexicon needs a licence id for owner-supplied content; the allow-list has none (stop rule).
+- **Demo index:** pilot + demo topics, 676 papers; classical 25,434 chunks (all vectors reused), modern 5,771 chunks (4,026 reused, 1,745 embedded); manifest validation clean.
+- **Rank test:** the target paper was not retrieved by the topic query, so it is not in the index; rank not available for either audience. No ranking change was made.
+- **Tests:** pytest 395 passed; npm 47/47; ruff clean.
+
+## 2026-12-14 — Owner decisions: lexicon import, spelling rule, licence-review metadata, gap fix
+
+- **Lexicon** (local build `/projects/sandbox/lexicon_local`, `--include-local`): `anvesha_demo_keywords_v1` gives 367 keyword pairs (252 approved, 115 proposed) and 36 spelling variants (proposed). Amidha has 2,004 proposed entries. 3 new review-queue items: Dantadhavana, Sharada and Virechana also match Amidha plant synonyms. The public Space build skips the source (local_only).
+- **Spelling rule:** demo run3 = the run1 topics plus `--spelling-variants`. Brahma Muhurta hits went from 531 to 532 (+1 = PMID 23781653, fetch rank 32). Ritucharya stayed at 51; Virechana and Nasya have no variants. Outside the demo topics (names only, unscreened): Vasanta +8, Basti +2, Hemanta +1.
+- **Rank test** (query "Brahma Muhurta", run3 index): local rank 1 of 3 sources; public: not a source (licence review), position 1 of 1 in `withheld_records`. The rule was added after the paper's spelling was known, so this is not independent evidence.
+- **Public display and gaps:** `withheld_records` (metadata only, one switch) and gap checks on all records (D-81, D-82). Proxy and browser updated.
+- **Tests:** pytest 401 passed; npm 48/48; ruff clean.
+
+## 2026-12-15 — anvesha_modules revision 2 and second-review sample
+
+- **Fixes 1–5:** per-item shuffle seeds; `--seeds 0` refused; tests work from any directory; ruff clean; NLI labels from `config.json`. 17 new tests (31 in the folder). Commands: `npm run test:py`, `npm run lint:py`.
+- **Second-review sample:** the proposed rows plus control items, in `data/owner/review/` (v2 replaces v1; counts only in the private key). Key in `/projects/sandbox/owner_private/` (not in git). The lexicon SHA-256 is unchanged (`e0019712…`). No reviewer has labelled it yet, so 0 decoys are scored.
+- **Tests:** pytest 433 passed (rag, training, anvesha_modules); npm 48/48; ruff clean.

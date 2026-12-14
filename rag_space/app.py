@@ -26,6 +26,7 @@ from pydantic import BaseModel
 RAG_DIR = Path(os.environ.get("ANVESHA_RAG_DIR", Path(__file__).resolve().parent / "rag"))
 sys.path.insert(0, str(RAG_DIR))
 
+import concept_mapping as cm  # noqa: E402
 import lexicon as lx  # noqa: E402
 import query_rules as qr  # noqa: E402
 import research_api as ra  # noqa: E402
@@ -38,6 +39,7 @@ INDEX_REPO = os.environ.get("ANVESHA_INDEX_REPO", "ashutoshshrimishra/ayurparam-
 INDEX_REVISION = os.environ.get("ANVESHA_INDEX_REVISION") or None
 INDEX_DIR = Path(os.environ.get("ANVESHA_INDEX_DIR", "/tmp/anvesha_index"))
 LEXICON_DIR = Path(os.environ.get("ANVESHA_LEXICON_DIR", "/tmp/anvesha_lexicon"))
+CONCEPT_MAPPINGS = os.environ.get("ANVESHA_CONCEPT_MAPPINGS") or None   # reviewer log, outside the repo
 AUDIENCE = "public"
 
 STATE: dict[str, Any] = {"ready": False, "error": None}
@@ -74,8 +76,11 @@ def start() -> None:
         STATE["query_config"] = qr.load_query_config()
         STATE["lexicon"], STATE["lexicon_status"] = load_lexicon(STATE["query_config"])
         STATE["citation_index"] = ra.citation_index_from_chunks(ra.classical_chunks(index_dir))
+        STATE["concept_mappings"] = cm.load_reviewed(Path(CONCEPT_MAPPINGS)) if CONCEPT_MAPPINGS else []
         manifest = __import__("json").loads((index_dir / "manifest.json").read_text(encoding="utf-8"))
         STATE["index_built_at"] = manifest.get("built_at")
+        STATE["index_info"] = {"built_at": manifest.get("built_at"),
+                               "modern_query": (manifest.get("inputs", {}).get("modern") or {}).get("query")}
         STATE["index_chunks"] = {name: info.get("chunk_count") for name, info in manifest.get("collections", {}).items()}
         STATE["lanes"] = {source: {"status": lane["status"], "redistribution_allowed": lane["redistribution_allowed"]}
                           for source, lane in lanes.items()}
@@ -121,6 +126,7 @@ async def search(request: SearchRequest) -> JSONResponse:
         body = await ra.answer_question(
             request.question, index=STATE["index"], lexicon=STATE["lexicon"], query_config=STATE["query_config"],
             citation_index=STATE["citation_index"], audience=AUDIENCE,
+            index_info=STATE.get("index_info"), concept_mappings=STATE.get("concept_mappings", []),
         )
     except qr.QueryRejected as rejected:
         return JSONResponse(rejected.to_dict(), status_code=400)

@@ -1,0 +1,144 @@
+{
+ "index": "demo_index/run2",
+ "query": "Brahma Muhurta",
+ "pmid": "23781653",
+ "pmid_in_index": false,
+ "raw_modern_rank_top50_records": null,
+ "raw_top5": [
+  {
+   "record_id": "paper_1cb644169d513b6060eddd54",
+   "pmid": "41819018",
+   "title": "Knowledge, Attitude and Practice of selected Dinacarya practices among BAMS Students in Kerala - A Cross Sectional Study.",
+   "lane": "cleared"
+  },
+  {
+   "record_id": "paper_911a21f824322c3d093fc996",
+   "pmid": "42739755",
+   "title": "Ayurveda Treatments for Insomnia: A Narrative Review.",
+   "lane": "cleared"
+  },
+  {
+   "record_id": "paper_8c8de1e21dbe8629d2b7dd3f",
+   "pmid": "37270514",
+   "title": "The clinical evaluation of Basti along with Rasayana on symptoms of post-COVID-19 syndrome: an open-labeled proof of concept pragmatic study-a study protocol.",
+   "lane": "cleared"
+  },
+  {
+   "record_id": "paper_02e29d996da7a1c2ccb20fba",
+   "pmid": "42485741",
+   "title": "Ayurvedic management of grade III medial meniscal injury: A case report.",
+   "lane": "review"
+  },
+  {
+   "record_id": "paper_9575d23c1618ad4c395bc61b",
+   "pmid": "38505108",
+   "title": "Festivals of Ayurveda: Scope and challenges.",
+   "lane": "review"
+  }
+ ],
+ "local": {
+  "rank": null,
+  "withheld_list_position": null,
+  "withheld_count": null,
+  "expanded_results_used": true,
+  "expansions": [
+   [
+    "sleep regularity",
+    "approved"
+   ],
+   [
+    "cortisol awakening response",
+    "approved"
+   ],
+   [
+    "academic performance",
+    "approved"
+   ],
+   [
+    "chronotype",
+    "approved"
+   ],
+   [
+    "social jetlag",
+    "approved"
+   ]
+  ],
+  "gaps": [
+   "None of the retrieved studies is a randomized controlled trial, systematic review or meta-analysis."
+  ],
+  "answer": "Retrieved 3 modern studies and 6 classical passages; see the sources below. This is a retrieval result, not a generated summary.",
+  "n_sources": 3,
+  "route": "comparative",
+  "top5": [
+   {
+    "n": 1,
+    "pmid": "41819018",
+    "title": "Knowledge, Attitude and Practice of selected Dinacarya practices among BAMS Students in Kerala - A Cross Sectional Study.",
+    "abstract_only": false
+   },
+   {
+    "n": 2,
+    "pmid": "42739755",
+    "title": "Ayurveda Treatments for Insomnia: A Narrative Review.",
+    "abstract_only": false
+   },
+   {
+    "n": 3,
+    "pmid": "37270514",
+    "title": "The clinical evaluation of Basti along with Rasayana on symptoms of post-COVID-19 syndrome: an open-labeled proof of concept pragmatic study-a study protocol.",
+    "abstract_only": false
+   }
+  ]
+ },
+ "public": {
+  "rank": null,
+  "withheld_list_position": null,
+  "withheld_count": null,
+  "expanded_results_used": false,
+  "expansions": [
+   [
+    "Matsyakshi",
+    "proposed"
+   ],
+   [
+    "Brahmi",
+    "proposed"
+   ],
+   [
+    "Somavalli",
+    "proposed"
+   ],
+   [
+    "Kapoti",
+    "proposed"
+   ]
+  ],
+  "gaps": [
+   "None of the retrieved studies is a randomized controlled trial, systematic review or meta-analysis.",
+   "12 classical passage(s) matched but are not cleared for public display (licence review pending)."
+  ],
+  "answer": "Retrieved 3 modern studies and 0 classical passages; see the sources below. This is a retrieval result, not a generated summary.",
+  "n_sources": 3,
+  "route": "comparative",
+  "top5": [
+   {
+    "n": 1,
+    "pmid": "41819018",
+    "title": "Knowledge, Attitude and Practice of selected Dinacarya practices among BAMS Students in Kerala - A Cross Sectional Study.",
+    "abstract_only": false
+   },
+   {
+    "n": 2,
+    "pmid": "42739755",
+    "title": "Ayurveda Treatments for Insomnia: A Narrative Review.",
+    "abstract_only": false
+   },
+   {
+    "n": 3,
+    "pmid": "37270514",
+    "title": "The clinical evaluation of Basti along with Rasayana on symptoms of post-COVID-19 syndrome: an open-labeled proof of concept pragmatic study-a study protocol.",
+    "abstract_only": false
+   }
+  ]
+ }
+}

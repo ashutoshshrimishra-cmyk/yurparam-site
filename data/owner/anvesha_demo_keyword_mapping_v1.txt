@@ -1,0 +1,62 @@
+## PART1 DINACHARYA
+O | Brahma Muhurta | Early waking | Early morning awakening; circadian rhythm; chronotype; cortisol awakening response; wake up time; morningness-eveningness; Morningness-Eveningness Questionnaire (MEQ); Munich Chronotype Questionnaire; sleep timing; sleep regularity; social jetlag; sleep inertia; dim light melatonin onset; morning light exposure; attention; memory; academic performance; mood
+O | Ushapana | Morning water intake | Hydration; gut motility; metabolic activation; bowel regularity; water intake; fasting-state hydration; gastrocolic reflex; constipation; water-induced thermogenesis; gastric emptying
+O | Dantadhavana | Oral hygiene | Oral microbiome; periodontal health; oral health; oral hygiene; tooth brushing; chewing sticks (neem, miswak); dental plaque; gingivitis; dental caries; oral dysbiosis
+O | Jihva Nirlekhan | Tongue cleaning | Oral microbiota; biofilm / microbial load; digestive health; tongue health; tongue scraping; tongue coating; halitosis; volatile sulfur compounds; oral malodour
+O | Abhyanga | Oil massage | Massage therapy; stress reduction; heart rate variability (HRV); full body massage; self-massage; sesame oil; skin barrier; transepidermal water loss (TEWL); sleep quality; cortisol; parasympathetic activity
+O | Vyayama | Physical exercise | Physical activity; cardiorespiratory fitness; metabolic health; insulin sensitivity; aerobic exercise; resistance exercise; moderate-intensity exercise; VO2max; body composition; exercise and cognition; sedentary behaviour
+O | Snana | Bathing | Hydrotherapy; thermoregulation; circulation; mental alertness; warm water immersion; cold water immersion; contrast bathing; skin hydration; body temperature and sleep onset
+O | Ahara Vidhi | Dietary conduct | Mindful eating; meal timing; portion control; digestive function; metabolic regulation; eating speed; distracted eating; chrononutrition; time-restricted eating; meal regularity; satiety; postprandial glycaemic response
+O | Ratricharya | Night routine | Sleep hygiene; digital detox; melatonin regulation; sleep quality; bedtime routine; screen time and sleep; blue light; sleep latency; insomnia; sleep regularity; evening light exposure
+A | Nidra | Sleep | sleep duration; sleep architecture; sleep deprivation; insomnia; circadian misalignment; actigraphy; Pittsburgh Sleep Quality Index (PSQI)
+A | Anjana | Eye care | eye care; digital eye strain; dry eye; ocular surface; collyrium / kajal safety
+A | Gandusha / Kavala | Oil pulling | oil pulling; plaque; gingivitis; oral malodour; Streptococcus mutans count
+A | Dhumapana | Medicated smoke inhalation | herbal inhalation; respiratory function; airway safety; particulate exposure
+A | Tambula | Betel chewing | betel chewing; oral health risks; oral submucous fibrosis
+A | Shirobhyanga / Padabhyanga | Scalp and foot massage | scalp massage; foot massage; sleep; stress; headache
+A | Udvartana | Dry powder massage | dry powder massage; adiposity; skin texture; lymphatic circulation; obesity
+A | Vegadharana | Suppression of natural urges | urge suppression; constipation; bladder function; bowel habits; pelvic floor
+A | Chankramana | Walking | post-meal walking; postprandial glucose; step count; light-intensity activity
+## PART1 RITUCHARYA
+O | Ritu | Season | Seasonality; seasonal physiology; seasonal variation in metabolism and immunity; circannual rhythm; seasonal affective disorder; photoperiod; vitamin D seasonality; seasonal variation in blood pressure, lipids and HbA1c; climate and health
+O | Ritusandhi | Seasonal transition | Seasonal transition; physiological adaptation; immune modulation; allergy risk; season change; temperature variability; asthma exacerbation; viral respiratory infections; weather-related health
+O | Hemanta / Shishira | Winter season | Cold exposure; thermogenesis; energy expenditure; immune function; respiratory health; winter; cold weather and cardiovascular events; brown adipose tissue; seasonal appetite; vitamin D deficiency; joint pain and weather; dry skin
+O | Vasanta | Spring season | Seasonal allergy; pollen exposure; allergic rhinitis; respiratory inflammation; detoxification; spring; hay fever; rhinitis; asthma and allergens; nasal congestion; mucus hypersecretion
+O | Grishma | Summer season | Heat stress; dehydration; electrolyte balance; thermoregulation; cardiometabolic strain; summer; heatwave; heat exhaustion; hyponatraemia; urban heat; sweating; fatigue; acute kidney injury
+O | Varsha | Rainy / monsoon season | Humidity; infection risk; gut health; microbiome variation; gastrointestinal illness; monsoon; vector-borne disease; waterborne infection; diarrhoeal disease; dengue; fungal skin infection; arthritis flares
+O | Sharada | Autumn season | Post-monsoon health; inflammatory responses; skin health; respiratory stability; autumn; acid-related disorders; peptic ulcer; skin eruptions; allergic dermatitis; seasonal fever
+O | Ritu-anusara Ahara-Vihara | Seasonal diet and lifestyle | Seasonal nutrition; dietary diversity; micronutrient requirements; immune resilience; seasonal and local foods; dietary seasonality; fasting patterns; seasonal physical activity; gut microbiome seasonality
+A | Adana kala / Visarga kala | Two halves of the year | northern and southern solstice; uttarayana / dakshinayana; seasonal strength and immunity
+A | Ritu Shodhana | Seasonal purification | seasonal detoxification; spring cleansing; preventive care; non-communicable disease prevention
+A | Ritu Haritaki | Seasonal Haritaki use | Terminalia chebula; seasonal rasayana; immune modulation; digestive health
+A | Dosha chaya–prakopa–prashama | Seasonal dosha accumulation, aggravation, pacification | seasonal biomarkers; seasonal disease incidence; seasonal variation in symptoms
+## PART1 PANCHAKARMA
+O | Vamana | Therapeutic emesis | Detoxification; anti-inflammatory effects; respiratory allergy (e.g., asthma); metabolic syndromes; emesis therapy; Tamaka Shwasa (bronchial asthma); psoriasis; obesity; PCOS; eosinophil count; IgE; adverse events
+O | Virechana | Therapeutic purgation | Bowel cleansing; liver function; anti-inflammatory response; lipid metabolism; oxidative stress; purgative therapy; non-alcoholic fatty liver disease (NAFLD); psoriasis; dyslipidaemia; type 2 diabetes; Kamala (jaundice); gut microbiota; liver enzymes (ALT, AST)
+O | Basti | Medicated enema | Gut–brain axis; microbiome modulation; colonic health; neuroinflammation; autonomic regulation; Anuvasana and Niruha / Asthapana basti; Matra basti; rectal drug delivery; ulcerative colitis; Parkinson's disease; arthritis; low back pain; constipation
+O | Nasya | Nasal therapy | Nasal drug delivery; sinus health; neurological and cognitive function; headache (e.g., migraine); intranasal therapy; Marsha and Pratimarsha nasya; nose-to-brain delivery; chronic rhinosinusitis; allergic rhinitis; insomnia; cervical spondylosis; facial palsy; Ardhavabhedaka
+O | Raktamokshana | Bloodletting | Blood-related parameters; microcirculation; inflammatory skin disorders; oxidative stress; Jalaukavacharana (leech therapy); Siravedha (venesection); wet cupping (Hijama); knee osteoarthritis; varicose ulcer; eczema; acne; phlebotomy and ferritin
+A | Snehana | Oleation, Purvakarma | internal and external oleation; ghee; therapeutic oil; lipid profile; skin hydration
+A | Swedana | Sudation, Purvakarma | sauna; heat therapy; passive heating; sweating; cardiovascular response; pain
+A | Samsarjana krama | Graded post-therapy diet, Paschat karma | graded diet; refeeding; post-treatment diet; digestive recovery
+A | Shirodhara |  | oil dripping on forehead; stress; anxiety; insomnia; autonomic function; EEG
+A | Kati basti / Janu basti |  | low back pain; knee osteoarthritis; localised oil therapy; heat and oil application
+A | Panchakarma | as a whole | quality of life; inflammatory markers (CRP, IL-6); gut microbiome; metabolomics; epigenetic markers; lifestyle disease; safety and adverse events
+
+## PART2 (classical pointers, chapter level, proposed; verify against edition)
+Dinacharya | Dinacharya / Dinacharyā; Swasthavritta; Charaka Samhita Sutrasthana (Matrashitiya, ch. 5); Ashtanga Hridaya Sutrasthana (Dinacharya, ch. 2); Sushruta Samhita Chikitsasthana (Anagatabadhapratishedha, ch. 24) | Brahma Muhurta / Brahme Muhurte; Dantadhavana / Dantapavana; Jihva Nirlekhana / Jihvanirlekhana; Vyayama / Vyayam
+Ritucharya | Ritucharya / Rtucarya; Charaka Samhita Sutrasthana (Tasyashitiya, ch. 6); Ashtanga Hridaya Sutrasthana (Ritucharya, ch. 3); Sushruta Samhita Sutrasthana (Ritucharya, ch. 6) | Ritu / Rtu; Hemanta / Hemant; Sharad / Sharada; Varsha / Varsa; Vasanta / Vasant; Adana and Visarga kala
+Panchakarma | Charaka Samhita Siddhisthana and Kalpasthana (Shodhana procedures); Sutrasthana Snehadhyaya and Swedadhyaya (Purvakarma, chs. 13 and 14); Ashtanga Hridaya Sutrasthana (Shodhanadi gana sangraha) and Kalpa-Siddhisthana | Panchakarma / Pancakarma; Shodhana / Sodhana; Vamana; Virechana / Virecana; Basti / Vasti; Nasya / Navana; Raktamokshana / Raktamoksana / Rakta moksana
+
+## PART3 (proposed labels: P=partial, D=direct at practice level only)
+P | Brahma Muhurta | A sunrise-relative time window in the classics; studies use fixed clock times or self-reported early rising, so definitions differ.
+P | Ushapana | Modern hydration studies rarely test morning water on waking as a defined practice.
+P | Dantadhavana | Classical practice specifies herbal sticks and tastes; modern studies test toothbrushing and dentifrice.
+D | Jihva Nirlekhana | Tongue scraping is a close match as a procedure; the classical rationale (Mala removal) is a separate concept.
+P | Abhyanga | Oil type, duration and body area vary; massage trials seldom use medicated oils.
+P | Vamana | More than detoxification: includes Purvakarma, Samsarjana krama and patient selection; not equal to simple emesis.
+P | Virechana | Compare Virechana (classical, with Snehapana) with Mridu or Nitya Virechana (mild purgation); trials mix these.
+P | Basti | Medicated oil or decoction retention enemas differ from conventional enemas or rectal drug delivery.
+P | Nasya | Intranasal oil instillation with specified Purvakarma; not the same as nasal sprays or nose-to-brain delivery research.
+P | Raktamokshana | Includes leech therapy and venesection, each with a distinct technique; not the same as routine phlebotomy.
+P | Ritu and Ritusandhi | Six Ayurvedic seasons and their doshic changes do not map one-to-one onto climatic or calendar seasons.

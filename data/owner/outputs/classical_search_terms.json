@@ -1,0 +1,213 @@
+[
+ {
+  "topic": "Dinacharya",
+  "spelling_variants": [
+   {
+    "names": [
+     "Brahma Muhurta",
+     "Brahme Muhurte"
+    ],
+    "status": "proposed"
+   },
+   {
+    "names": [
+     "Dantadhavana",
+     "Dantapavana"
+    ],
+    "status": "proposed"
+   },
+   {
+    "names": [
+     "Jihva Nirlekhana",
+     "Jihvanirlekhana"
+    ],
+    "status": "proposed"
+   },
+   {
+    "names": [
+     "Vyayama",
+     "Vyayam"
+    ],
+    "status": "proposed"
+   }
+  ],
+  "pointers": [
+   {
+    "text": "Dinacharya / Dinacharyā",
+    "status": "proposed",
+    "verified": false,
+    "verification": "check chapter and numbering against the chosen edition before citing"
+   },
+   {
+    "text": "Swasthavritta",
+    "status": "proposed",
+    "verified": false,
+    "verification": "check chapter and numbering against the chosen edition before citing"
+   },
+   {
+    "text": "Charaka Samhita Sutrasthana (Matrashitiya, ch. 5)",
+    "status": "proposed",
+    "verified": false,
+    "verification": "check chapter and numbering against the chosen edition before citing"
+   },
+   {
+    "text": "Ashtanga Hridaya Sutrasthana (Dinacharya, ch. 2)",
+    "status": "proposed",
+    "verified": false,
+    "verification": "check chapter and numbering against the chosen edition before citing"
+   },
+   {
+    "text": "Sushruta Samhita Chikitsasthana (Anagatabadhapratishedha, ch. 24)",
+    "status": "proposed",
+    "verified": false,
+    "verification": "check chapter and numbering against the chosen edition before citing"
+   }
+  ]
+ },
+ {
+  "topic": "Ritucharya",
+  "spelling_variants": [
+   {
+    "names": [
+     "Ritu",
+     "Rtu"
+    ],
+    "status": "proposed"
+   },
+   {
+    "names": [
+     "Hemanta",
+     "Hemant"
+    ],
+    "status": "proposed"
+   },
+   {
+    "names": [
+     "Sharad",
+     "Sharada"
+    ],
+    "status": "proposed"
+   },
+   {
+    "names": [
+     "Varsha",
+     "Varsa"
+    ],
+    "status": "proposed"
+   },
+   {
+    "names": [
+     "Vasanta",
+     "Vasant"
+    ],
+    "status": "proposed"
+   },
+   {
+    "names": [
+     "Adana and Visarga kala"
+    ],
+    "status": "proposed"
+   }
+  ],
+  "pointers": [
+   {
+    "text": "Ritucharya / Rtucarya",
+    "status": "proposed",
+    "verified": false,
+    "verification": "check chapter and numbering against the chosen edition before citing"
+   },
+   {
+    "text": "Charaka Samhita Sutrasthana (Tasyashitiya, ch. 6)",
+    "status": "proposed",
+    "verified": false,
+    "verification": "check chapter and numbering against the chosen edition before citing"
+   },
+   {
+    "text": "Ashtanga Hridaya Sutrasthana (Ritucharya, ch. 3)",
+    "status": "proposed",
+    "verified": false,
+    "verification": "check chapter and numbering against the chosen edition before citing"
+   },
+   {
+    "text": "Sushruta Samhita Sutrasthana (Ritucharya, ch. 6)",
+    "status": "proposed",
+    "verified": false,
+    "verification": "check chapter and numbering against the chosen edition before citing"
+   }
+  ]
+ },
+ {
+  "topic": "Panchakarma",
+  "spelling_variants": [
+   {
+    "names": [
+     "Panchakarma",
+     "Pancakarma"
+    ],
+    "status": "proposed"
+   },
+   {
+    "names": [
+     "Shodhana",
+     "Sodhana"
+    ],
+    "status": "proposed"
+   },
+   {
+    "names": [
+     "Vamana"
+    ],
+    "status": "proposed"
+   },
+   {
+    "names": [
+     "Virechana",
+     "Virecana"
+    ],
+    "status": "proposed"
+   },
+   {
+    "names": [
+     "Basti",
+     "Vasti"
+    ],
+    "status": "proposed"
+   },
+   {
+    "names": [
+     "Nasya",
+     "Navana"
+    ],
+    "status": "proposed"
+   },
+   {
+    "names": [
+     "Raktamokshana",
+     "Raktamoksana",
+     "Rakta moksana"
+    ],
+    "status": "proposed"
+   }
+  ],
+  "pointers": [
+   {
+    "text": "Charaka Samhita Siddhisthana and Kalpasthana (Shodhana procedures)",
+    "status": "proposed",
+    "verified": false,
+    "verification": "check chapter and numbering against the chosen edition before citing"
+   },
+   {
+    "text": "Sutrasthana Snehadhyaya and Swedadhyaya (Purvakarma, chs. 13 and 14)",
+    "status": "proposed",
+    "verified": false,
+    "verification": "check chapter and numbering against the chosen edition before citing"
+   },
+   {
+    "text": "Ashtanga Hridaya Sutrasthana (Shodhanadi gana sangraha) and Kalpa-Siddhisthana",
+    "status": "proposed",
+    "verified": false,
+    "verification": "check chapter and numbering against the chosen edition before citing"
+   }
+  ]
+ }
+]

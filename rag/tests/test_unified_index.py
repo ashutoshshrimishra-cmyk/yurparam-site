@@ -305,3 +305,33 @@ def test_kaggle_chunk_mismatch_is_refused(tmp_path, config):
     np.save(tmp_path / "kaggle" / "chunk_ids.npy", np.asarray(["chunk_x"], dtype=str))
     with pytest.raises(u.IndexStartupError, match="do not match"):
         u.kaggle_modern_vectors(tmp_path / "kaggle", config)
+
+
+def test_vectors_are_reused_only_for_same_id_and_text(dense_index, config, classical_passages):
+    directory, embedder = dense_index
+    chunks = u.modern_chunks(PAPERS, config["modern_chunking"])
+    changed = [dict(chunk) for chunk in chunks]
+    changed[0]["text"] = changed[0]["text"] + " edited"
+    calls = []
+
+    class Counting(HashingTestEmbedder):
+        def encode_passages(self, texts):
+            calls.extend(texts)
+            return super().encode_passages(texts)
+
+    vectors, info = u.vectors_with_reuse(directory, "modern", changed, config, Counting(config["embedding"]))
+    assert info["reused"] == len(chunks) - 1 and info["embedded"] == 1 and calls == [changed[0]["text"]]
+    assert np.allclose(vectors[1:], embedder.encode_passages([c["text"] for c in changed[1:]]))
+    classical, info = u.vectors_with_reuse(directory, "classical", u.classical_chunks(classical_passages), config, embedder)
+    assert info["embedded"] == 0
+    u.build_unified_index(directory.parent / "again", config, classical_passages, PAPERS, vectors, embedder=embedder,
+                          classical_vectors=classical)
+    u.open_unified_index(directory.parent / "again", config, embedder=embedder).close()
+
+
+def test_vector_reuse_refuses_other_embedding(dense_index, config):
+    directory, embedder = dense_index
+    other = copy.deepcopy(config)
+    other["embedding"]["model_id"] = "other/model"
+    with pytest.raises(u.IndexStartupError, match="embedding settings differ"):
+        u.vectors_with_reuse(directory, "modern", [], other, embedder)
