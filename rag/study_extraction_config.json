@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "note": "Narrow, editable patterns for rule-based study extraction (M6). A field without a supporting span is 'not stated'. Patterns are applied sentence by sentence; group 1 is the value where present.",
+  "design_patterns": [
+    "\\b(randomi[sz]ed,? (double-blind,? )?(placebo-controlled )?(controlled )?(clinical )?trial)\\b",
+    "\\b(systematic review(?: and meta-analysis)?|meta-analysis)\\b",
+    "\\b(cross-sectional (?:study|survey)|cohort study|case-control study|case report|case series|open-label (?:study|trial)|pilot study|in vitro|in silico)\\b"
+  ],
+  "population_patterns": [
+    "\\b(\\d+)\\s+(?:[\\w-]+\\s+){0,3}?(participants|patients|subjects|adults|children|women|men|volunteers|individuals|students|respondents|cases|rats|mice|animals)\\b",
+    "\\bn\\s*=\\s*(\\d+)\\b",
+    "\\b(\\d+)\\s+(?:[\\w-]+\\s+){0,2}?(studies|trials|articles|rcts)\\s+(?:were\\s+)?(?:included|selected|identified|analy[sz]ed)\\b"
+  ],
+  "population_group_pattern": "\\b(healthy adults|adults|children|elderly|women|men|students|patients with [\\w\\s-]{3,40}?(?=[,.;]|$)|rats|mice|rodents|cell lines?)\\b",
+  "patterns": {
+    "exposure_intervention": [
+      "\\b(?:received|were given|was given|administered|treated with|supplementation with|allocated to (?:take|receive)(?: either)?(?: a placebo or)?|randomi[sz]ed to (?:receive)?)\\s+(.{3,160}?)(?=\\s+(?:or|versus|vs\\.?|compared|for \\d|once|twice|daily|over|during)\\b|[,.;]|$)",
+      "\\b(?:effect|efficacy|effects) of\\s+(.{3,120}?)\\s+(?:on|in|among)\\b"
+    ],
+    "comparator": [
+      "\\b(?:compared (?:with|to)|versus|vs\\.?)\\s+(.{3,100}?)(?=[,.;]|\\s+(?:in|at|over|after|group)\\b|$)",
+      "\\b(placebo|control group|usual care|standard care|no treatment)\\b"
+    ],
+    "outcomes": [
+      "\\b(?:primary|secondary)? ?outcomes? (?:was|were|included|measures? (?:was|were))\\s+(.{3,200}?)(?=[.;]|$)",
+      "\\b(?:outcomes? were measured using|assessed (?:using|by|with)|measured (?:using|by|with))\\s+(.{3,200}?)(?=[.;]|$)"
+    ],
+    "limitations": [
+      "\\b(?:limitations?|was limited by|small sample(?: size)?|short duration|lack of (?:a )?control|not blinded|single[- ]cent(?:re|er))\\b"
+    ]
+  },
+  "results": {
+    "result_pattern": "\\b(significant(ly)?|reduc(ed|tion)|improv(ed|ement)|increas(ed|e)|decreas(ed|e)|associated with|was found|were found|showed|demonstrated|resulted in|no (significant )?difference|did not differ)\\b",
+    "skip_pattern": "\\b(aim(s|ed)? (of|to|at)|objective|we hypothes|this (study|review) (aims|explores|discusses)|is needed|further (research|studies))\\b",
+    "max_sentences": 2
+  },
+  "dose_pattern": "\\b\\d+(\\.\\d+)?\\s?(mg|g|gm|grams?|ml|mcg|µg|tablets?|capsules?|drops?)\\b(?!\\s*/\\s*(d?l|ml)\\b)"
+}
