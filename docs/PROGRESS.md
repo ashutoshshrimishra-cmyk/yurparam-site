@@ -85,3 +85,10 @@ Note: MASTER_PLAN's M5 is the summary generator; this brief is logged as the cla
 - **Node:** tests updated to the Space's one-input `/chat` schema; HF_TOKEN-header test added.
 - **Tests run:** pytest 310 passed; npm 37/37; ruff clean.
 - **Not run:** remaining 5 Space questions; v2 baseline on val (needs a T4 + token).
+
+## 2026-12-14 — Part 3: ports from AACHARYA (MIT, code only)
+
+- **Commits:** gitignore for sandbox artifacts and private eval inputs; Gulabkunverba → review (local); `rag/eval_retrieval.py` (+9 tests); `rag/answer_guards.py` wired into claim_check (+8 tests); `rag/evidence_tiers.py` wired into research_api and eval (+4 tests, research_api tests updated); emergency message proposal in OWNER_INPUTS_NEEDED (not enabled); Siddhanta Kosha pending candidate (+1 test).
+- **Real-data smoke:** eval CLI on m1_index with a 2-item synthetic gold set (adapter works; not a result). The three live Space answers keep the same verdicts under the new guards. "Brahma Muhurta" API: tier strong, same sources.
+- **Tests:** pytest 345 passed; ruff clean.
+- **Not done:** real gold questions (owner); threshold calibration on dev.
