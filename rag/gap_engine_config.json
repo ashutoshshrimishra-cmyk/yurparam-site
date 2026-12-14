@@ -3,7 +3,7 @@
   "note": "Gap rules (M7). Statements are fixed text; every gap is a candidate until an expert flag confirms it. Thresholds are not calibrated.",
   "strong_designs": ["rct", "meta_analysis", "systematic_review", "randomised controlled trial", "randomized controlled trial"],
   "small_n": 50,
-  "count_units_not_people": ["studies", "trials", "articles", "rcts"],
+  "count_units_not_people": ["studies", "trials", "articles", "rcts", "rats", "mice", "rodents", "animals"],
   "animal_or_in_vitro_groups": ["rats", "mice", "rodents", "animals", "cell line", "cell lines"],
   "surrogate_outcome_pattern": "\\b(oxidative|antioxidant|marker|biomarker|enzyme|serum|level|levels|expression|catalase|superoxide|glutathione|cytokine|in vitro)\\b",
   "direction": {
@@ -22,7 +22,7 @@
     "MET-1": {"category": "methodological", "statement": "None of the retrieved studies is a randomized controlled trial, systematic review or meta-analysis."},
     "MET-2": {"category": "methodological", "statement": "Only abstracts were available for the retrieved studies; full texts were not checked."},
     "MET-3": {"category": "methodological", "statement": "None of the retrieved studies states a comparator or control group in the abstract."},
-    "MET-4": {"category": "methodological", "statement": "Every stated sample size is below 50 participants."},
+    "MET-4": {"category": "methodological", "statement": "Every stated sample size of people is below 50."},
     "CON-1": {"category": "conflicting_evidence", "statement": "The retrieved studies report results in different directions (an effect in some, no difference in others)."}
   }
 }

@@ -331,3 +331,37 @@ def test_hindi_numbers_checked_without_translation():
 
 def test_number_words_in_sources():
     assert cc.number_words_to_digits("Twenty-eight studies; Sixty adults; one hundred rats; seventy five") == "28 studies; 60 adults; 100 rats; 75"
+
+
+# TEST DATA. Audit fixes: negation, reversed comparison, number words in the claim, semicolon split.
+SOURCE = "In this trial, 60 adults with chronic stress received ashwagandha root extract or placebo for 8 weeks. Ashwagandha reduced serum cortisol and improved stress scores compared with placebo."
+
+
+def _card():
+    return card(SOURCE, "rct")
+
+
+def test_negation_not_in_the_source_is_dropped():
+    result = cc.verify_claims("Ashwagandha did not reduce serum cortisol in adults [1].", [_card()])
+    assert result["claims"] == []
+    assert result["dropped"][0]["reason"] == "negation_not_in_cited_source"
+
+
+def test_reversed_comparison_is_dropped():
+    result = cc.verify_claims("Placebo reduced serum cortisol and improved stress scores compared with ashwagandha [1].", [_card()])
+    assert result["dropped"][0]["reason"] == "comparison_reversed"
+
+
+def test_number_word_in_the_claim_is_checked():
+    result = cc.verify_claims("Forty adults with chronic stress received ashwagandha root extract [1].", [_card()])
+    assert result["dropped"][0]["reason"] == "number_not_in_cited_source"
+
+
+def test_semicolon_clause_does_not_inherit_a_citation():
+    result = cc.verify_claims("Ashwagandha reduced serum cortisol in adults [1]; it also reverses cancer.", [_card()])
+    assert any(item["reason"] == "no_citation" for item in result["dropped"])
+
+
+def test_abstain_sentence_without_a_citation_is_kept():
+    result = cc.verify_claims("The sources do not address this question.", [_card()])
+    assert result["claims"][0]["support_method"] == "abstain"
