@@ -57,3 +57,7 @@ aacharya/
 # Reviewed concept mappings (expert data)
 concept_mappings/
 *concept_mapping_review*
+# Owner-supplied project data: local until the owner makes the repo private
+owner_data/
+demo_index/
+demo_work/
