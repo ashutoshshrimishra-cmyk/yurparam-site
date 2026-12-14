@@ -7,6 +7,7 @@ intent route → retrieval plan, plus an ``explain`` object for the UI.
 from __future__ import annotations
 
 import json
+import re
 import unicodedata
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -83,7 +84,7 @@ def detect_language(text: str, config: Mapping[str, Any]) -> dict[str, Any]:
     elif "IAST" in scripts:
         language = "mixed" if hinglish_hits else "sa-IAST"
     elif latin_tokens:
-        language = "hinglish" if hinglish_hits else "en"
+        language = "unsupported" if hinglish_hits else "en"
     else:
         language = "en"
         ambiguous = True
@@ -143,6 +144,13 @@ def expansions_for(text: str, lexicon: Lexicon, config: Mapping[str, Any]) -> di
             key = tn.loose_key(other)
             if not key or key in seen:
                 continue
+            if suggestion.get("relation") == "approximate" and tn.loose_key(suggestion["term"]) != phrase_key:
+                continue  # an English keyword must not pull in an Ayurveda procedure name
+            if suggestion.get("relation") == "approximate":
+                other = re.split(r"\s*\(", other, maxsplit=1)[0].strip()
+                key = tn.loose_key(other)
+                if not key or key in seen:
+                    continue
             seen.add(key)
             expansions.append(
                 {
@@ -194,7 +202,11 @@ def route_intent(text: str, language: str, config: Mapping[str, Any]) -> dict[st
         route, reason = "self_reference", self_ref
     elif comparative or (modern and classical):
         route, reason = "comparative", comparative or modern + classical
-    elif classical or language in {"sa-IAST"}:
+    elif modern:
+        # One IAST letter must not drop the modern collection when the question asks for studies.
+        route = "comparative" if (classical or language in {"sa-IAST", "sa-Latn", "sa-Deva"}) else "modern"
+        reason = modern
+    elif classical or language in {"sa-IAST", "sa-Latn"}:
         route, reason = "classical", classical or [f"language:{language}"]
     elif modern:
         route, reason = "modern", modern
@@ -207,7 +219,7 @@ def retrieval_plan(
     text: str, route: str, expansions: Sequence[Mapping[str, Any]], config: Mapping[str, Any], audience: str
 ) -> dict[str, Any]:
     quotas = dict(config["plan"]["quotas"][route])
-    extra = [item["expansion"] for item in expansions]
+    extra = [item["expansion"] for item in expansions if item.get("relation") != "approximate"]
     expanded = " ".join([text, *extra]) if extra else None
     return {
         "collections": list(quotas),

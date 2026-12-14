@@ -80,7 +80,7 @@ def run(question, index, lexicon=None, audience="public", api_config=None):
 
 def test_response_fields_and_sources_from_metadata():
     out = run("early waking fatigue", FakeIndex())
-    assert set(out) == {"answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "withheld_records", "evidence_matrix", "meta"}
+    assert set(out) == {"answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "withheld_records", "evidence_matrix", "emergency", "meta"}
     assert all(g["status"] == "candidate" for g in out["gap_candidates"])
     assert out["evidence_matrix"]["studies"][0]["design"] == "rct"
     assert out["gap_candidates"][0]["coverage"]["number_screened"] == 6
@@ -123,7 +123,7 @@ def test_nothing_retrieved_gives_empty_lists_and_no_text():
 
 def test_gaps_from_study_types():
     out = run("routines", FakeIndex(classical_rows=[], modern_rows=[MODERN[2]]))
-    assert "None of the retrieved studies is a randomized controlled trial, systematic review or meta-analysis." in out["gaps"]
+    assert "None of the retrieved studies is labelled as a randomized controlled trial, systematic review or meta-analysis in its metadata." in out["gaps"]
     assert "Only abstracts were available for the retrieved studies; full texts were not checked." in out["gaps"]
     assert out["findings"] == []                                      # an aim sentence is not a finding
 

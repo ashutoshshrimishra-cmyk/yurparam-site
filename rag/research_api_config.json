@@ -19,7 +19,8 @@
   },
   "gaps": {
     "no_modern": "No modern study was retrieved for this question.",
-    "no_strong_design": "None of the retrieved studies is a randomized controlled trial, systematic review or meta-analysis.",
+    "filtered_coverage": "Modern records were retrieved, but none covered the question well enough to display.",
+    "no_strong_design": "None of the retrieved studies is labelled as a randomized controlled trial, systematic review or meta-analysis in its metadata.",
     "abstract_only": "Only abstracts were available for the retrieved studies; full texts were not checked.",
     "classical_withheld": "{n} classical passage(s) matched but are not cleared for public display (licence review pending).",
     "no_classical": "No classical passage was retrieved for this question.",
@@ -45,6 +46,7 @@
   },
   "answer_template": "Retrieved {studies} and {passages}; see the sources below. This is a retrieval result, not a generated summary.",
   "answer_finding_template": "First reported result, quoted from [{n}]: \"{text}\"",
+  "emergency_interim": "This question matches an emergency phrase. Research results are not shown. The approved safety wording is not set yet.",
   "count_words": {
     "study": [
       "modern study",
@@ -121,7 +123,18 @@
       "से",
       "को",
       "और",
-      "बताइए",
+      "with",
+      "can",
+      "help",
+      "use",
+      "good",
+      "benefits",
+      "effect",
+      "effects",
+      "लिए",
+      "कैसे",
+      "बारे",
+      "मुझे",
       "आयुर्वेद"
     ],
     "states": {
