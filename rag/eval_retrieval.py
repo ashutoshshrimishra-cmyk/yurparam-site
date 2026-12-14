@@ -150,6 +150,16 @@ def no_hits_abstains(question: str, results: Mapping[str, Sequence[Mapping[str, 
     return not any(results.values())
 
 
+def tier_abstains(config: Mapping[str, Any] | None = None) -> AbstainFn:
+    """Abstain when the evidence tier is "none" (the same rule the research API uses)."""
+    import evidence_tiers as et
+
+    def abstain(question: str, results: Mapping[str, Sequence[Mapping[str, Any]]]) -> bool:
+        return et.tiers_for(question, results, config)["overall"] == "none"
+
+    return abstain
+
+
 def score_item(item: Mapping[str, Any], results: Mapping[str, Sequence[Mapping[str, Any]]], k: int,
                abstained: bool) -> dict[str, Any]:
     expected = list(item["expected_ids"])
@@ -290,7 +300,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     import unified_index as ui
 
     index = ui.open_unified_index(args.index_dir, ui.load_config())
-    report = evaluate(read_gold(args.gold), index_search(index), k=args.k, split=args.split, allow_test=args.final_test_run)
+    import research_api as ra
+
+    report = evaluate(read_gold(args.gold), index_search(index), k=args.k, split=args.split, allow_test=args.final_test_run,
+                      abstain=tier_abstains(ra.load_config()))
     summary = {key: report[key] for key in ("split", "k", "overall", "by_language", "by_collection")}
     print(json.dumps(summary, ensure_ascii=False, indent=1))
     if args.out:

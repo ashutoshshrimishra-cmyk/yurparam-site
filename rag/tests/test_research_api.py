@@ -84,8 +84,9 @@ def test_response_fields_and_sources_from_metadata():
     first = out["sources"][0]
     assert first == {**first, "title": "TEST trial of early waking", "journal": "TEST Journal", "year": 2024,
                      "study_type": "rct", "url": "https://europepmc.org/article/MED/12345678"}
-    assert len(out["sources"]) == 2                       # duplicate paper (same title) shown once
-    assert out["sources"][1]["abstract_only"] is True
+    assert len(out["sources"]) == 1     # duplicate paper (same title) shown once; the survey does not cover the question
+    assert out["meta"]["not_usable_low_coverage"]["modern"] == 1
+    assert out["meta"]["evidence_tier"]["overall"] == "strong" and out["meta"]["evidence_tier"]["state"] == "evidence_found"
     assert out["meta"]["generated_by"].endswith("no language model")
 
 
@@ -143,3 +144,18 @@ def test_emergency_returns_empty_lists():
     out = run(phrase, FakeIndex())
     assert out["meta"]["route"] == "emergency"
     assert out["sources"] == [] and out["classical_refs"] == [] and out["findings"] == [] and out["gaps"] == []
+
+
+def test_unrelated_results_give_insufficient_evidence():
+    out = run("zzqx nonsense words", FakeIndex())
+    assert out["sources"] == [] and out["classical_refs"] == [] and out["answer"] == ""
+    assert out["meta"]["evidence_tier"]["state"] == "insufficient_evidence"
+    assert "not enough evidence to answer it" in out["gaps"][-1]
+
+
+def test_weak_tier_adds_related_only_gap():
+    out = run("early waking fatigue liver kidney heart lung skin bone brain blood", FakeIndex(classical_rows=[]))
+    assert out["meta"]["evidence_tier"]["overall"] == "weak"
+    assert out["meta"]["evidence_tier"]["state"] == "related_evidence_only"
+    assert any("cover only part of the question" in gap for gap in out["gaps"])
+
