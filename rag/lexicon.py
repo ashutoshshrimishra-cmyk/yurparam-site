@@ -18,6 +18,7 @@ import csv
 import hashlib
 import io
 import json
+import os
 import logging
 import re
 import sys
@@ -181,12 +182,43 @@ def amidha_herb_entries(records: Sequence[Mapping[str, Any]], source: Mapping[st
     return sorted(unique.values(), key=lambda entry: entry.id)
 
 
+def keyword_mapping_entries(text: str, source: Mapping[str, Any]) -> list[LexiconEntry]:
+    """Owner-supplied keyword mapping: one 'approximate' search-keyword entry per (name, keyword).
+
+    These are search keywords, never equivalences. Every entry starts 'proposed'; the row
+    status (original / added) is kept in the note for the reviewer import.
+    """
+    import keyword_mapping as km
+
+    parsed = km.parse(text)
+    entries = []
+    for pair in km.pairs(parsed["part1"], source.get("aliases") or {}):
+        term, keyword = pair["name"], pair["keyword"]
+        entries.append(LexiconEntry(
+            id=entry_id(source["source_id"], term, keyword, "approximate"), term=term, script=tn.term_script(term),
+            language="sa-Latn", concept_id=f"ayurveda:{_slug(pair['concept'])}", relation="approximate",
+            target_term=keyword, source_id=source["source_id"], source_name=source["name"], source_url=source["source_url"],
+            source_licence=source["licence_id"], licence_url=source["licence_url"], attribution=source["attribution"],
+            tier=source.get("tier", "other"), retrieved_at=source["retrieved_at"], category=source.get("category", "term"),
+            note=f"row_status:{pair['row_status']}; group:{pair['group']}; row:{pair['label_text']}; search_form:{pair['search_form']}",
+        ))
+    return entries
+
+
 LOADERS: dict[str, Callable[[Any, Mapping[str, Any]], list[LexiconEntry]]] = {
     "amidha_herb_database": amidha_herb_entries,
+    "keyword_mapping_text": keyword_mapping_entries,
 }
 
 
 def fetch_source_data(source: Mapping[str, Any], timeout: float = 60.0) -> Any:
+    if source.get("data_path"):
+        # Owner-supplied file kept outside the repository (private data).
+        content = Path(os.path.expanduser(str(source["data_path"]))).read_bytes()
+        digest = hashlib.sha256(content).hexdigest()
+        if source.get("data_sha256") and digest != source["data_sha256"]:
+            raise LexiconError(f"{source['source_id']}: local data SHA-256 {digest} ≠ recorded {source['data_sha256']}")
+        return content.decode("utf-8") if source.get("loader") == "keyword_mapping_text" else json.loads(content)
     response = requests.get(str(source["data_url"]), timeout=timeout)
     response.raise_for_status()
     digest = hashlib.sha256(response.content).hexdigest()
@@ -316,15 +348,19 @@ def import_review(directory: Path, csv_text: str, imported_by: str = "lexicon.py
             unmatched.append({"row": str(row_number), "term": row.get("term", ""), "target_term": row.get("target_term", "")})
             continue
         new_status = {"y": "approved", "n": "rejected", "partial": "proposed"}[decision]
+        review_note = (row.get("note") or "").strip()
         for position in positions:
             old = entries[position]
+            note = f"{old.note or ''} | reviewer: partial" if decision == "partial" else old.note
+            if review_note:
+                note = f"{note or ''} | review: {review_note}"
             updated = replace(
                 old,
                 status=new_status,
                 relation=relation or old.relation,
                 reviewer=reviewer,
                 reviewed_at=date,
-                note=(f"{old.note or ''} | reviewer: partial" if decision == "partial" else old.note),
+                note=note,
             )
             validate_entry(updated)
             entries[position] = updated
@@ -333,7 +369,7 @@ def import_review(directory: Path, csv_text: str, imported_by: str = "lexicon.py
                     "entry_id": old.id, "term": old.term, "target_term": old.target_term,
                     "old_status": old.status, "new_status": new_status,
                     "old_relation": old.relation, "new_relation": updated.relation,
-                    "decision": decision, "reviewer": reviewer, "reviewed_at": date,
+                    "decision": decision, "reviewer": reviewer, "reviewed_at": date, "note": review_note or None,
                     "imported_at": utc_now(), "imported_by": imported_by, "csv_sha256": csv_digest,
                 }
             )
