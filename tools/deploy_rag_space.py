@@ -23,11 +23,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SPACE = "ashutoshshrimishra/ayurparam-rag-api"
 RAG_FILES = [
-    "agents.py", "build_index.py", "citations.py", "claim_check.py", "classical_ingest.py", "evidence.py", "generator.py",
+    "agents.py", "answer_guards.py", "build_index.py", "concept_mapping.py", "evidence_tiers.py", "gap_engine.py", "study_extraction.py", "citations.py", "claim_check.py", "classical_ingest.py", "evidence.py", "generator.py",
     "lexicon.py", "query_rules.py", "research_api.py", "research_prompt.py", "retriever.py", "text_normalize.py",
     "unified_index.py",
     "classical_display.json", "classical_sources.json", "evidence_config.json", "generator_config.json", "index_config.json",
-    "lexicon_sources.json", "query_config.json", "research_api_config.json", "source_candidates.json", "pinned_sources.json",
+    "gap_engine_config.json", "study_extraction_config.json", "lexicon_sources.json", "query_config.json", "research_api_config.json", "source_candidates.json", "pinned_sources.json",
 ]
 
 

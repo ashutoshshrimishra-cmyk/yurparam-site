@@ -92,3 +92,10 @@ Note: MASTER_PLAN's M5 is the summary generator; this brief is logged as the cla
 - **Real-data smoke:** eval CLI on m1_index with a 2-item synthetic gold set (adapter works; not a result). The three live Space answers keep the same verdicts under the new guards. "Brahma Muhurta" API: tier strong, same sources.
 - **Tests:** pytest 345 passed; ruff clean.
 - **Not done:** real gold questions (owner); threshold calibration on dev.
+
+## 2026-12-14 — Part 4: missing blueprint modules (M6/M7)
+
+- **Commits:** `rag/study_extraction.py` (+9 tests), `rag/gap_engine.py` (+7), `rag/concept_mapping.py` (+8), search log in `research_api` and proxy pass-through (+2 Python tests, Node tests updated), `rag/eval_abc.py` (+10), Space staging updated. Status table: `docs/BLUEPRINT_STATUS.md`.
+- **Real-data smoke (sandbox, public audience):** "Brahma Muhurta" via the staged Space app: 24 items screened, 3 included; tier strong; gap candidates INT-1, OUT-1, MET-1, MET-3, MET-4; no concept bridges (none reviewed). Extraction on 3 real abstracts: every span verbatim. Not results.
+- **Tests:** pytest 382 passed; npm 47/47; ruff clean.
+- **Not run:** any expert evaluation; Space deploy; A/B wiring to the real generator.
