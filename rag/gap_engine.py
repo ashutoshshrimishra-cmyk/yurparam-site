@@ -42,9 +42,14 @@ def result_direction(results: Sequence[str] | None, config: Mapping[str, Any]) -
     if not results:
         return "not_stated"
     text = " ".join(results)
-    if re.search(config["direction"]["null"], text, re.IGNORECASE):
+    has_null = re.search(config["direction"]["null"], text, re.IGNORECASE)
+    without_null = re.sub(config["direction"]["null"], " ", text, flags=re.IGNORECASE)
+    has_effect = re.search(config["direction"]["effect"], without_null, re.IGNORECASE)
+    if has_null and has_effect:
+        return "unclear"
+    if has_null:
         return "null"
-    if re.search(config["direction"]["effect"], text, re.IGNORECASE):
+    if has_effect:
         return "effect"
     return "unclear"
 

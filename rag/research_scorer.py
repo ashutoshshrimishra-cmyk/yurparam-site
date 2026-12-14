@@ -289,7 +289,7 @@ def score_answer(
     if kind == "abstain":
         if not is_abstain_text:
             strict_reasons.append("abstain:no_abstain_phrase")
-        if kept:
+        if any(claim.get("support_method") != "abstain" for claim in kept):
             strict_reasons.append("abstain:made_cited_claims")
     elif not kept:
         strict_reasons.append(f"{kind}:no_verified_claim")
