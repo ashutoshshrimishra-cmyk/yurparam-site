@@ -227,6 +227,8 @@
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
   </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" data-font="ss">
+<style data-font="ss">body, body * { font-family: "Source Sans 3", "Noto Sans Devanagari", sans-serif !important; }</style>
 </head>
 <body>
   <main class="shell">
@@ -270,14 +272,14 @@
       <div class="conversation" id="conversation" role="log" aria-live="polite" aria-relevant="additions">
         <div class="message">
           <div class="avatar" aria-hidden="true"><svg viewBox="190 20 300 300"><use href="#ayurparam-logo"/></svg></div>
-          <div class="bubble">Namaste! Main AyurParam hoon. Aaj main aapki kis tarah madad kar sakta hoon?</div>
+          <div class="bubble">Namaste! I am AyurParam. How can I help you today?</div>
         </div>
       </div>
 
       <div class="suggestions" id="suggestions" aria-label="Suggested questions">
-        <button class="suggestion" type="button">Achchi neend ke liye kya karoon?</button>
-        <button class="suggestion" type="button">Din bhar energy kaise banaaye rakhoon?</button>
-        <button class="suggestion" type="button">Ayurveda mein dincharya kya hoti hai?</button>
+        <button class="suggestion" type="button">How can I sleep better?</button>
+        <button class="suggestion" type="button">How can I stay energetic through the day?</button>
+        <button class="suggestion" type="button">What is Dinacharya in Ayurveda?</button>
       </div>
 
       <form class="composer-wrap" id="chat-form">
@@ -362,7 +364,7 @@
         bubble.textContent = await getAnswer(text);
       } catch (error) {
         console.error("Hugging Face chat request failed:", error);
-        bubble.textContent = "Maaf kijiye, abhi jawab nahi mil paaya. Connection check karke dobara koshish karein.";
+        bubble.textContent = "Sorry, I could not get an answer. Please check your connection and try again.";
       } finally {
         sendButton.disabled = false;
         input.focus();

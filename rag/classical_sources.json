@@ -49,13 +49,13 @@
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
       "licence_lane": {
-        "status": "review",
-        "redistribution_allowed": false,
-        "scope": "local development index only",
-        "decided_by": null,
-        "decided_on": null,
+        "status": "cleared",
+        "redistribution_allowed": true,
+        "scope": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
+        "decided_by": "owner (Ashutosh Shri Mishra)",
+        "decided_on": "2026-12-14",
         "permission_file": null,
-        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
+        "note": "Owner decision: open CC BY-SA 3.0 licence in the TEI header accepted; availability/@status restricted noted and overridden for this educational prototype."
       }
     },
     {
@@ -72,13 +72,13 @@
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
       "licence_lane": {
-        "status": "review",
-        "redistribution_allowed": false,
-        "scope": "local development index only",
-        "decided_by": null,
-        "decided_on": null,
+        "status": "cleared",
+        "redistribution_allowed": true,
+        "scope": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
+        "decided_by": "owner (Ashutosh Shri Mishra)",
+        "decided_on": "2026-12-14",
         "permission_file": null,
-        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
+        "note": "Owner decision: open CC BY-SA 3.0 licence in the TEI header accepted; availability/@status restricted noted and overridden for this educational prototype."
       }
     },
     {
@@ -95,13 +95,13 @@
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
       "licence_lane": {
-        "status": "review",
-        "redistribution_allowed": false,
-        "scope": "local development index only",
-        "decided_by": null,
-        "decided_on": null,
+        "status": "cleared",
+        "redistribution_allowed": true,
+        "scope": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
+        "decided_by": "owner (Ashutosh Shri Mishra)",
+        "decided_on": "2026-12-14",
         "permission_file": null,
-        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
+        "note": "Owner decision: open CC BY-SA 3.0 licence in the TEI header accepted; availability/@status restricted noted and overridden for this educational prototype."
       }
     },
     {
@@ -118,13 +118,13 @@
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
       "licence_lane": {
-        "status": "review",
-        "redistribution_allowed": false,
-        "scope": "local development index only",
-        "decided_by": null,
-        "decided_on": null,
+        "status": "cleared",
+        "redistribution_allowed": true,
+        "scope": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
+        "decided_by": "owner (Ashutosh Shri Mishra)",
+        "decided_on": "2026-12-14",
         "permission_file": null,
-        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
+        "note": "Owner decision: open CC BY-SA 3.0 licence in the TEI header accepted; availability/@status restricted noted and overridden for this educational prototype."
       }
     },
     {
@@ -141,13 +141,13 @@
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
       "licence_lane": {
-        "status": "review",
-        "redistribution_allowed": false,
-        "scope": "local development index only",
-        "decided_by": null,
-        "decided_on": null,
+        "status": "cleared",
+        "redistribution_allowed": true,
+        "scope": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
+        "decided_by": "owner (Ashutosh Shri Mishra)",
+        "decided_on": "2026-12-14",
         "permission_file": null,
-        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
+        "note": "Owner decision: open CC BY-SA 3.0 licence in the TEI header accepted; availability/@status restricted noted and overridden for this educational prototype."
       }
     },
     {
@@ -164,13 +164,13 @@
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
       "licence_lane": {
-        "status": "review",
-        "redistribution_allowed": false,
-        "scope": "local development index only",
-        "decided_by": null,
-        "decided_on": null,
+        "status": "cleared",
+        "redistribution_allowed": true,
+        "scope": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
+        "decided_by": "owner (Ashutosh Shri Mishra)",
+        "decided_on": "2026-12-14",
         "permission_file": null,
-        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
+        "note": "Owner decision: open CC BY-SA 3.0 licence in the TEI header accepted; availability/@status restricted noted and overridden for this educational prototype."
       }
     },
     {
@@ -187,13 +187,13 @@
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
       "licence_lane": {
-        "status": "review",
-        "redistribution_allowed": false,
-        "scope": "local development index only",
-        "decided_by": null,
-        "decided_on": null,
+        "status": "cleared",
+        "redistribution_allowed": true,
+        "scope": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
+        "decided_by": "owner (Ashutosh Shri Mishra)",
+        "decided_on": "2026-12-14",
         "permission_file": null,
-        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
+        "note": "Owner decision: open CC BY-SA 3.0 licence in the TEI header accepted; availability/@status restricted noted and overridden for this educational prototype."
       }
     },
     {
@@ -210,13 +210,13 @@
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
       "licence_lane": {
-        "status": "review",
-        "redistribution_allowed": false,
-        "scope": "local development index only",
-        "decided_by": null,
-        "decided_on": null,
+        "status": "cleared",
+        "redistribution_allowed": true,
+        "scope": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
+        "decided_by": "owner (Ashutosh Shri Mishra)",
+        "decided_on": "2026-12-14",
         "permission_file": null,
-        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
+        "note": "Owner decision: open CC BY-SA 3.0 licence in the TEI header accepted; availability/@status restricted noted and overridden for this educational prototype."
       }
     },
     {
@@ -233,13 +233,13 @@
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
       "licence_lane": {
-        "status": "review",
-        "redistribution_allowed": false,
-        "scope": "local development index only",
-        "decided_by": null,
-        "decided_on": null,
+        "status": "cleared",
+        "redistribution_allowed": true,
+        "scope": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
+        "decided_by": "owner (Ashutosh Shri Mishra)",
+        "decided_on": "2026-12-14",
         "permission_file": null,
-        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
+        "note": "Owner decision: open CC BY-SA 3.0 licence in the TEI header accepted; availability/@status restricted noted and overridden for this educational prototype."
       }
     },
     {
@@ -256,13 +256,13 @@
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
       "licence_lane": {
-        "status": "review",
-        "redistribution_allowed": false,
-        "scope": "local development index only",
-        "decided_by": null,
-        "decided_on": null,
+        "status": "cleared",
+        "redistribution_allowed": true,
+        "scope": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
+        "decided_by": "owner (Ashutosh Shri Mishra)",
+        "decided_on": "2026-12-14",
         "permission_file": null,
-        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
+        "note": "Owner decision: open CC BY-SA 3.0 licence in the TEI header accepted; availability/@status restricted noted and overridden for this educational prototype."
       }
     },
     {
@@ -279,13 +279,13 @@
       "edition_status": "provisional",
       "attribution": "The Suśruta Project; Dominik Wujastyk and the editors named in the TEI header.",
       "licence_lane": {
-        "status": "review",
-        "redistribution_allowed": false,
-        "scope": "local development index only",
-        "decided_by": null,
-        "decided_on": null,
+        "status": "cleared",
+        "redistribution_allowed": true,
+        "scope": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
+        "decided_by": "owner (Ashutosh Shri Mishra)",
+        "decided_on": "2026-12-14",
         "permission_file": null,
-        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
+        "note": "Owner decision: open CC BY-SA 3.0 licence in the TEI header accepted; availability/@status restricted noted and overridden for this educational prototype."
       }
     },
     {
@@ -300,13 +300,13 @@
       "edition_status": "SARIT edition; machine-readable transcription",
       "attribution": "SARIT; base e-text compiled and edited by R. P. Das and R. E. Emmerick; TEI editing by Richard Mahoney, Patrick McAllister, Dominik Wujastyk, and Jinkyoung Choi as named in the TEI header.",
       "licence_lane": {
-        "status": "review",
-        "redistribution_allowed": false,
-        "scope": "local development index only",
-        "decided_by": null,
-        "decided_on": null,
+        "status": "cleared",
+        "redistribution_allowed": true,
+        "scope": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
+        "decided_by": "owner (Ashutosh Shri Mishra)",
+        "decided_on": "2026-12-14",
         "permission_file": null,
-        "note": "Open licence (CC BY-SA 3.0) in the TEI header, but availability/@status='restricted' (audit A-13). Owner decides before public launch."
+        "note": "Owner decision: open CC BY-SA 3.0 licence in the TEI header accepted; availability/@status restricted noted and overridden for this educational prototype."
       }
     },
     {
@@ -321,13 +321,13 @@
       "edition_status": "SARIT edition; machine-readable transcription of the Yādavaśarman Trivikramātmaja Ācārya (Trikamji) edition",
       "attribution": "SARIT; Carakasaṃhitā ed. Yādavaśarman Trivikramātmaja Ācārya as named in the TEI sourceDesc; machine-readable version by Tsutomu Yamashita, Yasutaka Muroya, Yukio Yamanaka and Madhu K. P.; TEI encoding by Dominik Wujastyk; CC BY-SA 3.0.",
       "licence_lane": {
-        "status": "review",
-        "redistribution_allowed": false,
-        "scope": "local development index only; no public display or export until the owner decides the questions in docs/CLASSICAL_SOURCES.md",
-        "decided_by": "agent, on the owner's 12 Dec 2026 instruction (licence first; owner decides)",
-        "decided_on": "2026-12-12",
+        "status": "cleared",
+        "redistribution_allowed": true,
+        "scope": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
+        "decided_by": "owner (Ashutosh Shri Mishra)",
+        "decided_on": "2026-12-14",
         "permission_file": null,
-        "note": "Was cleared on 2026-12-11 (owner accepted CC BY-SA 3.0 despite availability/@status='restricted'). Reopened 2026-12-12: the owner asked to re-check ShareAlike and 'restricted' and to decide again. Restore status cleared and redistribution_allowed true only after that decision."
+        "note": "Owner decision: open CC BY-SA 3.0 licence in the TEI header accepted; availability/@status restricted noted and overridden for this educational prototype."
       }
     }
   ]

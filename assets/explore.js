@@ -307,6 +307,7 @@
       throw new Error(payload.error || `Request failed (${response.status})`);
     }
 
+    window.__lastResearch = payload;
     return payload.answer.trim();
   }
 
@@ -368,7 +369,7 @@
       askAnswerProgress.style.setProperty("--ap", "100%");
       askAnswerProgress.setAttribute("aria-valuenow", "100");
       await new Promise((resolve) => window.setTimeout(resolve, 250));
-      window.fillCards?.(question, answer);
+      window.fillCards?.(question, answer, window.__lastResearch);
       askAnswerDialog.close();
     } catch (error) {
       console.error("AyurParam search request failed", error);
