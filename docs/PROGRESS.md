@@ -120,5 +120,5 @@ Note: MASTER_PLAN's M5 is the summary generator; this brief is logged as the cla
 ## 2026-12-15 — anvesha_modules revision 2 and second-review sample
 
 - **Fixes 1–5:** per-item shuffle seeds; `--seeds 0` refused; tests work from any directory; ruff clean; NLI labels from `config.json`. 17 new tests (31 in the folder). Commands: `npm run test:py`, `npm run lint:py`.
-- **Second-review sample:** 144 rows = 115 proposed + 29 decoys (20.1 %), in `data/owner/review/`. Key in `/projects/sandbox/owner_private/` (not in git). The lexicon SHA-256 is unchanged (`e0019712…`). No reviewer has labelled it yet, so 0 decoys are scored.
+- **Second-review sample:** the proposed rows plus control items, in `data/owner/review/` (v2 replaces v1; counts only in the private key). Key in `/projects/sandbox/owner_private/` (not in git). The lexicon SHA-256 is unchanged (`e0019712…`). No reviewer has labelled it yet, so 0 decoys are scored.
 - **Tests:** pytest 433 passed (rag, training, anvesha_modules); npm 48/48; ruff clean.

@@ -82,14 +82,17 @@ def check_key_path(key, out_csv):
         raise ValueError(f"the key must be outside the repository ({ROOT})")
 
 
-def build_sample(entries, source_id, decoy_share=0.2, seed=20261215, category="term"):
-    """Return (rows, key_items). Pure function: reads entries, writes nothing."""
-    if not 0 < decoy_share < 1:
-        raise ValueError("decoy_share must be between 0 and 1")
+def proposed_rows(entries, source_id, category="term"):
     real = [e for e in entries if e.get("source_id") == source_id and e.get("status") == "proposed"
             and e.get("category", "term") == category]
     if not real:
         raise ValueError(f"no proposed {category!r} entries for source {source_id!r}")
+    return real
+
+
+def decoy_candidates(entries, source_id, terms, category="term", exclude=()):
+    """(term, keyword) pairs with no shared concept or group and no existing entry; minus ``exclude``."""
+    excluded = {(_key(t), _key(k)) for t, k in exclude}
     existing = {(_key(e["term"]), _key(e["target_term"])) for e in entries}
     concepts, groups = {}, {}
     for e in entries:
@@ -98,30 +101,45 @@ def build_sample(entries, source_id, decoy_share=0.2, seed=20261215, category="t
         if e.get("source_id") == source_id and group_of(e):
             for text in (e["term"], e["target_term"]):
                 groups.setdefault(_key(text), set()).add(group_of(e))
-    terms = sorted({e["term"] for e in real}, key=_key)
     keywords = sorted({e["target_term"] for e in entries if e.get("source_id") == source_id
                        and e.get("category", "term") == category}, key=_key)
-    candidates = [
-        (term, keyword) for term in terms for keyword in keywords
-        if (_key(term), _key(keyword)) not in existing
+    return [
+        (term, keyword) for term in sorted(terms, key=_key) for keyword in keywords
+        if (_key(term), _key(keyword)) not in existing and (_key(term), _key(keyword)) not in excluded
         and not (concepts.get(_key(term), set()) & concepts.get(_key(keyword), set()))
         and not (groups.get(_key(term), set()) & groups.get(_key(keyword), set()))
     ]
-    n_decoys = max(1, round(len(real) * decoy_share / (1 - decoy_share)))
-    rng = random.Random(seed)
+
+
+def pick_decoys(candidates, n, rng, per_term, used_terms=None, used_keywords=None):
+    used_terms = dict(used_terms or {})
+    used_keywords = set(used_keywords or ())
+    candidates = list(candidates)
     rng.shuffle(candidates)
-    per_term = max(1, math.ceil(n_decoys / len(terms)))
-    used_terms, used_keywords, decoys = {}, set(), []
+    decoys = []
     for term, keyword in candidates:
-        if len(decoys) == n_decoys:
+        if len(decoys) == n:
             break
         if used_terms.get(term, 0) >= per_term or _key(keyword) in used_keywords:
             continue
         used_terms[term] = used_terms.get(term, 0) + 1
         used_keywords.add(_key(keyword))
         decoys.append((term, keyword))
-    if len(decoys) < n_decoys:
-        raise ValueError(f"only {len(decoys)} unrelated decoy pairs available, {n_decoys} needed")
+    if len(decoys) < n:
+        raise ValueError(f"only {len(decoys)} unrelated decoy pairs available, {n} needed")
+    return decoys
+
+
+def build_sample(entries, source_id, decoy_share=0.2, seed=20261215, category="term", exclude=()):
+    """Return (rows, key_items). Pure function: reads entries, writes nothing."""
+    if not 0 < decoy_share < 1:
+        raise ValueError("decoy_share must be between 0 and 1")
+    real = proposed_rows(entries, source_id, category)
+    terms = sorted({e["term"] for e in real}, key=_key)
+    candidates = decoy_candidates(entries, source_id, terms, category, exclude)
+    n_decoys = max(1, round(len(real) * decoy_share / (1 - decoy_share)))
+    rng = random.Random(seed)
+    decoys = pick_decoys(candidates, n_decoys, rng, max(1, math.ceil(n_decoys / len(terms))))
     relations = sorted({e["relation"] for e in real})
     decoy_relation = max(relations, key=lambda r: sum(1 for e in real if e["relation"] == r))
     blank = {c: "" for c in COLUMNS}
@@ -199,6 +217,86 @@ def score(rows, key):
     return report, clean
 
 
+def replace_decoys(entries, key, replace_ids, seed, exclude=()):
+    """New (rows, key_items): the decoys in ``replace_ids`` swapped for new unrelated pairs.
+
+    Real rows and the other decoys stay. Every sample_id is re-derived from the new seed and the
+    rows are shuffled again, so ids cannot be matched with the previous file. Replaced pairs and
+    ``exclude`` are never drawn again.
+    """
+    items = {item["sample_id"]: item for item in key["items"]}
+    unknown = [sid for sid in replace_ids if sid not in items or items[sid]["kind"] != "decoy"]
+    if unknown:
+        raise ValueError(f"not decoys in this key: {unknown}")
+    kept = [item for item in key["items"] if item["sample_id"] not in set(replace_ids)]
+    gone = [(items[sid]["term"], items[sid]["target_term"]) for sid in replace_ids]
+    kept_decoys = [(i["term"], i["target_term"]) for i in kept if i["kind"] == "decoy"]
+    real = [i for i in kept if i["kind"] == "real"]
+    terms = sorted({i["term"] for i in real}, key=_key)
+    candidates = decoy_candidates(entries, key["source_id"], terms, key.get("category", "term"),
+                                  list(exclude) + gone + kept_decoys)
+    used_terms = {}
+    for term, _ in kept_decoys:
+        used_terms[term] = used_terms.get(term, 0) + 1
+    rng = random.Random(seed)
+    per_term = max(1, math.ceil(key["n_decoys"] / len(terms)))
+    new = pick_decoys(candidates, len(replace_ids), rng, per_term, used_terms, {_key(k) for _, k in kept_decoys})
+    by_id = {e["id"]: e for e in entries}
+    real_relations = [by_id[i["entry_id"]]["relation"] for i in real]
+    relation = max(sorted(set(real_relations)), key=real_relations.count)   # same as build: decoys look like real rows
+    blank = {c: "" for c in COLUMNS}
+    rows, key_items = [], []
+    for item in real:
+        sid = _sample_id(seed, item["term"], item["target_term"])
+        rows.append({**blank, "sample_id": sid, "term": item["term"], "target_term": item["target_term"],
+                     "relation": by_id[item["entry_id"]]["relation"]})
+        key_items.append({**item, "sample_id": sid})
+    for term, keyword in kept_decoys + new:
+        sid = _sample_id(seed, term, keyword)
+        rows.append({**blank, "sample_id": sid, "term": term, "target_term": keyword, "relation": relation})
+        key_items.append({"sample_id": sid, "kind": "decoy", "entry_id": None, "term": term, "target_term": keyword})
+    rng.shuffle(rows)
+    if len({r["sample_id"] for r in rows}) != len(rows):
+        raise ValueError("sample_id collision; choose another seed")
+    return rows, key_items, new, gone
+
+
+def cmd_replace(args):
+    check_key_path(args.new_key, args.out_csv)
+    old = load_key(args.key)
+    entries = read_entries(args.lexicon)
+    lexicon_sha = sha256_file(Path(args.lexicon) / "lexicon.jsonl")
+    if lexicon_sha != old["lexicon_sha256"]:
+        raise ValueError("the lexicon changed since the key was made; build a new sample instead")
+    exclude = []
+    if args.exclude_pairs:
+        for line in Path(args.exclude_pairs).read_text(encoding="utf-8").splitlines():
+            if line.strip() and not line.startswith("#"):
+                term, keyword = line.split("\t", 1)
+                exclude.append((term.strip(), keyword.strip()))
+    seed = args.seed if args.seed is not None else secrets.randbits(32)
+    rows, key_items, new, gone = replace_decoys(entries, old, args.replace, seed, exclude)
+    Path(args.out_csv).parent.mkdir(parents=True, exist_ok=True)
+    write_csv(args.out_csv, rows, COLUMNS)
+    Path(args.out_csv).with_name(Path(args.out_csv).stem + "_INSTRUCTIONS.txt").write_text(INSTRUCTIONS, encoding="utf-8")
+    n_decoys = sum(1 for k in key_items if k["kind"] == "decoy")
+    key = {**{k: old[k] for k in ("schema", "source_id", "category", "lexicon_sha256")},
+           "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "seed": seed,
+           "csv": str(Path(args.out_csv).resolve()), "csv_sha256": sha256_file(args.out_csv),
+           "n_rows": len(rows), "n_real": len(rows) - n_decoys, "n_decoys": n_decoys,
+           "decoy_share_actual": round(n_decoys / len(rows), 4),
+           "replaces_key_sha256": sha256_file(args.key),
+           "replaced_decoys": [{"term": t, "target_term": k} for t, k in gone], "items": key_items}
+    Path(args.new_key).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.new_key).write_text(json.dumps(key, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.chmod(args.new_key, 0o600)
+    if sha256_file(Path(args.lexicon) / "lexicon.jsonl") != lexicon_sha:
+        raise RuntimeError("lexicon.jsonl changed during the run")
+    print(json.dumps({"csv": args.out_csv, "csv_sha256": key["csv_sha256"], "key": args.new_key,
+                      "replaced": len(gone), "lexicon_sha256_unchanged": lexicon_sha}, indent=1))
+    return 0
+
+
 def load_key(path):
     key = json.loads(Path(path).read_text(encoding="utf-8"))
     if key.get("schema") != SCHEMA:
@@ -229,13 +327,21 @@ def main(argv=None):
     b.add_argument("--seed", type=int, default=None,
                    help="default: a random seed, recorded only in the private key")
     b.add_argument("--category", default="term")
+    r = sub.add_parser("replace", help="swap chosen decoys for new unrelated pairs; writes a new CSV and key")
+    r.add_argument("--lexicon", required=True)
+    r.add_argument("--key", required=True)
+    r.add_argument("--replace", action="append", required=True, help="sample_id of a decoy to replace (repeat)")
+    r.add_argument("--exclude-pairs", help="private TSV of term<TAB>keyword pairs never to use as decoys")
+    r.add_argument("--out-csv", required=True)
+    r.add_argument("--new-key", required=True)
+    r.add_argument("--seed", type=int, default=None)
     s = sub.add_parser("score")
     s.add_argument("--csv", required=True)
     s.add_argument("--key", required=True)
     s.add_argument("--clean-out", required=True)
     args = ap.parse_args(argv)
     try:
-        return cmd_build(args) if args.command == "build" else cmd_score(args)
+        return {"build": cmd_build, "replace": cmd_replace, "score": cmd_score}[args.command](args)
     except ValueError as error:
         ap.exit(2, f"error: {error}\n")
 
