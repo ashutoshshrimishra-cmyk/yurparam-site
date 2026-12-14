@@ -1,12 +1,19 @@
 {
   "schema_version": "1.0",
-  "note": "Sources that are NOT ingested. 'pending' needs docs/permissions/<source_id>.md from the owner before any real text is fetched; until then only synthetic test fixtures may be used. 'blocked' has no legal path and is never ingested. Details and evidence: docs/CHARAKA_SOURCES.md.",
+  "note": "Sources that are NOT ingested. 'review' (owner-set) is local-only and still not ingested here. 'pending' needs docs/permissions/<source_id>.md from the owner before any real text is fetched; until then only synthetic test fixtures may be used. 'blocked' has no legal path and is never ingested. Details and evidence: docs/CHARAKA_SOURCES.md.",
   "candidates": [
     {
       "source_id": "gulabkunverba_1949",
       "work": "Carakasaṃhitā",
       "description": "Shree Gulabkunverba Ayurvedic Society edition, Jamnagar 1949; Sanskrit with Hindi, Gujarati and English translations",
-      "licence_lane": {"status": "pending", "redistribution_allowed": false},
+      "licence_lane": {
+        "status": "review",
+        "redistribution_allowed": false,
+        "scope": "local development only; never public, never exported, never in the repo",
+        "decided_by": "repository owner",
+        "decided_on": "2026-12-14",
+        "note": "Owner instruction 14 Dec 2026: status review, local only. Still not ingested: no parser and no file (scanned PDF with poor OCR). The facts below are unchanged."
+      },
       "reason": "All-rights reservation printed on the title page; under US copyright to end of 2044 (URAA); Indian term unresolved.",
       "permission_file": "docs/permissions/gulabkunverba_1949.md",
       "format": "scanned PDF with poor OCR"
