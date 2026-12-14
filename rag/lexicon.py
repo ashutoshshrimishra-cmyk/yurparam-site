@@ -360,6 +360,10 @@ def import_review(directory: Path, csv_text: str, imported_by: str = "lexicon.py
     missing = [column for column in REVIEW_COLUMNS if column not in (reader.fieldnames or [])]
     if missing:
         raise LexiconError(f"Review CSV is missing columns: {', '.join(missing)}")
+    if "sample_id" in (reader.fieldnames or []):
+        # A second-review sample still holds control (decoy) rows; only its scored, decoy-free
+        # output (anvesha_modules/second_review_sample.py score) may be imported.
+        raise LexiconError("Review CSV has a sample_id column: run second_review_sample.py score first")
     csv_digest = hashlib.sha256(csv_text.encode("utf-8")).hexdigest()
     log: list[dict[str, Any]] = []
     unmatched: list[dict[str, str]] = []

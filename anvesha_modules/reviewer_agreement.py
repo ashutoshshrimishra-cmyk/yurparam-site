@@ -47,7 +47,7 @@ def cohens_kappa(a, b):
         return None
     n = len(a)
     labels = sorted(set(a) | set(b))
-    po = sum(1 for x, y in zip(a, b) if x == y) / n
+    po = sum(1 for x, y in zip(a, b, strict=True) if x == y) / n
     pe = sum((a.count(lab) / n) * (b.count(lab) / n) for lab in labels)
     if pe == 1.0:
         return None
@@ -86,7 +86,7 @@ def main():
         kappa = cohens_kappa(a, b)
         result.update(
             status="computed", n_labelled_pairs=len(pairs),
-            percent_agreement=round(sum(x == y for x, y in zip(a, b)) / len(pairs), 4),
+            percent_agreement=round(sum(x == y for x, y in zip(a, b, strict=True)) / len(pairs), 4),
             cohens_kappa=None if kappa is None else round(kappa, 4))
         if kappa is None:
             result["kappa_note"] = "undefined: only one label value was used"

@@ -8,7 +8,8 @@
   "scripts": {
     "dev": "node server.js",
     "test": "node --test \"tests/node/*.test.mjs\"",
-    "test:py": "python -m pytest rag/tests"
+    "test:py": "python -m pytest rag/tests training/tests anvesha_modules",
+    "lint:py": "ruff check rag && ruff check --config rag/ruff.toml training tools rag_space anvesha_modules"
   },
   "dependencies": {
     "@gradio/client": "^2.9.0"

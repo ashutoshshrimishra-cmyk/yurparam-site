@@ -28,11 +28,16 @@ calibrated on the gold set. No GPU dependency: the default configuration
 uses no third-party packages; the optional ONNX path uses onnxruntime
 (MIT), transformers (Apache-2.0, tokenizer only) and a small NLI model.
 Check the model's licence on its model card before using it.
+
+Revision 2 (owner review, 2026-12-15): the NLI label order comes from the
+model's config.json (id2label). A model whose labels are not exactly
+contradiction / entailment / neutral is refused.
 """
 
 import argparse
 import json
 import re
+from pathlib import Path
 
 STOPWORDS = {
     "a", "an", "the", "and", "or", "of", "in", "on", "to", "for", "with",
@@ -63,19 +68,50 @@ class NullNLI:
         return None
 
 
+NLI_LABELS = {"contradiction", "entailment", "neutral"}
+
+
+def labels_from_config(model_dir):
+    """Label order from the model's config.json (id2label), lower-cased.
+
+    Refuses to run when config.json is missing, id2label is missing, the ids
+    are not 0..n-1, or the labels do not include contradiction, entailment
+    and neutral (for example a model that only says LABEL_0, LABEL_1, ...).
+    """
+    path = Path(model_dir) / "config.json"
+    if not path.is_file():
+        raise ValueError(f"{path} not found; the NLI label order cannot be checked")
+    id2label = json.loads(path.read_text(encoding="utf-8")).get("id2label")
+    if not isinstance(id2label, dict) or not id2label:
+        raise ValueError(f"{path}: no id2label mapping; the NLI label order cannot be checked")
+    try:
+        ids = sorted(int(key) for key in id2label)
+    except (TypeError, ValueError):
+        raise ValueError(f"{path}: id2label keys must be integers, got {sorted(id2label)}") from None
+    if ids != list(range(len(ids))):
+        raise ValueError(f"{path}: id2label ids must be 0..{len(ids) - 1}, got {ids}")
+    by_id = {int(key): value for key, value in id2label.items()}
+    labels = [str(by_id[i]).strip().lower() for i in ids]
+    missing = NLI_LABELS - set(labels)
+    if missing or len(set(labels)) != len(labels):
+        raise ValueError(f"{path}: labels {labels} must include contradiction, entailment and neutral "
+                         f"exactly once (missing: {sorted(missing)})")
+    return labels
+
+
 class OnnxNLI:
     """Cross-encoder NLI on CPU via ONNX Runtime (no torch).
 
-    Expects a local directory holding model.onnx and the tokenizer files of
-    a cross-encoder NLI model (for example cross-encoder/nli-deberta-v3-small).
-    Label order for cross-encoder/nli-* models: contradiction, entailment,
-    neutral.
+    Expects a local directory holding model.onnx, config.json and the
+    tokenizer files of a cross-encoder NLI model (for example
+    cross-encoder/nli-deberta-v3-small). The label order is read from
+    config.json (id2label); it is never assumed.
     """
 
     available = True
-    LABELS = ["contradiction", "entailment", "neutral"]
 
     def __init__(self, model_dir, max_length=512):
+        self.labels = labels_from_config(model_dir)   # checked before the heavy imports
         import numpy as np
         import onnxruntime
         from transformers import AutoTokenizer
@@ -98,7 +134,8 @@ class OnnxNLI:
         logits = self.session.run(None, feed)[0][0]
         shifted = logits - logits.max()
         probs = self.np.exp(shifted) / self.np.exp(shifted).sum()
-        return {label: float(p) for label, p in zip(self.LABELS, probs)}
+        # strict: a model with more or fewer outputs than labels is an error, not a silent cut.
+        return {label: float(p) for label, p in zip(self.labels, probs, strict=True)}
 
 
 def _lexical_verdict(score, support_thr, against_thr):
