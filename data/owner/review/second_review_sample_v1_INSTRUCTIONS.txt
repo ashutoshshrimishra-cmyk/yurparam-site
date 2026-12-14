@@ -1,0 +1,8 @@
+Second review sample
+
+Label every row in the decision column: y (keep as a search keyword), n (reject) or partial.
+Write your name in the reviewer column and the date (YYYY-MM-DD) in the date column.
+A second reviewer uses second_decision, second_reviewer and second_date.
+
+This sample contains some control items. Which rows are control items is not disclosed.
+Judge every row on its own merits.
