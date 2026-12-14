@@ -108,3 +108,11 @@ Note: MASTER_PLAN's M5 is the summary generator; this brief is logged as the cla
 - **Demo index:** pilot + demo topics, 676 papers; classical 25,434 chunks (all vectors reused), modern 5,771 chunks (4,026 reused, 1,745 embedded); manifest validation clean.
 - **Rank test:** the target paper was not retrieved by the topic query, so it is not in the index; rank not available for either audience. No ranking change was made.
 - **Tests:** pytest 395 passed; npm 47/47; ruff clean.
+
+## 2026-12-14 — Owner decisions: lexicon import, spelling rule, licence-review metadata, gap fix
+
+- **Lexicon** (local build `/projects/sandbox/lexicon_local`, `--include-local`): `anvesha_demo_keywords_v1` gives 367 keyword pairs (252 approved, 115 proposed) and 36 spelling variants (proposed). Amidha has 2,004 proposed entries. 3 new review-queue items: Dantadhavana, Sharada and Virechana also match Amidha plant synonyms. The public Space build skips the source (local_only).
+- **Spelling rule:** demo run3 = the run1 topics plus `--spelling-variants`. Brahma Muhurta hits went from 531 to 532 (+1 = PMID 23781653, fetch rank 32). Ritucharya stayed at 51; Virechana and Nasya have no variants. Outside the demo topics (names only, unscreened): Vasanta +8, Basti +2, Hemanta +1.
+- **Rank test** (query "Brahma Muhurta", run3 index): local rank 1 of 3 sources; public: not a source (licence review), position 1 of 1 in `withheld_records`. The rule was added after the paper's spelling was known, so this is not independent evidence.
+- **Public display and gaps:** `withheld_records` (metadata only, one switch) and gap checks on all records (D-81, D-82). Proxy and browser updated.
+- **Tests:** pytest 401 passed; npm 48/48; ruff clean.
