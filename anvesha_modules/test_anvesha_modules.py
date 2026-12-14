@@ -316,3 +316,21 @@ def test_fix6_score_refuses_rows_that_do_not_match_the_key():
     key = {"items": key_items, "n_decoys": 4}
     with pytest.raises(ValueError, match="do not match the key"):
         srs.score(rows[:-1], key)
+
+
+def test_fix6_replace_swaps_only_chosen_decoys_and_reissues_ids():
+    rows, key_items = srs.build_sample(ENTRIES, "test_src", 0.2, seed=7)
+    key = {"source_id": "test_src", "category": "term", "n_decoys": 4, "items": key_items}
+    decoys = [k for k in key_items if k["kind"] == "decoy"]
+    target = decoys[0]
+    new_rows, new_items, new, gone = srs.replace_decoys(ENTRIES, key, [target["sample_id"]], seed=99)
+    pairs = {(k["term"], k["target_term"]) for k in new_items if k["kind"] == "decoy"}
+    assert gone == [(target["term"], target["target_term"])] and (target["term"], target["target_term"]) not in pairs
+    assert len(new) == 1 and len(pairs) == 4
+    assert {(d["term"], d["target_term"]) for d in decoys[1:]} <= pairs            # the other decoys stay
+    assert {k["entry_id"] for k in new_items if k["kind"] == "real"} == {k["entry_id"] for k in key_items if k["kind"] == "real"}
+    assert not ({r["sample_id"] for r in new_rows} & {r["sample_id"] for r in rows})   # ids cannot be matched across files
+    existing = {(e["term"].casefold(), e["target_term"].casefold()) for e in ENTRIES}
+    assert all((t.casefold(), k.casefold()) not in existing for t, k in new)
+    with pytest.raises(ValueError, match="not decoys"):
+        srs.replace_decoys(ENTRIES, key, [next(k["sample_id"] for k in key_items if k["kind"] == "real")], seed=1)
