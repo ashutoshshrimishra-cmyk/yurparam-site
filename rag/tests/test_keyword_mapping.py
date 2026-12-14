@@ -115,6 +115,15 @@ def test_review_import_keeps_relation_and_logs_note(tmp_path):
     assert {item["imported_by"] for item in log} == {"owner-reported"} and log[0]["note"] == "TEST owner-reported approval"
 
 
+def test_review_import_refuses_second_review_sample_with_controls(tmp_path):
+    lx.build_lexicon(tmp_path / "lex", {"allowed_licences": ["CC-BY-4.0"], "sources": [source(tmp_path)]})
+    before = (tmp_path / "lex" / "lexicon.jsonl").read_bytes()
+    sample = "sample_id,term,target_term,relation,decision,reviewer,date,note\ns1,Testa Kala,gamma,approximate,y,TEST,2026-12-15,\n"
+    with pytest.raises(lx.LexiconError, match="sample_id"):
+        lx.import_review(tmp_path / "lex", sample)
+    assert (tmp_path / "lex" / "lexicon.jsonl").read_bytes() == before
+
+
 def test_outputs_tool_on_synthetic_text(tmp_path):
     import importlib.util
 
