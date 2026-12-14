@@ -124,6 +124,43 @@ def _cards(response: Mapping[str, Any], collection: str, use_expanded: bool,
     return out
 
 
+def _paper_keys(card: Mapping[str, Any]) -> set[str]:
+    keys = {str(card.get("record_id") or card.get("chunk_id"))}
+    title = re.sub(r"\W+", " ", str((card.get("citation") or {}).get("title") or "")).strip().casefold()
+    if title:
+        keys.add(f"title:{title}")
+    return keys
+
+
+def _withheld_cards(response: Mapping[str, Any], use_expanded: bool, shown: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Modern cards the arbiter withheld for licence reasons, one per paper, minus papers already shown."""
+    seen: set[str] = set()
+    for card in shown:
+        seen |= _paper_keys(card)
+    out = []
+    for card in response.get("licence_withheld") or []:
+        if card.get("query_variant") == "expanded" and not use_expanded:
+            continue
+        keys = _paper_keys(card)
+        if keys & seen:
+            continue
+        seen |= keys
+        out.append(card)
+    return out
+
+
+def _modern_gap_keys(cards: Sequence[Mapping[str, Any]], strong: set[str]) -> set[str]:
+    if not cards:
+        return {"no_modern"}
+    evidence = [card.get("evidence") or ev.card_evidence(card) for card in cards]
+    keys = set()
+    if not any(item["study_type"] in strong for item in evidence):
+        keys.add("no_strong_design")
+    if all("abstract_only" in (item.get("flags") or []) for item in evidence):
+        keys.add("abstract_only")
+    return keys
+
+
 def _decide(log: list[dict[str, Any]], card: Mapping[str, Any], decision: str, reason: str) -> None:
     for entry in log:
         if entry["id"] == card.get("chunk_id") and entry.get("decision") is None:
@@ -211,7 +248,10 @@ def build_response(
     for card in modern_all + classical_all:
         if card.get("chunk_id") not in usable_ids:
             _decide(screening, card, "excluded", "coverage_below_minimum")
-    tiers = et.tiers_for(question, {"modern": modern_cards, "classical": classical_cards}, config)
+    # Records hidden from this audience by licence still count for tiers and gap checks.
+    hidden_all = _withheld_cards(pipeline, use_expanded, modern_all)
+    hidden_cards = et.usable(question, hidden_all, config)
+    tiers = et.tiers_for(question, {"modern": modern_cards + hidden_cards, "classical": classical_cards}, config)
     sources: list[dict[str, Any]] = []
     findings: list[dict[str, Any]] = []
     studies: list[dict[str, Any]] = []
@@ -268,17 +308,21 @@ def build_response(
     withheld = sum(1 for d in dropped if d.get("collection") == "classical" and "licence" in str(d.get("reason")))
     gaps_text = config["gaps"]
     gaps: list[str] = []
+    displayed = modern_cards[: int(limits["max_sources"])]
+    undisplayed = modern_cards[int(limits["max_sources"]):] + hidden_cards
+    all_modern = displayed + undisplayed
+    not_displayed = len(undisplayed)
     if pipeline.get("route") == "emergency":
         pass
     else:
-        if not sources:
-            gaps.append(gaps_text["no_modern"])
-        else:
-            strong = set(config["strong_study_types"])
-            if not any(s["study_type"] in strong for s in sources):
-                gaps.append(gaps_text["no_strong_design"])
-            if all(s["abstract_only"] for s in sources):
-                gaps.append(gaps_text["abstract_only"])
+        strong = set(config["strong_study_types"])
+        on_all = _modern_gap_keys(all_modern, strong)
+        on_shown = _modern_gap_keys(displayed, strong)
+        for key in ("no_modern", "no_strong_design", "abstract_only"):
+            if key in on_all:
+                gaps.append(gaps_text[key])
+            elif key in on_shown:   # true for the displayed records only: say so
+                gaps.append(gaps_text["not_displayed"][key].format(n=len(displayed), m=not_displayed))
         if withheld:
             gaps.append(gaps_text["classical_withheld"].format(n=withheld))
         elif not classical_refs:
@@ -287,7 +331,7 @@ def build_response(
             gaps.append(gaps_text["classical_unnumbered"].format(n=rejected_refs))
         if pipeline.get("partial"):
             gaps.append(gaps_text["partial"])
-        if (modern_all or classical_all) and tiers["overall"] == "none":
+        if (modern_all or classical_all or hidden_all) and tiers["overall"] == "none":
             gaps.append(gaps_text["none_tier"])
         elif tiers["overall"] == "weak":
             gaps.append(gaps_text["weak_tier"])
@@ -300,9 +344,43 @@ def build_response(
         "number_screened": len(screening),
         "number_included": len(sources) + len(classical_refs),
         "classical_withheld": withheld,
+        "number_not_displayed": not_displayed,
     }
-    matrix = ge.evidence_matrix(studies, classical_refs)
-    gap_candidates = [] if pipeline.get("route") == "emergency" else ge.run_rules(question, matrix, coverage, tier_config=config)
+    matrix = ge.evidence_matrix(studies, classical_refs)   # displayed rows only; this one is returned
+    gap_candidates: list[dict[str, Any]] = []
+    suppressed: list[str] = []
+    if pipeline.get("route") != "emergency":
+        # Rules run on every retrieved record; records not displayed get ids N1, N2, … (never listed).
+        hidden_studies = [{**se.extract_study(card), "evidence_id": f"N{i}"} for i, card in enumerate(undisplayed, start=1)]
+        full_matrix = ge.evidence_matrix(studies + hidden_studies, classical_refs)
+        gap_candidates = ge.run_rules(question, full_matrix, coverage, tier_config=config)
+        if not_displayed:
+            shown_only = {item["rule_id"] for item in ge.run_rules(question, matrix, coverage, tier_config=config)}
+            fired = {item["rule_id"] for item in gap_candidates}
+            suppressed = sorted(shown_only - fired)
+            note = gaps_text["gap_candidate_basis"].format(n=len(displayed), m=not_displayed)
+            for item in gap_candidates:
+                if item["rule_id"] not in shown_only or any(e.startswith("N") for e in item["evidence_ids"]):
+                    item["basis_note"] = note
+
+    review_cfg = config.get("public_review_metadata") or {}
+    withheld_records = None
+    if hidden_cards and review_cfg.get("enabled"):
+        fields = list(review_cfg["fields"])
+        listed = hidden_cards[: int(review_cfg["max_records"])]
+        records = []
+        for card in listed:
+            citation = card.get("citation") or {}
+            values = {"title": citation.get("title") or card.get("title"), "journal": citation.get("journal"),
+                      "year": citation.get("year"), "pmid": citation.get("pmid"), "doi": citation.get("doi"),
+                      "url": source_url(citation)}
+            records.append({key: values.get(key) for key in fields})   # never the abstract text
+        withheld_records = {"count": len(hidden_cards), "label": review_cfg["label"].format(n=len(hidden_cards)),
+                            "fields": fields, "records": records}
+        listed_ids = {card.get("chunk_id") for card in listed}
+        for entry in screening:
+            if entry["id"] in listed_ids:
+                entry["reason"] = f"{entry['reason']}; metadata only listed (title, journal, year, link)"
 
     if sources or classical_refs:
         words = config["count_words"]
@@ -312,6 +390,8 @@ def build_response(
             answer += " " + config["answer_finding_template"].format(n=findings[0]["source"], text=findings[0]["text"])
     else:
         answer = ""
+    if withheld_records:
+        answer = f"{answer} {review_cfg['answer_text'].format(label=withheld_records['label'])}".strip()
     return {
         "answer": answer,
         "sources": sources,
@@ -321,6 +401,7 @@ def build_response(
         "gap_candidates": gap_candidates,
         # Reviewer-approved bridges only; proposals (lexicon, AyurParam) are never shown.
         "concept_bridges": [] if pipeline.get("route") == "emergency" else cm.bridges_for(question, concept_mappings, config),
+        "withheld_records": withheld_records,
         "evidence_matrix": matrix,
         "meta": {
             "schema": API_SCHEMA,
@@ -338,6 +419,9 @@ def build_response(
                 for e in expansions
             ],
             "classical_withheld_by_licence": withheld,
+            "modern_withheld_by_licence": len(hidden_cards),
+            "modern_not_displayed": not_displayed,
+            "gap_rules_not_true_for_all_records": suppressed,
             "evidence_tier": tiers,
             "search_log": search_log(question, pipeline, screening, index_info),
             "not_usable_low_coverage": {"modern": len(modern_all) - len(modern_cards), "classical": len(classical_all) - len(classical_cards)},

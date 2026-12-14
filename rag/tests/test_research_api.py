@@ -69,18 +69,18 @@ class FakeIndex:
         return [Hit(i + 1, 1.0 / (61 + i), f"{collection}-rrf", dict(r), ["words"]) for i, r in enumerate(rows[:top_k])]
 
 
-def run(question, index, lexicon=None, audience="public"):
+def run(question, index, lexicon=None, audience="public", api_config=None):
     config = qr.load_query_config()
     lexicon = lexicon or lx.Lexicon([], config["lexicon"])
     citation_index = ra.citation_index_from_chunks(CLASSICAL)
     wrapped = ra.LaneOverrideIndex(index, LANES)
     return asyncio.run(ra.answer_question(question, index=wrapped, lexicon=lexicon, query_config=config,
-                                          citation_index=citation_index, audience=audience))
+                                          citation_index=citation_index, audience=audience, config=api_config))
 
 
 def test_response_fields_and_sources_from_metadata():
     out = run("early waking fatigue", FakeIndex())
-    assert set(out) == {"answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "evidence_matrix", "meta"}
+    assert set(out) == {"answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "withheld_records", "evidence_matrix", "meta"}
     assert all(g["status"] == "candidate" for g in out["gap_candidates"])
     assert out["evidence_matrix"]["studies"][0]["design"] == "rct"
     assert out["gap_candidates"][0]["coverage"]["number_screened"] == 6
@@ -181,3 +181,55 @@ def test_unverified_classical_reference_is_logged():
     reasons = {e["id"]: e["reason"] for e in out["meta"]["search_log"]["screening"]}
     assert reasons["k2"] == "citation_check:internal_reference_not_a_verse_number"
 
+
+
+# --- records hidden by licence (abstract-only, review lane) ---------------------------------------
+
+HIDDEN_RCT_TEXT = "TEST hidden abstract: early waking reduced fatigue scores compared with placebo in 120 adults."
+SHOWN_SURVEY = modern("s1", "TEST survey of early waking and fatigue", "Early waking was associated with lower fatigue in 300 adults.",
+                      "Journal Article")
+HIDDEN_RCT = modern("h1", "TEST randomized trial of early waking and fatigue", HIDDEN_RCT_TEXT, "Randomized Controlled Trial",
+                    lane="review", content_source="abstract_metadata")
+
+
+def test_hidden_rct_changes_the_public_gap_text_not_the_truth():
+    index = FakeIndex(classical_rows=[], modern_rows=[SHOWN_SURVEY, HIDDEN_RCT])
+    public, local = run("early waking fatigue", index), run("early waking fatigue", index, audience="local")
+    assert [s["title"] for s in public["sources"]] == [SHOWN_SURVEY["title"]]
+    plain = "None of the retrieved studies is a randomized controlled trial, systematic review or meta-analysis."
+    assert plain not in public["gaps"] and plain not in local["gaps"]
+    assert ("None of the displayed studies is a randomized controlled trial, systematic review or meta-analysis, but at least "
+            "one retrieved study that is not displayed is; based on 1 displayed records; 1 more not displayed.") in public["gaps"]
+    assert "MET-1" not in {g["rule_id"] for g in public["gap_candidates"]}
+    # MET-3 too: the hidden trial states a placebo comparator.
+    assert public["meta"]["gap_rules_not_true_for_all_records"] == ["MET-1", "MET-3"]
+    assert public["meta"]["modern_withheld_by_licence"] == 1 and local["meta"]["modern_withheld_by_licence"] == 0
+
+
+def test_hidden_records_listed_as_metadata_only():
+    out = run("early waking fatigue", FakeIndex(classical_rows=[], modern_rows=[SHOWN_SURVEY, HIDDEN_RCT]))
+    listed = out["withheld_records"]
+    assert listed["count"] == 1 and listed["label"] == "1 records not displayed (licence review)"
+    assert listed["records"] == [{"title": HIDDEN_RCT["title"], "journal": "TEST Journal", "year": 2024, "pmid": "12345678",
+                                  "doi": None, "url": "https://europepmc.org/article/MED/12345678"}]
+    assert "1 records not displayed (licence review)" in out["answer"]
+    import json
+    dumped = json.dumps(out)
+    assert "TEST hidden abstract" not in dumped                     # the abstract text never leaves the API
+    assert [r["design"] for r in out["evidence_matrix"]["studies"]] == [None]   # matrix lists displayed rows only
+
+
+def test_metadata_switch_off_hides_list_but_gaps_still_count_hidden():
+    config = ra.load_config()
+    config = {**config, "public_review_metadata": {**config["public_review_metadata"], "enabled": False}}
+    out = run("early waking fatigue", FakeIndex(classical_rows=[], modern_rows=[SHOWN_SURVEY, HIDDEN_RCT]), api_config=config)
+    assert out["withheld_records"] is None and "licence review" not in out["answer"]
+    assert any("1 more not displayed" in gap for gap in out["gaps"])
+
+
+def test_only_hidden_records_is_not_reported_as_nothing_retrieved():
+    out = run("early waking fatigue", FakeIndex(classical_rows=[], modern_rows=[HIDDEN_RCT]))
+    assert "No modern study was retrieved for this question." not in out["gaps"]
+    assert ("No modern study can be displayed for this question; based on 0 displayed records; 1 more not displayed."
+            in out["gaps"])
+    assert out["sources"] == [] and out["withheld_records"]["count"] == 1
