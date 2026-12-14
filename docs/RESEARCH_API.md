@@ -26,7 +26,12 @@ Added in M6/M7 (14 Dec 2026):
 - `meta.evidence_tier`: strong / weak / none → evidence_found / related_evidence_only / insufficient_evidence (`rag/evidence_tiers.py`, thresholds uncalibrated).
 - `meta.search_log`: databases (with index query and build date), queries used, request date, and an included/excluded decision with reason for every retrieved item.
 
-The website proxy passes `answer, sources, classical_refs, findings, gaps, gap_candidates, concept_bridges, search_log` (summary counts only) on, with types and URLs checked (`sanitizeResearch`); a gap status other than an expert flag is forced to `candidate`.
+Added on 14 Dec 2026 (owner decisions):
+
+- `withheld_records`: `{count, label: "N records not displayed (licence review)", fields, records: [{title, journal, year, pmid, doi, url}]}` for public-audience modern records in licence lane `review` (abstract-only), or `null`. Abstract text is never included. Switch: `research_api_config.json` `public_review_metadata.enabled` (on). When it is on, the answer also gets one sentence with the count. The arbiter keeps these cards in `licence_withheld`, apart from the shown groups, so the generator never sees them.
+- Gaps on all retrieved records: the gap sentences, the evidence tier and the gap rules use every retrieved record that covers the question, including records over the display limit and records hidden by licence. If records that are not displayed change a result, the gap says so ("based on N displayed records; M more not displayed"). Matching gap candidates get a `basis_note`, and records that are not displayed are referenced as `N1, N2, …`. `evidence_matrix` still lists displayed rows only. `meta.gap_rules_not_true_for_all_records` lists rules that fire on displayed rows but not on all records.
+
+The website proxy passes `answer, sources, classical_refs, findings, gaps, gap_candidates, concept_bridges, withheld_records, search_log` (summary counts only) on, with types and URLs checked (`sanitizeResearch`). A gap status other than an expert flag is forced to `candidate`. `withheld_records` passes metadata fields only, whatever upstream sends. The browser (`assets/explore.js`, `index.html`) appends the list as plain text under the answer.
 
 ## Rules (no model writes any field)
 
