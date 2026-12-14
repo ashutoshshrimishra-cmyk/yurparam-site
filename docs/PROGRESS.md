@@ -99,3 +99,12 @@ Note: MASTER_PLAN's M5 is the summary generator; this brief is logged as the cla
 - **Real-data smoke (sandbox, public audience):** "Brahma Muhurta" via the staged Space app: 24 items screened, 3 included; tier strong; gap candidates INT-1, OUT-1, MET-1, MET-3, MET-4; no concept bridges (none reviewed). Extraction on 3 real abstracts: every span verbatim. Not results.
 - **Tests:** pytest 382 passed; npm 47/47; ruff clean.
 - **Not run:** any expert evaluation; Space deploy; A/B wiring to the real generator.
+
+## 2026-12-14 — Owner keyword file: loader, review outputs, demo fetch (code only)
+
+- **Code:** `rag/keyword_mapping.py` (parser; names split on " / ", keywords on ";"), lexicon loader `keyword_mapping_text`, `tools/keyword_mapping_outputs.py` (local reviewer CSV, proposed mapping labels, classical search terms), `tools/demo_fetch.py` (Europe PMC demo fetch, merged with the pilot corpus, search log; `--build-only`, `--reuse-vectors`), `unified_index.vectors_with_reuse` (copies vectors only for same chunk ID and same text).
+- **Data:** the owner file, its outputs, the demo corpus and the demo index stay outside the repository until the owner confirms the repository is private.
+- **Blocked:** registering the keyword source in the lexicon needs a licence id for owner-supplied content; the allow-list has none (stop rule).
+- **Demo index:** pilot + demo topics, 676 papers; classical 25,434 chunks (all vectors reused), modern 5,771 chunks (4,026 reused, 1,745 embedded); manifest validation clean.
+- **Rank test:** the target paper was not retrieved by the topic query, so it is not in the index; rank not available for either audience. No ranking change was made.
+- **Tests:** pytest 395 passed; npm 47/47; ruff clean.
