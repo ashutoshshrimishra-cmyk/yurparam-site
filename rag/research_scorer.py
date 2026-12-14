@@ -30,7 +30,8 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
 import evidence as ev
-from claim_check import CITATION_RE, deva_ratio, split_claims, verify_claims
+from answer_guards import answer_language_ok
+from claim_check import CITATION_RE, split_claims, verify_claims
 
 DEFAULT_CONFIG = Path(__file__).with_name("research_scorer_config.json")
 DESIGN_ALIASES = {
@@ -231,11 +232,8 @@ def template_design_conflict(sentence: str, sources: Sequence[Mapping[str, Any]]
 
 
 def language_ok(answer: str, language: str, config: Mapping[str, Any]) -> bool:
-    ratio = deva_ratio(re.sub(r"\[[^\]]*\]", " ", answer))
-    if language == "hi":
-        return ratio >= 0.5
-    # English and Hinglish are written in Latin script.
-    return ratio < 0.1
+    """Same rule as the website's guard (answer_guards.answer_language_ok)."""
+    return answer_language_ok(answer, language)
 
 
 def contains_any(text: str, phrases: Iterable[str]) -> bool:

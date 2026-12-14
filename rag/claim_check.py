@@ -19,8 +19,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
+import answer_guards as ag
 from evidence import load_evidence_config
 
 CITATION_RE = re.compile(r"\[(\s*\d+\s*(?:[,;–-]\s*\d+\s*)*)\]")
@@ -159,6 +160,7 @@ def verify_claims(
     config: Mapping[str, Any] | None = None,
     claim_language: str | None = None,
     semantic_support: Callable[[str, Sequence[str]], float] | None = None,
+    vocabulary: Iterable[str] | None = None,
 ) -> dict[str, Any]:
     """``sources``: numbered cards ``{number, chunk_id, text, citation?, evidence?}``.
 
@@ -169,6 +171,8 @@ def verify_claims(
     """
     config = config or load_evidence_config()
     rules = config["claim_check"]
+    guards = ag.settings(rules)
+    vocab = set(vocabulary or ())
     stopwords = {_fold(w) for w in rules["stopwords_en"] + rules["stopwords_hi"]}
     by_number = {int(source["number"]): source for source in sources}
     design_words = config["claim_design_words"]
@@ -213,6 +217,13 @@ def verify_claims(
             if missing:
                 fake_ids.extend(missing)
                 reason = "identifier_not_in_cited_source"
+        cited_texts = [str(source.get("text") or "") for source in cited]
+        if not reason and ag.unquoted_spans(body, cited_texts, int(guards["quote_min_words"])):
+            reason, evidence = "quote_not_in_cited_source", "; ".join(ag.unquoted_spans(body, cited_texts, int(guards["quote_min_words"])))[:200]
+        if not reason:
+            garbled = ag.mangled_words(body, cited_texts, vocab, int(guards["mangled_min_len"]))
+            if garbled:
+                reason, evidence = "garbled_word", ", ".join(garbled[:3])
         if not reason:
             # Identifiers were checked above; their digits are not study numbers.
             without_ids = PMCID_RE.sub(" ", PMID_RE.sub(" ", DOI_RE.sub(" ", body)))
@@ -258,6 +269,20 @@ def verify_claims(
         else:
             kept.append({**record, "support": round(support or 0.0, 3), "support_method": method})
 
+    all_texts = [str(source.get("text") or "") for source in sources]
+    share = ag.unknown_share(generated, all_texts, vocab, int(guards["unknown_min_len"]))
+    language_ok = ag.answer_language_ok(generated, claim_language, int(guards["language_min_letters"]),
+                                        float(guards["hindi_min_deva_share"]), float(guards["latin_max_deva_share"]))
+    answer_checks = {
+        "language_ok": language_ok,
+        "unknown_share_indic": share,
+        "garbled": share is not None and share > float(guards["max_unknown_indic"]),
+    }
+    if not language_ok or answer_checks["garbled"]:
+        # The whole answer is unusable: show source cards only.
+        dropped.extend({**claim, "reason": "answer_wrong_language" if not language_ok else "answer_garbled", "support": claim.get("support")}
+                       for claim in kept)
+        kept = []
     mode = "summary" if kept else "source_cards_only"
     return {
         "mode": mode,
@@ -265,6 +290,7 @@ def verify_claims(
         "dropped": dropped,
         "fake_ids": fake_ids,
         "fake_id_count": len(fake_ids),
+        "answer_checks": answer_checks,
         "message_key": None if kept else "summary.source_cards_only",
         "removed_key": "summary.claims_removed" if dropped and kept else None,
         "verifier": "claim_check.verify_claims (lexical, deterministic)",
