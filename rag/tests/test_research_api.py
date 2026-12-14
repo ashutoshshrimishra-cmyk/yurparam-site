@@ -80,7 +80,10 @@ def run(question, index, lexicon=None, audience="public"):
 
 def test_response_fields_and_sources_from_metadata():
     out = run("early waking fatigue", FakeIndex())
-    assert set(out) == {"answer", "sources", "classical_refs", "findings", "gaps", "meta"}
+    assert set(out) == {"answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "evidence_matrix", "meta"}
+    assert all(g["status"] == "candidate" for g in out["gap_candidates"])
+    assert out["evidence_matrix"]["studies"][0]["design"] == "rct"
+    assert out["gap_candidates"][0]["coverage"]["number_screened"] == 4   # unique usable-stage cards; see search_log
     first = out["sources"][0]
     assert first == {**first, "title": "TEST trial of early waking", "journal": "TEST Journal", "year": 2024,
                      "study_type": "rct", "url": "https://europepmc.org/article/MED/12345678"}

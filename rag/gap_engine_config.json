@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "note": "Gap rules (M7). Statements are fixed text; every gap is a candidate until an expert flag confirms it. Thresholds are not calibrated.",
+  "strong_designs": ["rct", "meta_analysis", "systematic_review", "randomised controlled trial", "randomized controlled trial"],
+  "small_n": 50,
+  "count_units_not_people": ["studies", "trials", "articles", "rcts"],
+  "animal_or_in_vitro_groups": ["rats", "mice", "rodents", "animals", "cell line", "cell lines"],
+  "surrogate_outcome_pattern": "\\b(oxidative|antioxidant|marker|biomarker|enzyme|serum|level|levels|expression|catalase|superoxide|glutathione|cytokine|in vitro)\\b",
+  "direction": {
+    "null": "\\b(no (statistically )?significant (difference|change|effect)|did not differ|no effect|not (statistically )?significant(ly)?)\\b",
+    "effect": "\\b(significant(ly)?|reduc(ed|tion)|improv(ed|ement)|increas(ed|e)|decreas(ed|e)|restored|associated with)\\b"
+  },
+  "rules": {
+    "CO-1": {"category": "conceptual_operational", "statement": "The concept appears in the classical passages, but no retrieved study names it as an intervention, exposure, outcome or population."},
+    "CO-2": {"category": "conceptual_operational", "statement": "No verified classical passage was retrieved to define the concept the modern studies refer to."},
+    "POP-1": {"category": "population", "statement": "None of the retrieved studies states its population in the abstract."},
+    "POP-2": {"category": "population", "statement": "All retrieved studies that state a population studied animals or cells, not people."},
+    "INT-1": {"category": "intervention_exposure", "statement": "None of the retrieved studies states the intervention or exposure in the abstract."},
+    "INT-2": {"category": "intervention_exposure", "statement": "Only one retrieved study states an intervention or exposure; there is no second study to compare it with."},
+    "OUT-1": {"category": "outcome", "statement": "None of the retrieved studies states its outcomes in the abstract."},
+    "OUT-2": {"category": "outcome", "statement": "The stated outcomes are laboratory or surrogate markers only; no clinical outcome is stated."},
+    "MET-1": {"category": "methodological", "statement": "None of the retrieved studies is a randomized controlled trial, systematic review or meta-analysis."},
+    "MET-2": {"category": "methodological", "statement": "Only abstracts were available for the retrieved studies; full texts were not checked."},
+    "MET-3": {"category": "methodological", "statement": "None of the retrieved studies states a comparator or control group in the abstract."},
+    "MET-4": {"category": "methodological", "statement": "Every stated sample size is below 50 participants."},
+    "CON-1": {"category": "conflicting_evidence", "statement": "The retrieved studies report results in different directions (an effect in some, no difference in others)."}
+  }
+}
