@@ -272,7 +272,7 @@ def validate_licence_lane(lane: Any, source_id: str) -> None:
 
 
 def load_source_candidates(path: Path = DEFAULT_CANDIDATES_FILE) -> list[dict[str, Any]]:
-    """Pending and blocked sources. Validated, never fetched."""
+    """Pending, review (owner-set, local only) and blocked candidates. Validated, never fetched."""
     payload = json.loads(path.read_text(encoding="utf-8"))
     candidates = payload.get("candidates")
     if not isinstance(candidates, list):
@@ -284,8 +284,11 @@ def load_source_candidates(path: Path = DEFAULT_CANDIDATES_FILE) -> list[dict[st
             raise IngestError(f"Invalid or duplicate candidate source_id {source_id!r}")
         seen.add(source_id)
         validate_licence_lane(candidate.get("licence_lane"), source_id)
-        if candidate["licence_lane"]["status"] not in {"pending", "blocked"}:
-            raise IngestError(f"Candidate {source_id} must be pending or blocked; move cleared sources to the registry")
+        lane = candidate["licence_lane"]
+        if lane["status"] not in {"pending", "blocked", "review"}:
+            raise IngestError(f"Candidate {source_id} must be pending, review or blocked; move cleared sources to the registry")
+        if lane["status"] == "review" and not (lane.get("decided_by") and "local" in str(lane.get("scope", ""))):
+            raise IngestError(f"Candidate {source_id}: a review lane needs decided_by and a local-only scope")
     return candidates
 
 

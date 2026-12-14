@@ -41,7 +41,10 @@ def test_registry_entries_all_have_valid_lanes():
 def test_candidates_are_pending_or_blocked_and_not_in_registry():
     candidates = c.load_source_candidates()
     registry_ids = {source["source_id"] for source in json.loads((RAG / "classical_sources.json").read_text())["sources"]}
-    assert {item["licence_lane"]["status"] for item in candidates} == {"pending", "blocked"}
+    assert {item["licence_lane"]["status"] for item in candidates} == {"pending", "blocked", "review"}
+    review = [item for item in candidates if item["licence_lane"]["status"] == "review"]
+    assert [item["source_id"] for item in review] == ["gulabkunverba_1949"]
+    assert review[0]["licence_lane"]["redistribution_allowed"] is False and "local" in review[0]["licence_lane"]["scope"]
     assert not registry_ids & {item["source_id"] for item in candidates}
     blocked = {item["source_id"] for item in candidates if item["licence_lane"]["status"] == "blocked"}
     assert {"gretil_caraka_parts", "dcs_hellwig", "wisdomlib_viewer", "source_library"} <= blocked
@@ -95,3 +98,11 @@ def test_cleared_without_redistribution_is_not_exported():
     passage = {"source": {"source_id": "s", "licence_lane": lane("cleared", False)}, "internal_reference": "r"}
     public, report = c.public_export_passages([passage])
     assert public == [] and list(report["excluded_sources"]) == ["s (licence_lane: cleared, redistribution_allowed: False)"]
+
+
+def test_review_candidate_needs_owner_and_local_scope(tmp_path):
+    path = tmp_path / "candidates.json"
+    path.write_text(json.dumps({"candidates": [{"source_id": "abc_source", "licence_lane": lane("review")}]}))
+    with pytest.raises(c.IngestError, match="local-only"):
+        c.load_source_candidates(path)
+
