@@ -63,11 +63,30 @@ def source(tmp_path):
 def test_loader_builds_approximate_proposed_entries(tmp_path):
     src = source(tmp_path)
     manifest = lx.build_lexicon(tmp_path / "lex", {"allowed_licences": ["CC-BY-4.0"], "sources": [src]})
-    entries = lx.read_entries(tmp_path / "lex")
-    assert manifest["entry_count"] == len(entries) == 9
-    assert {e.relation for e in entries} == {"approximate"} and {e.status for e in entries} == {"proposed"}
+    everything = lx.read_entries(tmp_path / "lex")
+    entries = [e for e in everything if e.category == "term"]
+    variants = [e for e in everything if e.category == "spelling_variant"]
+    assert manifest["entry_count"] == len(everything) == len(entries) + len(variants) and len(entries) == 9
+    assert {e.relation for e in entries} == {"approximate"} and {e.status for e in everything} == {"proposed"}
     assert {e.concept_id for e in entries if e.term == "Testd Nirlekhan"} == {"ayurveda:testd_nirlekhana"}
     assert all("row_status:" in e.note for e in entries)
+    assert {e.relation for e in variants} == {"exact"}
+    assert {(e.term, e.target_term) for e in variants if e.target_term == "Testa Kala"} == {
+        ("Testa-Kala", "Testa Kala"), ("Thestha Kala", "Testa Kala"), ("Thestha-Kala", "Testa Kala")}
+
+
+def test_spelling_rule_is_general():
+    assert km.spelling_variants("Brahma Muhurta") == ["Brahma-Muhurta", "Brahma Muhurtha", "Brahma-Muhurtha"]
+    assert km.spelling_variants("Swasthavritta") == ["Swastavritta"]   # 'th' → 't'; doubled 'tt' kept
+    assert km.spelling_variants("Pitta") == [] and km.spelling_variants("Nasya") == []
+    assert "Ritu anusara" in km.spelling_variants("Ritu-anusara")
+
+
+def test_local_only_source_is_skipped_unless_asked(tmp_path):
+    src = {**source(tmp_path), "scope": "local_only"}
+    decisions = {"allowed_licences": ["CC-BY-4.0"], "sources": [src]}
+    assert lx.build_lexicon(tmp_path / "public", decisions)["entry_count"] == 0
+    assert lx.build_lexicon(tmp_path / "local", decisions, include_local=True)["entry_count"] > 0
 
 
 def test_local_data_checksum_is_enforced(tmp_path):

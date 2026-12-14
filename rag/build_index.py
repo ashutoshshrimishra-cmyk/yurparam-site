@@ -22,7 +22,7 @@ from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any, Iterator, Sequence
+from typing import Any, Iterator, Mapping, Sequence
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -686,7 +686,10 @@ def fetch_corpus(
     session: requests.Session,
     timeout: float,
     fresh: bool,
+    reuse: Mapping[str, Paper] | None = None,
 ) -> list[Paper]:
+    """``reuse``: papers fetched earlier (same paper_id) are taken as they are instead of
+    downloading their full text again."""
     corpus_path = output_dir / "corpus.jsonl"
     checkpoint_path = output_dir / "checkpoint.json"
     if fresh:
@@ -735,7 +738,7 @@ def fetch_corpus(
             candidate_id = stable_paper_id(record)
             if candidate_id in known_ids:
                 continue
-            paper = record_to_paper(record, session, timeout)
+            paper = reuse[candidate_id] if reuse and candidate_id in reuse else record_to_paper(record, session, timeout)
             papers.append(paper)
             known_ids.add(paper.paper_id)
             if len(papers) >= max_papers:

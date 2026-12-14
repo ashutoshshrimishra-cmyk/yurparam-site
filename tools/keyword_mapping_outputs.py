@@ -95,13 +95,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--alias", action="append", default=[])
     parser.add_argument("--exclude-from-approval", action="append", default=[])
     args = parser.parse_args(argv)
+    # Owner data may live in the private repository only under data/ (see data/owner/README.md).
     for path in (args.data, args.out):
-        try:
-            path.resolve().relative_to(ROOT)
-            print(f"refusing: {path} is inside the repository; owner data stays outside it")
+        resolved = path.resolve()
+        if resolved.is_relative_to(ROOT) and not resolved.is_relative_to(ROOT / "data"):
+            print(f"refusing: {path} is inside the repository but not under data/")
             return 2
-        except ValueError:
-            pass
     aliases = dict(item.split("=", 1) for item in args.alias)
     parsed = km.parse(args.data.read_text(encoding="utf-8"))
     args.out.mkdir(parents=True, exist_ok=True)
