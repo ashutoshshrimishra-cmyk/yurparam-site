@@ -13,6 +13,7 @@ The lexicon source that reads this folder has `scope: local_only`, so `lexicon.b
 | `demo_topics_run*.json` | Demo fetch topic specs (`tools/demo_fetch.py`). Run 3 uses the run 1 topics with `--spelling-variants`. |
 | `demo_runs/*_search_log.json` | Europe PMC demo fetch logs: query, date, database, hit count and a screening decision per fetched item. |
 | `demo_runs/*_rank_test*.json`, `rank_test.py` | Rank test results for PMID 23781653 (query "Brahma Muhurta") and the script used. Local = lexicon with this source; public = the Space lexicon (this source skipped). |
+| `review/second_review_sample_v1.csv` + `_INSTRUCTIONS.txt` | Second-review sample: the 115 rows still proposed plus 29 control (decoy) pairs (20.1 %), shuffled. Built by `anvesha_modules/second_review_sample.py build`. The key (which rows are controls, and the seed) is **not** in the repository: `/projects/sandbox/owner_private/second_review_key_v1.json` (mode 600). Keep a private copy; without it the sample cannot be scored. Never import this file directly: run `score` first (`lexicon.py import-review` refuses it). |
 | `demo_runs/spelling_variant_hits.json` | Europe PMC hit counts per name, with and without the spelling variants (names only, not screened). |
 
 Part 4 of the owner file is not evidence and is not stored anywhere else. Only its PMID is used, for the rank test.
