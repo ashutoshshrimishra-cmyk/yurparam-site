@@ -30,7 +30,7 @@ function fakeResponse() {
   return res;
 }
 
-const silentLogger = { error() {} };
+const silentLogger = { error() {}, warn() {} };
 
 // Stand-in for @gradio/client: records connect() and predict() calls. TEST DATA only.
 function fakeGradio({ answer = "Dinacharya is a daily routine.", calls = [], predict } = {}) {
@@ -170,7 +170,38 @@ describe("chat handler, clinical Space (no AYURPARAM_RAG_API_URL)", () => {
     const res = await call(handler, { method: "POST", body: { data: ["Hello"] } });
     assert.equal(res.statusCode, 200);
     assert.match(res.payload.answer, /AyurParam/);
+    assert.equal(res.payload.mode, "model");
     assert.equal(calls.length, 0);
+  });
+
+  it("does not treat a real Hindi question that starts with a greeting as a greeting", async () => {
+    const calls = [];
+    const handler = createChatHandler({ fetchImpl: noFetch, connectGradio: fakeGradio({ calls }), env: {}, logger: silentLogger });
+    const res = await call(handler, { method: "POST", body: { data: ["hi, वात दोष क्या है?"] } });
+    assert.equal(res.statusCode, 200);
+    assert.equal(calls.filter((c) => c.kind === "predict").length, 1);
+    assert.equal(calls.find((c) => c.kind === "predict").payload.message, "hi, वात दोष क्या है?");
+  });
+
+  it("answers keyboard mash itself and does not call the model", async () => {
+    const calls = [];
+    const handler = createChatHandler({ fetchImpl: noFetch, connectGradio: fakeGradio({ calls }), env: {}, logger: silentLogger });
+    const res = await call(handler, { method: "POST", body: { data: ["fcdfcsd"] } });
+    assert.equal(res.statusCode, 200);
+    assert.match(res.payload.answer, /could not understand/);
+    assert.equal(res.payload.mode, "model");
+    assert.equal(calls.length, 0);
+    const devanagari = [];
+    await call(createChatHandler({ fetchImpl: noFetch, connectGradio: fakeGradio({ calls: devanagari }), env: {}, logger: silentLogger }),
+      { method: "POST", body: { data: ["वात"] } });
+    assert.equal(devanagari.filter((c) => c.kind === "predict").length, 1);
+  });
+
+  it("warns when the research API URL is missing", async () => {
+    const logged = [];
+    const handler = createChatHandler({ fetchImpl: noFetch, connectGradio: fakeGradio(), env: {}, logger: { error() {}, warn: (m) => logged.push(m) } });
+    await call(handler, { method: "POST", body: { data: ["Agni?"] } });
+    assert.match(logged.join(" "), /AYURPARAM_RAG_API_URL is not set/);
   });
 
   it("sends only the trimmed question to /chat and returns the answer", async () => {
@@ -181,7 +212,7 @@ describe("chat handler, clinical Space (no AYURPARAM_RAG_API_URL)", () => {
       body: { data: ["  Dinacharya?  ", ["injected history"]], session_hash: "x", fn_index: 99 }
     });
     assert.equal(res.statusCode, 200);
-    assert.deepEqual(res.payload, { answer: "Dinacharya is a daily routine." });
+    assert.deepEqual(res.payload, { answer: "Dinacharya is a daily routine.", mode: "model" });
     assert.equal(calls[0].origin, new URL(DEFAULT_CHAT_API_URL).origin);
     // The Space's /chat endpoint takes one input (message); client-sent history is dropped.
     assert.deepEqual(calls[1], { kind: "predict", endpoint: "/chat", payload: { message: "Dinacharya?" } });
@@ -268,7 +299,9 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     assert.equal(calls[0].url, "https://example-rag.hf.space/search");
     assert.deepEqual(JSON.parse(calls[0].options.body), { question: "Brahma Muhurta" });
     assert.equal(calls[0].options.headers.Authorization, "Bearer TEST-RAG-TOKEN");
-    assert.deepEqual(Object.keys(res.payload), ["answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "withheld_records", "search_log"]);
+    assert.deepEqual(Object.keys(res.payload), ["answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "withheld_records", "search_log", "mode", "emergency"]);
+    assert.equal(res.payload.mode, "research");
+    assert.equal(res.payload.emergency, null);
     assert.equal(res.payload.gap_candidates[0].status, "candidate");          // "verified" from upstream is not trusted
     assert.equal(res.payload.gap_candidates[0].coverage, undefined);
     assert.deepEqual(res.payload.concept_bridges, [{ classical_term: "TESTnidra", modern_term: "TEST sleep", label: "partial" }]);
@@ -305,7 +338,7 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     const body = { answer: "", sources: [], classical_refs: [], findings: [], gaps: ["No modern study was retrieved for this question."] };
     const res = await call(createChatHandler({ fetchImpl: ragFetch({ body }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger }),
       { method: "POST", body: { data: ["xyz unknown"] } });
-    assert.deepEqual(res.payload, { ...body, gap_candidates: [], concept_bridges: [], withheld_records: null, search_log: null });
+    assert.deepEqual(res.payload, { ...body, gap_candidates: [], concept_bridges: [], withheld_records: null, search_log: null, mode: "research", emergency: null });
   });
 
   it("maps upstream errors to fixed messages", async () => {

@@ -25,7 +25,8 @@ import answer_guards as ag
 from evidence import load_evidence_config
 
 CITATION_RE = re.compile(r"\[(\s*\d+\s*(?:[,;–-]\s*\d+\s*)*)\]")
-SENTENCE_RE = re.compile(r"(?<=[.!?।])\s+|\n+")
+SENTENCE_RE = re.compile(r"(?<=[.!?।;])\s+|\n+")
+ABSTAIN_RE = re.compile(r"not enough evidence|do not address|does not address|sources do not", re.IGNORECASE)
 DOI_RE = re.compile(r"\b10\.\d{1,9}/[^\s\]\)\[,;]+", re.IGNORECASE)
 PMID_RE = re.compile(r"\bPMID[:\s]*(\d{4,9})\b", re.IGNORECASE)
 PMCID_RE = re.compile(r"\bPMC\d{4,9}\b", re.IGNORECASE)
@@ -187,6 +188,7 @@ def verify_claims(
         body = CITATION_RE.sub(" ", claim).translate(DEVANAGARI_DIGITS)
         reason = None
         evidence = None
+        abstain = False
         # Language-agnostic: "sample size not stated" is checked against the source text
         # (cited sources, or all sources if none is cited), in English, Hindi or Hinglish.
         checked = [by_number[n] for n in numbers if n in by_number] or list(sources)
@@ -197,7 +199,10 @@ def verify_claims(
         elif absence == "contradicted":
             reason, evidence = "absence_contradicted_by_source", absence_detail
         elif not numbers:
-            reason = "no_citation"
+            if ABSTAIN_RE.search(body):
+                abstain = True
+            else:
+                reason = "no_citation"
         unknown = [n for n in numbers if n not in by_number]
         if unknown and reason != "label_reserved_for_metadata":
             fake_ids.extend(f"[{n}]" for n in unknown)
@@ -226,7 +231,7 @@ def verify_claims(
                 reason, evidence = "garbled_word", ", ".join(garbled[:3])
         if not reason:
             # Identifiers were checked above; their digits are not study numbers.
-            without_ids = PMCID_RE.sub(" ", PMID_RE.sub(" ", DOI_RE.sub(" ", body)))
+            without_ids = number_words_to_digits(PMCID_RE.sub(" ", PMID_RE.sub(" ", DOI_RE.sub(" ", body))))
             numbers_in_claim = [n.rstrip("%").replace(",", ".") for n in NUMBER_RE.findall(without_ids)]
             source_numbers = {n.rstrip("%").replace(",", ".") for n in NUMBER_RE.findall(number_words_to_digits(source_text))}
             if any(n not in source_numbers for n in numbers_in_claim):
@@ -239,9 +244,22 @@ def verify_claims(
                     if not types & set(compatible.get(design, [design])):
                         reason = "study_design_not_in_metadata"
                         break
+        if not reason and not abstain and absence != "verified":
+            folded_claim_words = set(WORD_RE.findall(_fold(body)))
+            source_word_set = set(WORD_RE.findall(folded_source))
+            if ({"not", "no", "never"} & folded_claim_words) and not ({"not", "no", "never"} & source_word_set):
+                reason = "negation_not_in_cited_source"
+            claim_pair = re.search(r"\b(\w+)\s+reduced\b.*?compared with\s+(\w+)", body, re.IGNORECASE)
+            source_pair = re.search(r"\b(\w+)\s+reduced\b.*?compared with\s+(\w+)", source_text, re.IGNORECASE)
+            if (claim_pair and source_pair
+                    and tuple(g.casefold() for g in claim_pair.groups()) == tuple(g.casefold() for g in source_pair.groups())[::-1]):
+                reason = "comparison_reversed"
         support = None
         method = "lexical"
-        if not reason and absence == "verified":
+        if not reason and abstain:
+            method = "abstain"
+            support = 1.0
+        elif not reason and absence == "verified":
             method = f"absence_verified:{absence_detail}"
             support = 1.0
         elif not reason:

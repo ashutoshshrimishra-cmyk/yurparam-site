@@ -7,13 +7,14 @@
   },
   "language": {
     "hindi_function_words": ["है", "हैं", "और", "का", "की", "के", "में", "से", "को", "पर", "क्या", "कैसे", "लिए", "नहीं", "यह", "वह", "भी"],
-    "hinglish_markers": ["hai", "hain", "kya", "kaise", "ke", "ki", "ka", "aur", "mein", "me", "se", "ko", "liye", "nahi", "bare", "baare", "karta", "karti", "hota", "hoti", "kyu", "kyon"],
+    "hinglish_markers": ["hai", "hain", "kya", "kaise", "ke", "ki", "aur", "mein", "liye", "nahi", "bare", "baare", "karta", "karti", "hota", "hoti", "kyu", "kyon"],
+    "english_function_words": ["the", "a", "an", "of", "and", "or", "for", "in", "on", "to", "with", "is", "are", "was", "what", "how", "does", "do", "did", "can", "study", "studies", "trial", "trials", "clinical", "effect", "effects", "from", "by", "about", "this", "that"],
     "sanskrit_deva_markers": ["ः", "ऋ", "ॠ", "ऌ", "ॐ", "ऽ"],
     "iast_letters": "āīūṛṝḷḹṅñṭḍṇśṣṃḥĀĪŪṚṜḶḸṄÑṬḌṆŚṢṂḤ"
   },
   "emergency": {
     "status": "Phrases seeded only from MASTER_PLAN §8 examples. Hindi/Hinglish phrases and the user-facing message need owner approval (docs/OWNER_INPUTS_NEEDED.md).",
-    "phrases": ["unconscious", "unconsciousness", "chest pain", "severe bleeding", "suicidal thoughts"],
+    "phrases": ["unconscious", "unconsciousness", "chest pain", "severe bleeding", "suicidal thoughts", "बेहोश", "बेहोशी", "सीने में दर्द", "गंभीर रक्तस्राव", "आत्महत्या"],
     "message_key": "safety.emergency",
     "message_approved": false
   },

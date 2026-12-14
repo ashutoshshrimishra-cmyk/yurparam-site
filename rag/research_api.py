@@ -280,7 +280,9 @@ def build_response(
         _decide(screening, card, "included", "shown_as_source")
         citation = card.get("citation") or {}
         evidence = card.get("evidence") or ev.card_evidence(card)
+        skip_finding = evidence["study_type"] in {"correction_notice", "trial_protocol", "commentary"}
         number = len(sources) + 1
+        evidence_flags = list(evidence.get("flags") or [])
         sources.append({
             "number": number,
             "title": citation.get("title") or card.get("title"),
@@ -288,7 +290,9 @@ def build_response(
             "year": citation.get("year"),
             "study_type": evidence["study_type"],
             "study_type_basis": evidence.get("basis", {}).get("values"),
-            "abstract_only": "abstract_only" in (evidence.get("flags") or []),
+            "abstract_only": "abstract_only" in evidence_flags,
+            "retracted": "retracted_per_metadata" in evidence_flags,
+            "preprint": "preprint_not_peer_reviewed" in evidence_flags,
             "url": source_url(citation),
             "pmid": citation.get("pmid"),
             "doi": citation.get("doi"),
@@ -296,7 +300,7 @@ def build_response(
             "coverage": card.get("coverage"),
         })
         studies.append({**se.extract_study(card), "number": number})
-        sentence = extract_finding(card.get("text") or "", config, question)
+        sentence = None if skip_finding else extract_finding(card.get("text") or "", config, question)
         if sentence and len(findings) < int(limits["max_findings"]):
             findings.append({"text": sentence, "source": number, "kind": "verbatim_from_source"})
 
@@ -324,7 +328,7 @@ def build_response(
             })
 
     dropped = pipeline.get("dropped") or []
-    withheld = sum(1 for d in dropped if d.get("collection") == "classical" and "licence" in str(d.get("reason")))
+    withheld = len({d.get("chunk_id") for d in dropped if d.get("collection") == "classical" and "licence" in str(d.get("reason"))})
     gaps_text = config["gaps"]
     gaps: list[str] = []
     displayed = modern_cards[: int(limits["max_sources"])]
@@ -337,11 +341,17 @@ def build_response(
         strong = set(config["strong_study_types"])
         on_all = _modern_gap_keys(all_modern, strong)
         on_shown = _modern_gap_keys(displayed, strong)
-        for key in ("no_modern", "no_strong_design", "abstract_only"):
+        for key in ("no_strong_design", "abstract_only"):
             if key in on_all:
                 gaps.append(gaps_text[key])
             elif key in on_shown:   # true for the displayed records only: say so
                 gaps.append(gaps_text["not_displayed"][key].format(n=len(displayed), m=not_displayed))
+        if "no_modern" in on_all and (modern_all or hidden_all):
+            gaps.append(gaps_text["filtered_coverage"])
+        elif "no_modern" in on_all:
+            gaps.append(gaps_text["no_modern"])
+        elif "no_modern" in on_shown:
+            gaps.append(gaps_text["not_displayed"]["no_modern"].format(n=len(displayed), m=not_displayed))
         if withheld:
             gaps.append(gaps_text["classical_withheld"].format(n=withheld))
         elif not classical_refs:
@@ -409,7 +419,10 @@ def build_response(
             answer += " " + config["answer_finding_template"].format(n=findings[0]["source"], text=findings[0]["text"])
     else:
         answer = ""
-    if withheld_records:
+    if pipeline.get("route") == "emergency":
+        answer = str(config.get("emergency_interim") or "")
+        sources, classical_refs, findings = [], [], []
+    if withheld_records and pipeline.get("route") != "emergency":
         answer = f"{answer} {review_cfg['answer_text'].format(label=withheld_records['label'])}".strip()
     return {
         "answer": answer,
@@ -420,7 +433,8 @@ def build_response(
         "gap_candidates": gap_candidates,
         # Reviewer-approved bridges only; proposals (lexicon, AyurParam) are never shown.
         "concept_bridges": [] if pipeline.get("route") == "emergency" else cm.bridges_for(question, concept_mappings, config),
-        "withheld_records": withheld_records,
+        "withheld_records": None if pipeline.get("route") == "emergency" else withheld_records,
+        "emergency": pipeline.get("emergency") if pipeline.get("route") == "emergency" else None,
         "evidence_matrix": matrix,
         "meta": {
             "schema": API_SCHEMA,

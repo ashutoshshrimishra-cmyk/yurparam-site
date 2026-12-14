@@ -532,7 +532,7 @@ class Lexicon:
             sources = len(agreeing[entry.concept_id])
             tier = self._tier(entry)
             # Deterministic order: match type > source tier > agreeing sources > edit distance > id.
-            sort_key = (MATCH_RANK[match_type], tier, -sources, distance, entry.id)
+            sort_key = (MATCH_RANK[match_type], tier, -sources, distance, 0 if entry.status == "approved" else 1, entry.id)
             score = 100 - 30 * MATCH_RANK[match_type] - 10 * (tier - 1) + 5 * min(sources, 4) - 10 * distance
             ranked.append((sort_key, entry, match_type, distance, sources, score))
         ranked.sort(key=lambda item: item[0])
