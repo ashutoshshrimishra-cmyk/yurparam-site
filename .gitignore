@@ -35,3 +35,9 @@ verse_table*.jsonl
 space_check_results.json
 node_modules/
 .env*
+
+m1_work/
+m1_index/
+m1_index.building/
+*.log
+assets/*.bak

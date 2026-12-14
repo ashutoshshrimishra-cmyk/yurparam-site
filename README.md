@@ -1,4 +1,4 @@
-# AyurParam
+hf download 25f3001314/ayurparam-api --repo-type space --local-dir ayur-space# AyurParam
 
 A chatbot for learning basic Ayurveda concepts and classical Sanskrit/Ayurvedic terminology.
 
