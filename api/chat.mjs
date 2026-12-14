@@ -141,6 +141,8 @@ export function sanitizeResearch(payload) {
         url: httpsUrl(item.url),
         pmid: text(item.pmid, 20),
         doi: text(item.doi, 200),
+        retracted: item.retracted === true,
+        preprint: item.preprint === true,
         abstract_only: item.abstract_only === true
       })),
     classical_refs: list(payload.classical_refs, 12)
@@ -175,9 +177,34 @@ export function sanitizeResearch(payload) {
         label: ["direct", "partial", "distinct", "conflicting", "unclear"].includes(item.label) ? item.label : "unclear"
       })),
     withheld_records: withheldRecords(payload.withheld_records),
-    search_log: searchLog(payload.meta?.search_log)
+    search_log: searchLog(payload.meta?.search_log),
+    mode: "research",
+    emergency: emergencyFlag(payload.emergency)
   };
 }
+
+function emergencyFlag(value) {
+  if (!value || typeof value !== "object" || value.is_emergency !== true) return null;
+  return { is_emergency: true, message_approved: value.message_approved === true };
+}
+
+export function isGreeting(question) {
+  const english = question.trim().toLowerCase().replace(/[.!?]+$/g, "").trim();
+  if (/^(hi+|hello|hey|namaste|how can you help( me)?|what can you do|who are you)$/.test(english)) return true;
+  const hindi = question.trim().replace(/[।!?]+$/g, "").trim();
+  return /^(नमस्ते|नमस्कार)$/.test(hindi);
+}
+
+// Latin text with no vowel in any word of 3+ letters is not a question (e.g. "fcdfcsd").
+// Devanagari is never blocked. Same rule as tools/patch_chat_input_check.py.
+export function isGibberish(question) {
+  if (/[\u0900-\u097F]/.test(question)) return false;
+  const words = question.toLowerCase().match(/[a-z]{3,}/g) || [];
+  return words.length > 0 && !words.some((word) => /[aeiouy]/.test(word));
+}
+
+export const GIBBERISH_ANSWER = "I could not understand that. Please ask a question about Ayurveda, for example: What is Dinacharya?";
+export const GREETING_ANSWER = "Namaste! I am AyurParam. Ask me about Ayurveda concepts such as Dinacharya, doshas or Brahma Muhurta.";
 
 // Licence-review records: metadata only. No text field is ever passed, whatever upstream sends.
 function withheldRecords(block) {
@@ -293,18 +320,26 @@ export function createChatHandler({
       throw error;
     }
 
-    const small = question.toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
-    if (/^(hi+|hello|hey|namaste|how (can )?you (can )?help( me)?|what can you do|who are you)$/.test(small)) {
-      send(res, 200, { answer: "Namaste! I am AyurParam. Ask me about Ayurveda concepts such as Dinacharya, doshas or Brahma Muhurta." });
-      return;
-    }
-
     let rag;
     try {
       rag = readRagConfig(env);
     } catch (error) {
       logger.error("AyurParam research proxy is misconfigured:", error.message);
       send(res, 500, { error: "The chat service is not configured." });
+      return;
+    }
+    const mode = rag ? "research" : "model";
+    if (!rag) {
+      if (typeof logger.warn === "function") {
+        logger.warn("AYURPARAM_RAG_API_URL is not set; /api/chat is using the ungrounded AyurParam model (not checked against sources).");
+      }
+    }
+    if (isGibberish(question)) {
+      send(res, 200, { answer: GIBBERISH_ANSWER, mode });
+      return;
+    }
+    if (isGreeting(question)) {
+      send(res, 200, { answer: GREETING_ANSWER, mode });
       return;
     }
     if (rag) {
@@ -353,7 +388,7 @@ export function createChatHandler({
       });
       work.catch(() => {}); // a late failure after the deadline must not become an unhandled rejection
       const answer = await Promise.race([work, deadline]);
-      send(res, 200, { answer });
+      send(res, 200, { answer, mode: "model" });
     } catch (error) {
       if (isTimeout(error)) {
         logger.error(`AyurParam upstream timed out after ${config.timeoutMs} ms`);
