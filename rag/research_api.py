@@ -27,6 +27,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 import agents as ag
 import evidence as ev
+import concept_mapping as cm
 import evidence_tiers as et
 import gap_engine as ge
 import study_extraction as se
@@ -141,6 +142,7 @@ def build_response(
     citation_index: ClassicalCitationIndex,
     config: Mapping[str, Any] | None = None,
     index_info: Mapping[str, Any] | None = None,
+    concept_mappings: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
     config = config or load_config()
     index_info = dict(index_info or {})
@@ -253,6 +255,8 @@ def build_response(
         "findings": findings,
         "gaps": gaps,
         "gap_candidates": gap_candidates,
+        # Reviewer-approved bridges only; proposals (lexicon, AyurParam) are never shown.
+        "concept_bridges": [] if pipeline.get("route") == "emergency" else cm.bridges_for(question, concept_mappings, config),
         "evidence_matrix": matrix,
         "meta": {
             "schema": API_SCHEMA,
@@ -286,6 +290,7 @@ async def answer_question(
     audience: str = "public",
     config: Mapping[str, Any] | None = None,
     index_info: Mapping[str, Any] | None = None,
+    concept_mappings: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
     """Raises query_rules.QueryRejected for invalid input (the caller maps it to HTTP 400)."""
     import query_rules as qr
@@ -293,7 +298,7 @@ async def answer_question(
     pipeline = await ag.run_pipeline(question, lexicon=lexicon, index=index, config=query_config, audience=audience)
     if "error" in pipeline and "results" not in pipeline:
         raise qr.QueryRejected(str(pipeline["error"]), str(pipeline.get("message") or "invalid query"))
-    return build_response(question, pipeline, citation_index, config, index_info)
+    return build_response(question, pipeline, citation_index, config, index_info, concept_mappings)
 
 
 def empty_lexicon(query_config: Mapping[str, Any]) -> Any:

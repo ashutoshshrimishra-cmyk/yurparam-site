@@ -54,3 +54,6 @@ eval_private/
 *expert_review_filled*
 # Cloned reference repos (read-only, never vendored)
 aacharya/
+# Reviewed concept mappings (expert data)
+concept_mappings/
+*concept_mapping_review*
