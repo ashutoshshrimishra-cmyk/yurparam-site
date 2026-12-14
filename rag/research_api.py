@@ -250,6 +250,7 @@ def build_response(
     limits = config["limits"]
     expansions = pipeline.get("expansions") or []
     use_expanded = bool(expansions) and all(e.get("status") == "approved" for e in expansions)
+    finding_query = " ".join([question] + [str(e.get("expansion") or "") for e in expansions if e.get("status") == "approved"])
     # Evidence tiers: cards that do not cover min_coverage of the question are not usable.
     screening: list[dict[str, Any]] = [
         {"id": d.get("chunk_id"), "record_id": d.get("record_id"), "collection": d.get("collection"),
@@ -300,7 +301,7 @@ def build_response(
             "coverage": card.get("coverage"),
         })
         studies.append({**se.extract_study(card), "number": number})
-        sentence = None if skip_finding else extract_finding(card.get("text") or "", config, question)
+        sentence = None if skip_finding else extract_finding(card.get("text") or "", config, finding_query)
         if sentence and len(findings) < int(limits["max_findings"]):
             findings.append({"text": sentence, "source": number, "kind": "verbatim_from_source"})
 
