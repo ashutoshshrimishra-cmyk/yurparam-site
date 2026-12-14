@@ -94,3 +94,24 @@ def test_review_import_keeps_relation_and_logs_note(tmp_path):
     assert entries[("Testb", "alpha")].status == "proposed"
     log = [json.loads(line) for line in (tmp_path / "lex" / "status_log.jsonl").read_text().splitlines()]
     assert {item["imported_by"] for item in log} == {"owner-reported"} and log[0]["note"] == "TEST owner-reported approval"
+
+
+def test_outputs_tool_on_synthetic_text(tmp_path):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("kmo", km.__file__.replace("rag/keyword_mapping.py", "tools/keyword_mapping_outputs.py"))
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    parsed = km.parse(TEXT)
+    aliases = {"Testd Nirlekhan": "Testd Nirlekhana"}
+    csv_text, counts = tool.review_rows(parsed, aliases, "TEST reviewer", "2026-05-10", {"Testd Nirlekhan"}, "TEST note")
+    assert counts == {"approve_rows": 4, "kept_proposed_added": 4, "kept_proposed_excluded": 1}
+    assert all(row["decision"] == "y" and row["relation"] == "approximate" for row in csv.DictReader(io.StringIO(csv_text)))
+    proposals = {p["classical_term"]: p for p in tool.mapping_proposals(parsed, aliases, "test_src")}
+    assert proposals["Testa Kala"]["proposed_label"] == "partial" and proposals["Testb / Testc"]["proposed_label"] == "unclear"
+    assert proposals["Testd Nirlekhan"]["proposed_label"] == "direct" and proposals["Testd Nirlekhan"]["scope"] == tool.DIRECT_SCOPE
+    assert all(p["status"] == "proposed" and p["label"] == "unclear" for p in proposals.values())
+    terms = tool.classical_terms(parsed)
+    assert terms[0]["pointers"][1] == {**terms[0]["pointers"][1], "status": "proposed", "verified": False}
+    assert tool.main(["--data", str(tool.ROOT / "README.md"), "--out", str(tmp_path), "--source-id", "x",
+                      "--reviewer", "r", "--review-date", "d"]) == 2
