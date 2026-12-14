@@ -26,7 +26,22 @@
     "classical_unnumbered": "{n} classical passage(s) matched but have no verifiable verse number, so they are not cited.",
     "partial": "Some retrieval steps did not finish in time; results may be incomplete.",
     "weak_tier": "The retrieved sources are related but cover only part of the question.",
-    "none_tier": "No retrieved source covers the question well enough; there is not enough evidence to answer it."
+    "none_tier": "No retrieved source covers the question well enough; there is not enough evidence to answer it.",
+    "not_displayed_note": "Gap checks use every retrieved record that covers the question, displayed or not. When records that are not displayed change a result, the text below replaces the plain gap.",
+    "not_displayed": {
+      "no_modern": "No modern study can be displayed for this question; based on {n} displayed records; {m} more not displayed.",
+      "no_strong_design": "None of the displayed studies is a randomized controlled trial, systematic review or meta-analysis, but at least one retrieved study that is not displayed is; based on {n} displayed records; {m} more not displayed.",
+      "abstract_only": "Only abstracts were available for the displayed studies, but at least one retrieved study that is not displayed has full text; based on {n} displayed records; {m} more not displayed."
+    },
+    "gap_candidate_basis": "based on {n} displayed records; {m} more not displayed"
+  },
+  "public_review_metadata": {
+    "enabled": true,
+    "note": "Owner switch (2026-12-14). Public audience: modern records in licence lane 'review' (abstract-only) are listed with title, journal, year and PMID/DOI link only, plus a count. Abstract text is never shown. Set enabled to false to hide them again (gap checks still count them).",
+    "max_records": 12,
+    "fields": ["title", "journal", "year", "pmid", "doi", "url"],
+    "label": "{n} records not displayed (licence review)",
+    "answer_text": "{label}; for these only the title, journal, year and link are listed, not the abstract."
   },
   "answer_template": "Retrieved {studies} and {passages}; see the sources below. This is a retrieval result, not a generated summary.",
   "answer_finding_template": "First reported result, quoted from [{n}]: \"{text}\"",

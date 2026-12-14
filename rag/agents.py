@@ -145,6 +145,7 @@ def arbitrate(
 ) -> dict[str, Any]:
     """Deterministic rules only. Never votes; never shows an item without a retrieved chunk."""
     dropped: list[dict[str, Any]] = []
+    withheld: list[dict[str, Any]] = []
     groups: dict[str, Any] = {}
     if retrieval:
         retrieved = {card["chunk_id"] for g in retrieval["cards"].values() for cards in g.values() for card in cards}
@@ -165,6 +166,10 @@ def arbitrate(
                         kept.append({**card, "flags": flags, "evidence": card_evidence(card, load_evidence_config())})
                     else:
                         dropped.append({"chunk_id": card.get("chunk_id"), "collection": collection, "variant": variant, "reason": reason})
+                        if collection == "modern" and str(reason).startswith("licence lane"):
+                            # Kept apart from the shown groups (the generator never sees them) so the
+                            # research API can count them for gaps and list their metadata only.
+                            withheld.append({**card, "query_variant": variant, "evidence": card_evidence(card, load_evidence_config())})
                 shown[variant] = kept
             original_ids = [card["record_id"] for card in shown.get("original", [])]
             expanded_ids = [card["record_id"] for card in shown.get("expanded", [])]
@@ -183,6 +188,7 @@ def arbitrate(
         "bridges": (lexicon_output or {}).get("bridges", []),
         "bridge_flags": (critic or {}).get("bridge_flags", []),
         "dropped": dropped,
+        "licence_withheld": withheld,
     }
 
 

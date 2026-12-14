@@ -268,7 +268,7 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     assert.equal(calls[0].url, "https://example-rag.hf.space/search");
     assert.deepEqual(JSON.parse(calls[0].options.body), { question: "Brahma Muhurta" });
     assert.equal(calls[0].options.headers.Authorization, "Bearer TEST-RAG-TOKEN");
-    assert.deepEqual(Object.keys(res.payload), ["answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "search_log"]);
+    assert.deepEqual(Object.keys(res.payload), ["answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "withheld_records", "search_log"]);
     assert.equal(res.payload.gap_candidates[0].status, "candidate");          // "verified" from upstream is not trusted
     assert.equal(res.payload.gap_candidates[0].coverage, undefined);
     assert.deepEqual(res.payload.concept_bridges, [{ classical_term: "TESTnidra", modern_term: "TEST sleep", label: "partial" }]);
@@ -290,11 +290,22 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     assert.deepEqual(res.payload.gaps, ["ok"]);
   });
 
+  it("licence-review records pass as metadata only, never with text", async () => {
+    const body = { ...RAG_BODY, withheld_records: { count: 2, label: "2 records not displayed (licence review)", fields: ["title"],
+      records: [{ title: "TEST hidden trial", journal: "TEST J", year: 2020, pmid: "9", doi: null, url: "https://europepmc.org/article/MED/9",
+                  text: "TEST hidden abstract", abstract: "TEST hidden abstract" }] } };
+    const res = await call(createChatHandler({ fetchImpl: ragFetch({ body }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger }),
+      { method: "POST", body: { data: ["Brahma Muhurta"] } });
+    assert.deepEqual(res.payload.withheld_records, { count: 2, label: "2 records not displayed (licence review)",
+      records: [{ title: "TEST hidden trial", journal: "TEST J", year: 2020, pmid: "9", doi: null, url: "https://europepmc.org/article/MED/9" }] });
+    assert.ok(!JSON.stringify(res.payload).includes("TEST hidden abstract"));
+  });
+
   it("empty retrieval stays empty", async () => {
     const body = { answer: "", sources: [], classical_refs: [], findings: [], gaps: ["No modern study was retrieved for this question."] };
     const res = await call(createChatHandler({ fetchImpl: ragFetch({ body }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger }),
       { method: "POST", body: { data: ["xyz unknown"] } });
-    assert.deepEqual(res.payload, { ...body, gap_candidates: [], concept_bridges: [], search_log: null });
+    assert.deepEqual(res.payload, { ...body, gap_candidates: [], concept_bridges: [], withheld_records: null, search_log: null });
   });
 
   it("maps upstream errors to fixed messages", async () => {

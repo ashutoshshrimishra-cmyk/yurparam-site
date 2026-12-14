@@ -56,7 +56,7 @@ def evidence_matrix(studies: Sequence[Mapping[str, Any]], classical_refs: Sequen
     for number, study in enumerate(studies, start=1):
         population = _value(study, "population") or {}
         rows.append({
-            "evidence_id": f"S{study.get('number', number)}",
+            "evidence_id": study.get("evidence_id") or f"S{study.get('number', number)}",
             "study_id": study.get("study_id"),
             "pmid": study.get("pmid"),
             "design": _value(study, "design"),

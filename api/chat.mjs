@@ -164,7 +164,8 @@ export function sanitizeResearch(payload) {
         statement: item.statement.slice(0, 400),
         evidence_ids: list(item.evidence_ids, 20).filter((id) => typeof id === "string").map((id) => id.slice(0, 20)),
         // Only an expert flag can change this; anything else is shown as a candidate.
-        status: ["expert_confirmed", "expert_rejected"].includes(item.status) ? item.status : "candidate"
+        status: ["expert_confirmed", "expert_rejected"].includes(item.status) ? item.status : "candidate",
+        basis_note: text(item.basis_note, 200)
       })),
     concept_bridges: list(payload.concept_bridges, 12)
       .filter((item) => item && typeof item === "object")
@@ -173,7 +174,25 @@ export function sanitizeResearch(payload) {
         modern_term: text(item.modern_term, 120),
         label: ["direct", "partial", "distinct", "conflicting", "unclear"].includes(item.label) ? item.label : "unclear"
       })),
+    withheld_records: withheldRecords(payload.withheld_records),
     search_log: searchLog(payload.meta?.search_log)
+  };
+}
+
+// Licence-review records: metadata only. No text field is ever passed, whatever upstream sends.
+function withheldRecords(block) {
+  if (!block || typeof block !== "object" || !Number.isInteger(block.count) || block.count < 1) return null;
+  return {
+    count: block.count,
+    label: text(block.label, 120),
+    records: list(block.records, 12).filter((r) => r && typeof r === "object").map((r) => ({
+      title: text(r.title, 500),
+      journal: text(r.journal, 200),
+      year: int(r.year),
+      pmid: text(r.pmid, 20),
+      doi: text(r.doi, 200),
+      url: httpsUrl(r.url)
+    }))
   };
 }
 
