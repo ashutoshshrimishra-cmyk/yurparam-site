@@ -178,14 +178,33 @@ def source_url(citation: Mapping[str, Any]) -> str | None:
     return None
 
 
-def extract_finding(text: str, config: Mapping[str, Any]) -> str | None:
+STOPW = {"about","after","among","been","before","benefit","benefits","between","clinical",
+         "does","during","effect","effects","evidence","have","into","patients","research",
+         "review","role","studies","study","that","their","there","therapy","these","this",
+         "treatment","trial","used","using","what","which","with"}
+
+
+def _cwords(v):
+    return set(re.findall(r"[a-z]{4,}", (v or "").casefold()))
+
+
+def extract_finding(text: str, config: Mapping[str, Any], question: str = "") -> str | None:
+    """First verbatim result sentence that is about the question, not about another paper."""
     rules = config["findings"]
     result = re.compile(rules["result_pattern"], re.IGNORECASE)
     skip = re.compile(rules["skip_pattern"], re.IGNORECASE)
+    terms = _cwords(question) - STOPW
     for sentence in split_claims(re.sub(r"\s+", " ", text or "")):
         clean = sentence.strip()
-        if int(rules["min_chars"]) <= len(clean) <= int(rules["max_chars"]) and result.search(clean) and not skip.search(clean):
-            return clean
+        if not int(rules["min_chars"]) <= len(clean) <= int(rules["max_chars"]):
+            continue
+        if not result.search(clean) or skip.search(clean):
+            continue
+        if re.search(r"\[\s*\d+\s*\]", clean):
+            continue
+        if terms and not (terms & _cwords(clean)):
+            continue
+        return clean
     return None
 
 
@@ -277,7 +296,7 @@ def build_response(
             "coverage": card.get("coverage"),
         })
         studies.append({**se.extract_study(card), "number": number})
-        sentence = extract_finding(card.get("text") or "", config)
+        sentence = extract_finding(card.get("text") or "", config, question)
         if sentence and len(findings) < int(limits["max_findings"]):
             findings.append({"text": sentence, "source": number, "kind": "verbatim_from_source"})
 
