@@ -82,6 +82,8 @@ SANDBOX_ARTIFACTS = [
     "rag/gold_questions_real.jsonl",
     "docs/expert_review_filled_round1.csv",
     "aacharya/brain/data/kosha/siddhanta_kosha.json",
+    "concept_mappings/log.jsonl",
+    "docs/concept_mapping_review_round1.csv",
 ]
 
 
