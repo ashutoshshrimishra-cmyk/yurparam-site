@@ -15,7 +15,7 @@ Query rules (fixed, the same for every topic):
 * single: TITLE_ABS:(names) OR (TITLE_ABS:(row keywords) AND TITLE_ABS:(guard))
 * pair:   TITLE_ABS:(names or gloss) AND TITLE_ABS:(y_terms)
 * A keyword's search form is the part before a bracket; an all-capital abbreviation in the
-  bracket ("(NAFLD)") and an "e.g." example ("(e.g., migraine)") are searched as well.
+  bracket ("(ABBR)") and an "e.g." example ("(e.g., example)") are searched as well.
 
 Writes ``search_log.json`` (database, query, date, hit count, and a decision with reason
 for every fetched record) next to the index. Nothing here is a systematic search.
