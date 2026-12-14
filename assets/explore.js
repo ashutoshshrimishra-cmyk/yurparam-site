@@ -303,12 +303,16 @@
       throw new Error(`Unexpected response (${response.status})`);
     }
 
-    if (!response.ok || typeof payload.answer !== "string" || !payload.answer.trim()) {
+    if (!response.ok) {
       throw new Error(payload.error || `Request failed (${response.status})`);
     }
 
     window.__lastResearch = payload;
-    return payload.answer.trim() + withheldRecordsText(payload.withheld_records);
+    const ans = typeof payload.answer === "string" ? payload.answer.trim() : "";
+    const extra = withheldRecordsText(payload.withheld_records);
+    if (ans) return ans + extra;
+    const gap = Array.isArray(payload.gaps) && payload.gaps.length ? " " + payload.gaps[0] : "";
+    return "Nothing was retrieved for this question from the current sources." + gap + extra;
   }
 
   // Licence-review records: title, journal, year and link only (the proxy never passes abstract text).
