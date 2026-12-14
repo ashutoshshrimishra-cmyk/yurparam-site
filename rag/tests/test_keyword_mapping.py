@@ -115,3 +115,21 @@ def test_outputs_tool_on_synthetic_text(tmp_path):
     assert terms[0]["pointers"][1] == {**terms[0]["pointers"][1], "status": "proposed", "verified": False}
     assert tool.main(["--data", str(tool.ROOT / "README.md"), "--out", str(tmp_path), "--source-id", "x",
                       "--reviewer", "r", "--review-date", "d"]) == 2
+
+
+def test_demo_query_rules_are_fixed_and_use_part1_only():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+    import demo_fetch as d
+
+    assert d.search_terms("non-alcoholic thing (NAT)") == ["non-alcoholic thing", "NAT"]
+    assert d.search_terms("headache (e.g., inner)") == ["headache", "inner"]
+    rows = {name: row for row in km.parse(TEXT)["part1"] for name in row["names"]}
+    single = d.build_query({"kind": "single", "rows": ["Testa Kala"], "extra_keywords": ["extra"], "guard": ["G1", "G2"]}, rows)
+    assert single == ('TITLE_ABS:("Testa Kala") OR (TITLE_ABS:("first keyword" OR "second keyword" OR "inner" OR '
+                      '"biofilm / microbial load" OR "a and b" OR "extra") AND TITLE_ABS:(G1 OR G2))')
+    pair = d.build_query({"kind": "pair", "rows": ["Testb"], "y_terms": ["thing (TH)"]}, rows)
+    assert pair == 'TITLE_ABS:("Testb" OR "Testc" OR "TEST added") AND TITLE_ABS:("thing" OR "TH")'
+    assert "Testaa" not in single  # PART2 spellings are never used

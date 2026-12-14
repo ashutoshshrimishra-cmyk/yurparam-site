@@ -453,6 +453,41 @@ def kaggle_modern_vectors(
     return papers, info, vectors
 
 
+def vectors_with_reuse(
+    previous_index: Path, name: str, chunks: Sequence[Mapping[str, Any]], config: Mapping[str, Any], embedder: Embedder
+) -> tuple[Any, dict[str, Any]]:
+    """Dense vectors for ``chunks``, copied from an earlier index where possible.
+
+    A stored vector is reused only when the earlier index used the same embedding settings
+    and holds a chunk with the same ID and the same text. Every other chunk is embedded.
+    """
+    import faiss
+    import numpy as np
+
+    manifest = json.loads((previous_index / "manifest.json").read_text(encoding="utf-8"))
+    if embedding_signature(manifest.get("embedding") or {}) != embedding_signature(config["embedding"]):
+        raise IndexStartupError([f"{previous_index}: embedding settings differ from config; cannot reuse vectors"])
+    directory = previous_index / "collections" / name
+    stored_text = {record["chunk_id"]: record["text"] for record in read_jsonl(directory / "chunks.jsonl")}
+    stored_ids = [str(item) for item in np.load(directory / "dense_ids.npy", allow_pickle=False)]
+    stored = faiss.read_index(str(directory / "dense.faiss")).reconstruct_n(0, len(stored_ids))
+    row_of = {chunk_id: row for row, chunk_id in enumerate(stored_ids)}
+    vectors = np.zeros((len(chunks), int(config["embedding"]["dimension"])), dtype=np.float32)
+    missing = []
+    for position, chunk in enumerate(chunks):
+        row = row_of.get(chunk["chunk_id"])
+        if row is not None and stored_text.get(chunk["chunk_id"]) == chunk["text"]:
+            vectors[position] = stored[row]
+        else:
+            missing.append(position)
+    for start in range(0, len(missing), 256):
+        batch = missing[start : start + 256]
+        vectors[batch] = embedder.encode_passages([chunks[position]["text"] for position in batch])
+    info = {"reused_from": str(previous_index), "reused_from_manifest_sha256": sha256_file(previous_index / "manifest.json"),
+            "reused": len(chunks) - len(missing), "embedded": len(missing)}
+    return vectors, info
+
+
 def git_commit() -> str | None:
     try:
         return subprocess.run(
@@ -474,6 +509,7 @@ def build_unified_index(
     inputs: Mapping[str, Any] | None = None,
     embedder: Embedder | None = None,
     replace: bool = False,
+    classical_vectors: Any | None = None,
 ) -> dict[str, Any]:
     """Build into a temporary directory, then move it into place."""
     if output_dir.exists() and not replace:
@@ -488,7 +524,8 @@ def build_unified_index(
         shutil.rmtree(staging)
     collections: dict[str, Any] = {}
     collections["classical"] = write_collection(
-        staging / "collections" / "classical", "classical", classical_chunks(classical_passages), config["lexical"], embedder
+        staging / "collections" / "classical", "classical", classical_chunks(classical_passages), config["lexical"], embedder,
+        classical_vectors,
     )
     if modern_papers is not None:
         collections["modern"] = write_collection(
