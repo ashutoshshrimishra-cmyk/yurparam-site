@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime, timezone
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
@@ -92,7 +93,8 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
         return [json.loads(line) for line in handle if line.strip()]
 
 
-def _cards(response: Mapping[str, Any], collection: str, use_expanded: bool) -> list[dict[str, Any]]:
+def _cards(response: Mapping[str, Any], collection: str, use_expanded: bool,
+           log: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Cards from the original query; expanded-query cards only if every expansion is approved.
 
     Proposed lexicon entries are "possibly related" (e.g. "Brahma" fuzzily matches the herb
@@ -101,18 +103,32 @@ def _cards(response: Mapping[str, Any], collection: str, use_expanded: bool) -> 
     block = (response.get("results") or {}).get(collection) or {}
     groups = block.get("groups") or {}
     seen, out = set(), []
-    for variant in ("original", "expanded") if use_expanded else ("original",):
+    for variant in ("original", "expanded"):
         for card in groups.get(variant) or []:
+            entry = {"id": card.get("chunk_id"), "record_id": card.get("record_id"), "collection": collection, "variant": variant}
+            if variant == "expanded" and not use_expanded:
+                if log is not None and not any(e["id"] == entry["id"] for e in log):
+                    log.append({**entry, "decision": "excluded", "reason": "expanded_query_not_approved"})
+                continue
             citation = card.get("citation") or {}
             keys = {card.get("record_id") or card.get("chunk_id")}
             title = re.sub(r"\W+", " ", str(citation.get("title") or "")).strip().casefold()
             if title and collection == "modern":
                 keys.add(f"title:{title}")   # the same paper indexed from two Europe PMC sources
             if keys & seen:
+                if log is not None and not any(e["id"] == entry["id"] for e in log):
+                    log.append({**entry, "decision": "excluded", "reason": "duplicate"})
                 continue
             seen |= keys
             out.append(card)
     return out
+
+
+def _decide(log: list[dict[str, Any]], card: Mapping[str, Any], decision: str, reason: str) -> None:
+    for entry in log:
+        if entry["id"] == card.get("chunk_id") and entry.get("decision") is None:
+            entry.update(decision=decision, reason=reason)
+            return
 
 
 def source_url(citation: Mapping[str, Any]) -> str | None:
@@ -136,6 +152,35 @@ def extract_finding(text: str, config: Mapping[str, Any]) -> str | None:
     return None
 
 
+def search_log(question: str, pipeline: Mapping[str, Any], screening: Sequence[Mapping[str, Any]],
+               index_info: Mapping[str, Any]) -> dict[str, Any]:
+    """What was searched, when, with which queries, and why each retrieved item was kept or not."""
+    plan = pipeline.get("plan") or {}
+    queries = plan.get("queries") or {}
+    reasons: dict[str, int] = {}
+    for entry in screening:
+        if entry.get("decision") == "excluded":
+            reasons[str(entry.get("reason"))] = reasons.get(str(entry.get("reason")), 0) + 1
+    return {
+        "date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "databases": [
+            {"name": "Europe PMC", "collection": "modern", "access": "pilot index (local snapshot)",
+             "index_query": index_info.get("modern_query"), "index_built_at": index_info.get("built_at")},
+            {"name": "SARIT / Saktumiva 2 (TEI)", "collection": "classical", "access": "local index",
+             "index_built_at": index_info.get("built_at")},
+        ],
+        "queries": [{"variant": name, "text": text} for name, text in queries.items() if text] or [{"variant": "original", "text": question}],
+        "collections_searched": sorted((plan.get("quotas") or {}).keys()) or None,
+        "screening": [dict(entry) for entry in screening],
+        "counts": {
+            "screened": len(screening),
+            "included": sum(1 for e in screening if e.get("decision") == "included"),
+            "excluded": sum(1 for e in screening if e.get("decision") == "excluded"),
+            "excluded_by_reason": dict(sorted(reasons.items())),
+        },
+    }
+
+
 def build_response(
     question: str,
     pipeline: Mapping[str, Any],
@@ -150,15 +195,30 @@ def build_response(
     expansions = pipeline.get("expansions") or []
     use_expanded = bool(expansions) and all(e.get("status") == "approved" for e in expansions)
     # Evidence tiers: cards that do not cover min_coverage of the question are not usable.
-    modern_all = _cards(pipeline, "modern", use_expanded)
-    classical_all = _cards(pipeline, "classical", use_expanded)
+    screening: list[dict[str, Any]] = [
+        {"id": d.get("chunk_id"), "record_id": d.get("record_id"), "collection": d.get("collection"),
+         "variant": d.get("variant"), "decision": "excluded", "reason": str(d.get("reason"))}
+        for d in pipeline.get("dropped") or []
+    ]
+    modern_all = _cards(pipeline, "modern", use_expanded, screening)
+    classical_all = _cards(pipeline, "classical", use_expanded, screening)
+    for card in modern_all + classical_all:
+        screening.append({"id": card.get("chunk_id"), "record_id": card.get("record_id"), "collection": card.get("collection"),
+                          "variant": card.get("query_variant"), "decision": None, "reason": None})
     modern_cards = et.usable(question, modern_all, config)
     classical_cards = et.usable(question, classical_all, config)
+    usable_ids = {c.get("chunk_id") for c in modern_cards + classical_cards}
+    for card in modern_all + classical_all:
+        if card.get("chunk_id") not in usable_ids:
+            _decide(screening, card, "excluded", "coverage_below_minimum")
     tiers = et.tiers_for(question, {"modern": modern_cards, "classical": classical_cards}, config)
     sources: list[dict[str, Any]] = []
     findings: list[dict[str, Any]] = []
     studies: list[dict[str, Any]] = []
+    for card in modern_cards[int(limits["max_sources"]):]:
+        _decide(screening, card, "excluded", "over_display_limit")
     for card in modern_cards[: int(limits["max_sources"])]:
+        _decide(screening, card, "included", "shown_as_source")
         citation = card.get("citation") or {}
         evidence = card.get("evidence") or ev.card_evidence(card)
         number = len(sources) + 1
@@ -188,8 +248,12 @@ def build_response(
         check = citation_index.verify(str(reference.get("internal_reference") or ""))
         if not check.ok:
             rejected_refs += 1
+            _decide(screening, card, "excluded", f"citation_check:{check.reason}")
             continue
-        if len(classical_refs) < int(limits["max_classical_refs"]):
+        if len(classical_refs) >= int(limits["max_classical_refs"]):
+            _decide(screening, card, "excluded", "over_display_limit")
+        else:
+            _decide(screening, card, "included", "verified_classical_reference")
             classical_refs.append({
                 "work": reference.get("work"),
                 "reference": check.cite_as,
@@ -233,7 +297,7 @@ def build_response(
         "query": question,
         "index_query": index_info.get("modern_query"),
         "date": index_info.get("built_at"),
-        "number_screened": len(modern_all) + len(classical_all),
+        "number_screened": len(screening),
         "number_included": len(sources) + len(classical_refs),
         "classical_withheld": withheld,
     }
@@ -275,6 +339,7 @@ def build_response(
             ],
             "classical_withheld_by_licence": withheld,
             "evidence_tier": tiers,
+            "search_log": search_log(question, pipeline, screening, index_info),
             "not_usable_low_coverage": {"modern": len(modern_all) - len(modern_cards), "classical": len(classical_all) - len(classical_cards)},
         },
     }

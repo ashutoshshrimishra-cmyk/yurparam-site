@@ -58,7 +58,14 @@ const RAG_BODY = {
   classical_refs: [{ work: "TESTWORK", reference: "T 1.1", text: "TEST verse", licence: "CC-BY-SA-3.0", attribution: "TEST" }],
   findings: [{ text: "TEST finding.", source: 1, kind: "verbatim_from_source" }],
   gaps: ["TEST gap"],
-  meta: { request_id: "secret-internal" }
+  gap_candidates: [{ category: "methodological", rule_id: "MET-1", statement: "TEST statement", evidence_ids: ["S1"], status: "verified", coverage: { x: 1 } }],
+  concept_bridges: [{ classical_term: "TESTnidra", modern_term: "TEST sleep", label: "partial", reviewer: "internal" }],
+  meta: {
+    request_id: "secret-internal",
+    search_log: { date: "2026-12-14T00:00:00+00:00", databases: [{ name: "Europe PMC", collection: "modern", index_query: "TEST" }],
+                  queries: [{ variant: "original", text: "Brahma Muhurta" }], screening: [{ id: "internal" }],
+                  counts: { screened: 6, included: 2, excluded: 4 } }
+  }
 };
 
 function ragFetch({ body = RAG_BODY, status = 200, calls = [] } = {}) {
@@ -261,7 +268,12 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     assert.equal(calls[0].url, "https://example-rag.hf.space/search");
     assert.deepEqual(JSON.parse(calls[0].options.body), { question: "Brahma Muhurta" });
     assert.equal(calls[0].options.headers.Authorization, "Bearer TEST-RAG-TOKEN");
-    assert.deepEqual(Object.keys(res.payload), ["answer", "sources", "classical_refs", "findings", "gaps"]);
+    assert.deepEqual(Object.keys(res.payload), ["answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "search_log"]);
+    assert.equal(res.payload.gap_candidates[0].status, "candidate");          // "verified" from upstream is not trusted
+    assert.equal(res.payload.gap_candidates[0].coverage, undefined);
+    assert.deepEqual(res.payload.concept_bridges, [{ classical_term: "TESTnidra", modern_term: "TEST sleep", label: "partial" }]);
+    assert.deepEqual(res.payload.search_log.counts, { screened: 6, included: 2, excluded: 4 });
+    assert.equal(res.payload.search_log.screening, undefined);
     assert.equal(res.payload.sources[0].study_type, "rct");
     assert.equal(res.payload.sources[0].flags, undefined);
     assert.deepEqual(res.payload.findings, [{ text: "TEST finding.", source: 1 }]);
@@ -282,7 +294,7 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     const body = { answer: "", sources: [], classical_refs: [], findings: [], gaps: ["No modern study was retrieved for this question."] };
     const res = await call(createChatHandler({ fetchImpl: ragFetch({ body }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger }),
       { method: "POST", body: { data: ["xyz unknown"] } });
-    assert.deepEqual(res.payload, body);
+    assert.deepEqual(res.payload, { ...body, gap_candidates: [], concept_bridges: [], search_log: null });
   });
 
   it("maps upstream errors to fixed messages", async () => {

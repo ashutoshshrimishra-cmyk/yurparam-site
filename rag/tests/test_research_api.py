@@ -83,7 +83,7 @@ def test_response_fields_and_sources_from_metadata():
     assert set(out) == {"answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "evidence_matrix", "meta"}
     assert all(g["status"] == "candidate" for g in out["gap_candidates"])
     assert out["evidence_matrix"]["studies"][0]["design"] == "rct"
-    assert out["gap_candidates"][0]["coverage"]["number_screened"] == 4   # unique usable-stage cards; see search_log
+    assert out["gap_candidates"][0]["coverage"]["number_screened"] == 6
     first = out["sources"][0]
     assert first == {**first, "title": "TEST trial of early waking", "journal": "TEST Journal", "year": 2024,
                      "study_type": "rct", "url": "https://europepmc.org/article/MED/12345678"}
@@ -161,4 +161,23 @@ def test_weak_tier_adds_related_only_gap():
     assert out["meta"]["evidence_tier"]["overall"] == "weak"
     assert out["meta"]["evidence_tier"]["state"] == "related_evidence_only"
     assert any("cover only part of the question" in gap for gap in out["gaps"])
+
+
+def test_search_log_records_every_screening_decision():
+    out = run("early waking fatigue", FakeIndex())
+    log = out["meta"]["search_log"]
+    assert {d["name"] for d in log["databases"]} == {"Europe PMC", "SARIT / Saktumiva 2 (TEI)"}
+    assert log["queries"][0] == {"variant": "original", "text": "early waking fatigue"} and log["date"]
+    decisions = {(e["id"], e["decision"], e["reason"]) for e in log["screening"]}
+    assert ("m1", "included", "shown_as_source") in decisions and ("k1", "included", "verified_classical_reference") in decisions
+    assert ("m2", "excluded", "duplicate") in decisions and ("m3", "excluded", "coverage_below_minimum") in decisions
+    assert ("k3", "excluded", "licence lane 'review' not cleared for public output") in decisions
+    assert all(e["decision"] in ("included", "excluded") and e["reason"] for e in log["screening"])
+    assert log["counts"] == {**log["counts"], "screened": 6, "included": 2, "excluded": 4}
+
+
+def test_unverified_classical_reference_is_logged():
+    out = run("TEST unnumbered passage", FakeIndex(modern_rows=[]))
+    reasons = {e["id"]: e["reason"] for e in out["meta"]["search_log"]["screening"]}
+    assert reasons["k2"] == "citation_check:internal_reference_not_a_verse_number"
 
