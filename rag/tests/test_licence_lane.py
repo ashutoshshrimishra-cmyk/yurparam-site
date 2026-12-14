@@ -106,3 +106,12 @@ def test_review_candidate_needs_owner_and_local_scope(tmp_path):
     with pytest.raises(c.IngestError, match="local-only"):
         c.load_source_candidates(path)
 
+
+def test_siddhanta_kosha_is_a_pending_candidate_not_ingested():
+    candidates = {item["source_id"]: item for item in c.load_source_candidates()}
+    kosha = candidates["siddhanta_kosha"]
+    assert kosha["licence_lane"] == {"status": "pending", "redistribution_allowed": False}
+    assert "CC BY 4.0" in kosha["licence_text"] and "zenodo.17481343" in kosha["citation_requested"]
+    registry = json.loads((RAG / "classical_sources.json").read_text(encoding="utf-8"))
+    assert "siddhanta_kosha" not in {source["source_id"] for source in registry["sources"]}
+

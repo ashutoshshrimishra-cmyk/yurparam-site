@@ -55,6 +55,17 @@
       "format": "TEI XML"
     },
     {
+      "source_id": "siddhanta_kosha",
+      "work": "Carakasaṃhitā, Suśrutasaṃhitā, Aṣṭāṅgahṛdaya (principles with verses)",
+      "description": "Siddhanta Kosha v1.0.0 by Sparsh Varshney (Amidha Ayurveda): 162 core principles, each with name, category, Devanagari shloka, shloka_ref, explanation and clinical_importance. Upstream https://github.com/sciencewithsaucee-sudo/Siddhanta-Kosha (commit c7ad045b4703, file Siddhanta-Kosha.json, 149,194 bytes); Zenodo https://doi.org/10.5281/zenodo.17481343. Seen via the AACHARYA copy brain/data/kosha/siddhanta_kosha.json (sha256 ebf1ffc3a0283596b8e1c85307beb30d878283a860cafb81a23cca8b9e40871c).",
+      "licence_lane": {"status": "pending", "redistribution_allowed": false},
+      "licence_text": "Creative Commons Attribution 4.0 International (CC BY 4.0): stated in AACHARYA SOURCE.md, in the upstream License file (CC BY 4.0 legal code) and README, and on the Zenodo record (license cc-by-4.0); checked 14 Dec 2026.",
+      "citation_requested": "Varshney, Sparsh. (2025). Siddhanta Kosha: A Curated JSON Dataset of 162 Core Ayurvedic Principles (Version 1.0.0) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.17481343",
+      "reason": "Licence allows commercial use with attribution, but open questions remain: the printed editions the verses were taken from are not named; the explanations may paraphrase copyrighted translations or commentaries; verses and references are not verified against SARIT; AACHARYA's hindi.json is AACHARYA's own adaptation, not part of the dataset. Not ingested; owner decision needed.",
+      "permission_file": "docs/permissions/siddhanta_kosha.md",
+      "format": "JSON list (162 records)"
+    },
+    {
       "source_id": "gretil_caraka_parts",
       "work": "Carakasaṃhitā",
       "description": "GRETIL sa_agniveza-carakasaMhitA-parts-comm.xml (Hellwig input)",
