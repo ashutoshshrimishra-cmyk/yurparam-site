@@ -28,6 +28,8 @@ from typing import Any, Iterable, Mapping, Sequence
 import agents as ag
 import evidence as ev
 import evidence_tiers as et
+import gap_engine as ge
+import study_extraction as se
 from citations import ClassicalCitationIndex
 from claim_check import split_claims
 
@@ -138,8 +140,10 @@ def build_response(
     pipeline: Mapping[str, Any],
     citation_index: ClassicalCitationIndex,
     config: Mapping[str, Any] | None = None,
+    index_info: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     config = config or load_config()
+    index_info = dict(index_info or {})
     limits = config["limits"]
     expansions = pipeline.get("expansions") or []
     use_expanded = bool(expansions) and all(e.get("status") == "approved" for e in expansions)
@@ -151,6 +155,7 @@ def build_response(
     tiers = et.tiers_for(question, {"modern": modern_cards, "classical": classical_cards}, config)
     sources: list[dict[str, Any]] = []
     findings: list[dict[str, Any]] = []
+    studies: list[dict[str, Any]] = []
     for card in modern_cards[: int(limits["max_sources"])]:
         citation = card.get("citation") or {}
         evidence = card.get("evidence") or ev.card_evidence(card)
@@ -169,6 +174,7 @@ def build_response(
             "flags": card.get("flags", []),
             "coverage": card.get("coverage"),
         })
+        studies.append({**se.extract_study(card), "number": number})
         sentence = extract_finding(card.get("text") or "", config)
         if sentence and len(findings) < int(limits["max_findings"]):
             findings.append({"text": sentence, "source": number, "kind": "verbatim_from_source"})
@@ -220,6 +226,18 @@ def build_response(
         elif tiers["overall"] == "weak":
             gaps.append(gaps_text["weak_tier"])
 
+    coverage = {
+        "databases": index_info.get("databases") or ["Europe PMC (pilot index)", "SARIT / Saktumiva 2 classical index"],
+        "query": question,
+        "index_query": index_info.get("modern_query"),
+        "date": index_info.get("built_at"),
+        "number_screened": len(modern_all) + len(classical_all),
+        "number_included": len(sources) + len(classical_refs),
+        "classical_withheld": withheld,
+    }
+    matrix = ge.evidence_matrix(studies, classical_refs)
+    gap_candidates = [] if pipeline.get("route") == "emergency" else ge.run_rules(question, matrix, coverage, tier_config=config)
+
     if sources or classical_refs:
         words = config["count_words"]
         count = lambda n, key: f"{n} {words[key][0 if n == 1 else 1]}"  # noqa: E731
@@ -234,6 +252,8 @@ def build_response(
         "classical_refs": classical_refs,
         "findings": findings,
         "gaps": gaps,
+        "gap_candidates": gap_candidates,
+        "evidence_matrix": matrix,
         "meta": {
             "schema": API_SCHEMA,
             "question": question,
@@ -265,6 +285,7 @@ async def answer_question(
     citation_index: ClassicalCitationIndex,
     audience: str = "public",
     config: Mapping[str, Any] | None = None,
+    index_info: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Raises query_rules.QueryRejected for invalid input (the caller maps it to HTTP 400)."""
     import query_rules as qr
@@ -272,7 +293,7 @@ async def answer_question(
     pipeline = await ag.run_pipeline(question, lexicon=lexicon, index=index, config=query_config, audience=audience)
     if "error" in pipeline and "results" not in pipeline:
         raise qr.QueryRejected(str(pipeline["error"]), str(pipeline.get("message") or "invalid query"))
-    return build_response(question, pipeline, citation_index, config)
+    return build_response(question, pipeline, citation_index, config, index_info)
 
 
 def empty_lexicon(query_config: Mapping[str, Any]) -> Any:
