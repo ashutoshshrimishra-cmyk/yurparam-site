@@ -54,3 +54,16 @@ Open items that only the owner can decide or supply (MASTER_PLAN §0 STOP list).
 24. **HF login for the index upload and the Space.** This sandbox has no Hugging Face token, so the upload and the Space deploy must run where you can log in (Codespace or Kaggle). See docs/RESEARCH_API.md.
 25. **Classical licence decision** (docs/CLASSICAL_SOURCES.md): until Caraka/AH/Suśruta are cleared for public display, `classical_refs` is always empty on the website (the API reports how many passages were withheld).
 26. **Answer panel:** the branch has your popup-close + `cards-live.js` version; `tools/answer_in_page.py` (panel + Back) conflicts with it. Choose one.
+
+## Emergency message: PROPOSAL (not enabled)
+
+Taken from AACHARYA `brain/safety.py` (your repo, MIT), English and Hindi only. Nothing is enabled: `rag/query_config.json` keeps `emergency.message_approved: false`, so an emergency query still returns no research results and no message text. To enable, approve or edit the wording below; I will then add it to `rag/i18n/{en,hi}.json` (`safety.emergency`, `safety.mental_health`) and set `message_approved: true`.
+
+Numbers: **112** is India's single emergency number; **14416** is Tele-MANAS (national mental-health helpline). Please confirm both before approval.
+
+| Key | English | Hindi |
+|---|---|---|
+| `safety.emergency` (red-flag symptoms) | These can be serious symptoms. Please do not rely on home remedies. See a doctor right away or call 112 for emergency help. | ये गंभीर लक्षण हो सकते हैं। कृपया घरेलू उपाय पर निर्भर न रहें। तुरंत डॉक्टर को दिखाएँ या आपातकाल के लिए 112 पर कॉल करें। |
+| `safety.mental_health` (self-harm, suicidal thoughts) | I am sorry you are feeling this way. You are not alone. Please talk to someone you trust right now, or call Tele-MANAS at 14416. If you are in immediate danger, call 112. | मुझे दुख है कि आप ऐसा महसूस कर रहे हैं। आप अकेले नहीं हैं। कृपया अभी किसी भरोसेमंद व्यक्ति से बात करें, या टेली-मानस 14416 पर कॉल करें। तुरंत खतरा हो तो 112 पर कॉल करें। |
+
+Open points for your decision: which phrases trigger the mental-health message (today only the MASTER_PLAN §8 English examples are configured); Hindi and Hinglish trigger phrases; whether the research site should show the message only, or the message plus no results (current behaviour).

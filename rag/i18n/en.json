@@ -39,5 +39,10 @@
   "evidence.flag.reference_unnumbered": "Unnumbered text in the edition; not a verse number.",
   "evidence.flag.reference_uncertain": "Source reference uncertain.",
   "summary.source_cards_only": "No generated statement could be matched to the sources; showing the source cards only.",
-  "summary.claims_removed": "{count} statement(s) removed because they could not be matched to a source."
+  "summary.claims_removed": "{count} statement(s) removed because they could not be matched to a source.",
+  "concept.label.direct": "Direct correspondence (reviewer-approved)",
+  "concept.label.partial": "Partial correspondence (reviewer-approved)",
+  "concept.label.distinct": "Distinct concepts (reviewer-approved)",
+  "concept.label.conflicting": "Conflicting descriptions (reviewer-approved)",
+  "concept.label.unclear": "Relationship unclear"
 }

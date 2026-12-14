@@ -114,7 +114,9 @@ describe("POST /api/chat", () => {
   it("returns the upstream answer for a valid question", async () => {
     const response = await post(JSON.stringify({ data: ["  Agni?  ", []], extra: "dropped" }));
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { answer: "echo: Agni?", sources: [], classical_refs: [], findings: [], gaps: [] });
+    assert.deepEqual(await response.json(), {
+      answer: "echo: Agni?", sources: [], classical_refs: [], findings: [], gaps: [], gap_candidates: [], concept_bridges: [], withheld_records: null, search_log: null
+    });
     assert.deepEqual(fakeGradio.lastBody, { question: "Agni?" });
     assert.equal(fakeGradio.lastPath, "/search");
   });

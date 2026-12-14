@@ -1,12 +1,19 @@
 {
   "schema_version": "1.0",
-  "note": "Sources that are NOT ingested. 'pending' needs docs/permissions/<source_id>.md from the owner before any real text is fetched; until then only synthetic test fixtures may be used. 'blocked' has no legal path and is never ingested. Details and evidence: docs/CHARAKA_SOURCES.md.",
+  "note": "Sources that are NOT ingested. 'review' (owner-set) is local-only and still not ingested here. 'pending' needs docs/permissions/<source_id>.md from the owner before any real text is fetched; until then only synthetic test fixtures may be used. 'blocked' has no legal path and is never ingested. Details and evidence: docs/CHARAKA_SOURCES.md.",
   "candidates": [
     {
       "source_id": "gulabkunverba_1949",
       "work": "Carakasaṃhitā",
       "description": "Shree Gulabkunverba Ayurvedic Society edition, Jamnagar 1949; Sanskrit with Hindi, Gujarati and English translations",
-      "licence_lane": {"status": "pending", "redistribution_allowed": false},
+      "licence_lane": {
+        "status": "review",
+        "redistribution_allowed": false,
+        "scope": "local development only; never public, never exported, never in the repo",
+        "decided_by": "repository owner",
+        "decided_on": "2026-12-14",
+        "note": "Owner instruction 14 Dec 2026: status review, local only. Still not ingested: no parser and no file (scanned PDF with poor OCR). The facts below are unchanged."
+      },
       "reason": "All-rights reservation printed on the title page; under US copyright to end of 2044 (URAA); Indian term unresolved.",
       "permission_file": "docs/permissions/gulabkunverba_1949.md",
       "format": "scanned PDF with poor OCR"
@@ -46,6 +53,17 @@
       "reason": "Header text says CC BY-SA 4.0 'Unported' but links to by-sa/3.0; e-text 'acquired from anonymous source'. The TEI gate rejects the header as contradictory.",
       "permission_file": "docs/permissions/sarit_ayurvedadipika.md",
       "format": "TEI XML"
+    },
+    {
+      "source_id": "siddhanta_kosha",
+      "work": "Carakasaṃhitā, Suśrutasaṃhitā, Aṣṭāṅgahṛdaya (principles with verses)",
+      "description": "Siddhanta Kosha v1.0.0 by Sparsh Varshney (Amidha Ayurveda): 162 core principles, each with name, category, Devanagari shloka, shloka_ref, explanation and clinical_importance. Upstream https://github.com/sciencewithsaucee-sudo/Siddhanta-Kosha (commit c7ad045b4703, file Siddhanta-Kosha.json, 149,194 bytes); Zenodo https://doi.org/10.5281/zenodo.17481343. Seen via the AACHARYA copy brain/data/kosha/siddhanta_kosha.json (sha256 ebf1ffc3a0283596b8e1c85307beb30d878283a860cafb81a23cca8b9e40871c).",
+      "licence_lane": {"status": "pending", "redistribution_allowed": false},
+      "licence_text": "Creative Commons Attribution 4.0 International (CC BY 4.0): stated in AACHARYA SOURCE.md, in the upstream License file (CC BY 4.0 legal code) and README, and on the Zenodo record (license cc-by-4.0); checked 14 Dec 2026.",
+      "citation_requested": "Varshney, Sparsh. (2025). Siddhanta Kosha: A Curated JSON Dataset of 162 Core Ayurvedic Principles (Version 1.0.0) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.17481343",
+      "reason": "Licence allows commercial use with attribution, but open questions remain: the printed editions the verses were taken from are not named; the explanations may paraphrase copyrighted translations or commentaries; verses and references are not verified against SARIT; AACHARYA's hindi.json is AACHARYA's own adaptation, not part of the dataset. Not ingested; owner decision needed.",
+      "permission_file": "docs/permissions/siddhanta_kosha.md",
+      "format": "JSON list (162 records)"
     },
     {
       "source_id": "gretil_caraka_parts",

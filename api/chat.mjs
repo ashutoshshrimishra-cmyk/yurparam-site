@@ -155,7 +155,57 @@ export function sanitizeResearch(payload) {
     findings: list(payload.findings, 12)
       .filter((item) => item && typeof item === "object" && typeof item.text === "string")
       .map((item) => ({ text: item.text.slice(0, 600), source: int(item.source) })),
-    gaps: list(payload.gaps, 12).filter((item) => typeof item === "string").map((item) => item.slice(0, 300))
+    gaps: list(payload.gaps, 12).filter((item) => typeof item === "string").map((item) => item.slice(0, 300)),
+    gap_candidates: list(payload.gap_candidates, 20)
+      .filter((item) => item && typeof item === "object" && typeof item.statement === "string")
+      .map((item) => ({
+        category: text(item.category, 40),
+        rule_id: text(item.rule_id, 20),
+        statement: item.statement.slice(0, 400),
+        evidence_ids: list(item.evidence_ids, 20).filter((id) => typeof id === "string").map((id) => id.slice(0, 20)),
+        // Only an expert flag can change this; anything else is shown as a candidate.
+        status: ["expert_confirmed", "expert_rejected"].includes(item.status) ? item.status : "candidate",
+        basis_note: text(item.basis_note, 200)
+      })),
+    concept_bridges: list(payload.concept_bridges, 12)
+      .filter((item) => item && typeof item === "object")
+      .map((item) => ({
+        classical_term: text(item.classical_term, 120),
+        modern_term: text(item.modern_term, 120),
+        label: ["direct", "partial", "distinct", "conflicting", "unclear"].includes(item.label) ? item.label : "unclear"
+      })),
+    withheld_records: withheldRecords(payload.withheld_records),
+    search_log: searchLog(payload.meta?.search_log)
+  };
+}
+
+// Licence-review records: metadata only. No text field is ever passed, whatever upstream sends.
+function withheldRecords(block) {
+  if (!block || typeof block !== "object" || !Number.isInteger(block.count) || block.count < 1) return null;
+  return {
+    count: block.count,
+    label: text(block.label, 120),
+    records: list(block.records, 12).filter((r) => r && typeof r === "object").map((r) => ({
+      title: text(r.title, 500),
+      journal: text(r.journal, 200),
+      year: int(r.year),
+      pmid: text(r.pmid, 20),
+      doi: text(r.doi, 200),
+      url: httpsUrl(r.url)
+    }))
+  };
+}
+
+function searchLog(log) {
+  if (!log || typeof log !== "object") return null;
+  const counts = log.counts && typeof log.counts === "object" ? log.counts : {};
+  return {
+    date: text(log.date, 40),
+    databases: list(log.databases, 6).filter((d) => d && typeof d === "object").map((d) => ({
+      name: text(d.name, 80), collection: text(d.collection, 20), index_query: text(d.index_query, 300), index_built_at: text(d.index_built_at, 40)
+    })),
+    queries: list(log.queries, 4).filter((q) => q && typeof q.text === "string").map((q) => ({ variant: text(q.variant, 20), text: q.text.slice(0, 600) })),
+    counts: { screened: int(counts.screened), included: int(counts.included), excluded: int(counts.excluded) }
   };
 }
 

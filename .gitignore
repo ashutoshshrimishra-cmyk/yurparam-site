@@ -36,8 +36,31 @@ space_check_results.json
 node_modules/
 .env*
 
-m1_work/
+# Sandbox and workstation artifacts (third-party text, model caches, session data). Never commit.
 m1_index/
+m1_index_parts/
+m1_work/
+.hf_cache/
+.venv-rag/
+.kiro/
+lexsrc/
+space_test/
+api_sample.json
+space_sample_*.json
+.ruff_cache/
+# Private evaluation inputs: owner's gold questions and filled expert reviews stay out of the repo.
+eval_private/
+*gold_questions*
+*expert_review_filled*
+# Cloned reference repos (read-only, never vendored)
+aacharya/
+# Reviewed concept mappings (expert data)
+concept_mappings/
+*concept_mapping_review*
+# Owner-supplied project data: local until the owner makes the repo private
+owner_data/
+demo_index/
+demo_work/
 m1_index.building/
 *.log
 assets/*.bak
