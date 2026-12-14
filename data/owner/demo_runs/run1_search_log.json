@@ -1,0 +1,1747 @@
+{
+ "database": "Europe PMC REST API (webservices/rest/search, resultType=core)",
+ "started_at": "2026-12-14T19:31:25+00:00",
+ "systematic": false,
+ "note": "Demo fetch for a few topics; not a systematic search.",
+ "topics": [
+  {
+   "topic": "Brahma Muhurta",
+   "query": "TITLE_ABS:(\"Brahma Muhurta\") OR (TITLE_ABS:(\"Early morning awakening\" OR \"circadian rhythm\" OR \"chronotype\" OR \"cortisol awakening response\" OR \"wake up time\" OR \"morningness-eveningness\" OR \"Morningness-Eveningness Questionnaire\" OR \"MEQ\" OR \"Munich Chronotype Questionnaire\" OR \"sleep timing\" OR \"sleep regularity\" OR \"social jetlag\" OR \"sleep inertia\" OR \"dim light melatonin onset\" OR \"morning light exposure\" OR \"attention\" OR \"memory\" OR \"academic performance\" OR \"mood\") AND TITLE_ABS:(Ayurveda OR Ayurvedic))",
+   "fetched_at": "2026-12-14T19:31:25+00:00",
+   "hit_count": 531,
+   "fetched": 150,
+   "cap": 150,
+   "screening": [
+    {
+     "rank_in_fetch": 1,
+     "paper_id": "paper_c80da54e0f922ee3748cee59",
+     "pmid": null,
+     "title": "Nomophobia in the Digital Era: An Ayurvedic Perspective on Mental Health and Holistic Management",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 2,
+     "paper_id": "paper_81567679fd7a647ef9de1c7a",
+     "pmid": "42868871",
+     "title": "Ayurvedic approaches to scorpion stings: Historical insights, modern scientific perspectives and challenges.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 3,
+     "paper_id": "paper_a998077905ff71dac9f3e3ce",
+     "pmid": "42577732",
+     "title": "Ayurveda in Preventive and Supportive Healthcare: Current Evidence, Safety, and Clinical Integration.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 4,
+     "paper_id": "paper_26f22e826f78b4891f2b9930",
+     "pmid": "41982590",
+     "title": "The Role of Ayurveda in Chronic Disease Management: A Review of Clinical Evidence.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 5,
+     "paper_id": "paper_911a21f824322c3d093fc996",
+     "pmid": "42739755",
+     "title": "Ayurveda Treatments for Insomnia: A Narrative Review.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 6,
+     "paper_id": "paper_d242fe9d4349dc4f100ca385",
+     "pmid": "41846754",
+     "title": "Need for Flipped Classroom Model in Ayurveda Education.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 7,
+     "paper_id": "paper_40d4d77c2fb7555ae0c2772f",
+     "pmid": "42331198",
+     "title": "Role of an Ayurvedic formulation 'Kalyanaka Ghrita' in mild cognitive impairment: A single-patient, quasi-randomized, controlled, open-label N-of-1 trial.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 8,
+     "paper_id": "paper_6837916ee2535db1782169e3",
+     "pmid": "41554074",
+     "title": "Legal status of ayurveda in the healthcare system.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 9,
+     "paper_id": "paper_82530516bee2503a239f8e58",
+     "pmid": "41056389",
+     "title": "Ayurvedic Management of Alzheimer's Disease: A Clinical Case Study.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 10,
+     "paper_id": "paper_bf3865720aa34da3b62fc008",
+     "pmid": "42688450",
+     "title": "Ayurveda in Contemporary Clinical Practice: Integrating Traditional Principles With Preventive, Metabolic, and Mind-Body Medicine.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 11,
+     "paper_id": "paper_cd8f282c07a760a2da376fb6",
+     "pmid": "42953985",
+     "title": "Efficacy of Rajahpravartini Vati in Adolescent Girls and Young Women With Primary Dysmenorrhea: Protocol for a Prospective, Double-Blind, Randomized, Placebo-Controlled Clinical Trial.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 12,
+     "paper_id": "paper_722c6b921b5483d8fd9a1e96",
+     "pmid": "40265990",
+     "title": "Ayurvedic Stress Management: Balancing Mind * Body in Men * Women.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 13,
+     "paper_id": "paper_7c8de388bc3ba8850a63150f",
+     "pmid": "41207143",
+     "title": "Ayurvedic management of a chronic venous ulcer using dusting of powdered botanicals - A Case Report.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 14,
+     "paper_id": "paper_4d8b183431232148facded76",
+     "pmid": "41889620",
+     "title": "Job specific health status of workers in ayurvedic pharmaceutical manufacturing units across Kerala: a cross-sectional study.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 15,
+     "paper_id": "paper_f68158cb4f27c2493d9e0659",
+     "pmid": "42852756",
+     "title": "Phytochemical Composition, Pharmacological Activities, and Clinical Evidence of <i>Bacopa monnieri</i> in Cognitive and Memory Enhancement.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 16,
+     "paper_id": "paper_9242ee01c17fe4851032cc91",
+     "pmid": "41091332",
+     "title": "The Effects of a Bacopa monnieri Extract (Bacumen<sup>®</sup>) on Cognition, Stress, and Fatigue in Healthy Adults: A Randomized, Double-Blind, Placebo-Controlled Trial.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 17,
+     "paper_id": "paper_cf1367dbbe54d01c2da84798",
+     "pmid": "42309243",
+     "title": "Ayurvedic Herbs as neurogenesis modulators: Current understanding on their potential therapeutic relevance in enhancing neuroplasticity and cognition in aging and neurodegeneration.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 18,
+     "paper_id": "paper_8a5f9faa6511c2998742e97c",
+     "pmid": "38041934",
+     "title": "Ayurvedic practice, education and research, beyond dilemmas and confessions.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 19,
+     "paper_id": "paper_e4a999d7cc5197804382dac6",
+     "pmid": null,
+     "title": "Comparative efficacy of Medhya Rasayana,Bacopa monnieri, and Centella asiatica in enhancing memory and IQ of 8–10 year-old healthy boys: A prakriti-based double-blind, randomized controlled trial",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 20,
+     "paper_id": "paper_4c69845a2ca7d7222b307614",
+     "pmid": "42519781",
+     "title": "A cross-sectional survey to evaluate the status of digestion in rotating- and fixed-shift workers.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 21,
+     "paper_id": "paper_2a66d830f214148f31549faa",
+     "pmid": "40609195",
+     "title": "Comparative efficacy of Medhya Rasayana,Bacopa monnieri, and Centella asiatica in enhancing memory and IQ of 8-10 year-old healthy boys: A prakriti-based double-blind, randomized controlled trial.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 22,
+     "paper_id": "paper_e67a456f672b6c9f03fe2165",
+     "pmid": "42616216",
+     "title": "Bacopa monnieri and Alzheimer's disease: mechanistic convergence, cognitive outcomes and translational perspectives.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 23,
+     "paper_id": "paper_567cf1da1afb8380a572be3f",
+     "pmid": "43104223",
+     "title": "In Vitro and In Vivo Evaluation of the Neuroprotective Effects of Methanolic Bark Extract of Aporosa cardiosperma in Experimental Models Relevant to Alzheimer's Disease.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 24,
+     "paper_id": "paper_c90dc8ea6326212d773eb6ef",
+     "pmid": null,
+     "title": "Simultaneous Identification and Quantification of Three Bioactive Markers in Ayurvedic Polyherbal Formulation Lekhniya Mahakashaya Using HPTLC, with Comprehensive Phytochemical Characterization by HRLC-MS/MS and FTIR",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 25,
+     "paper_id": "paper_5f51382e81269563a20666b5",
+     "pmid": "42686532",
+     "title": "[The Effects Centella asiatica Extract and Its Component Araliadiol on Dementia Prevention].",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 26,
+     "paper_id": "paper_0b2d5ddf6988fee09fad8260",
+     "pmid": "38558676",
+     "title": "Ayurvedic Herbal Medicines: A Literature Review of Their Applications in Female Reproductive Health.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 27,
+     "paper_id": "paper_934eecbb7002c7c18e1ec72f",
+     "pmid": "40484255",
+     "title": "Interlinking diabetes and Alzheimer's disease: A pathway through medicinal plant-based treatments.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 28,
+     "paper_id": "paper_bd4abf62f5b9874a0f8c6bf9",
+     "pmid": null,
+     "title": "A Two Arm, Open Label, Randomized, Multi centric, Interventional, Prospective, Clinical Study to Evaluate Efficacy and Safety of Nicotine Free Ayurvedic Formulation (SMOTECT-AZAADI granules) in comparison with Nicotine Replacement Therapy (NRT) in Tobacco users (Chewing)",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 29,
+     "paper_id": "paper_15bd33ed737a43d2516e91fc",
+     "pmid": "41767218",
+     "title": "Enhancement of Memory and Synaptic Plasticity by <i>Celastrus paniculatus</i> Seed Extract: Upregulation of pSer831-GluA1 Trafficking and Arc/PSD-95 Expression in the Hippocampus of Male Rats.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 30,
+     "paper_id": "paper_97b9967ad84aca09723e2430",
+     "pmid": null,
+     "title": "A review on distribution, diversity and ethnopharmacological insights into Didymocarpus (Gesneriaceae) in the Himalayan region",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 31,
+     "paper_id": "paper_e9d385c2c615e58f3d89af08",
+     "pmid": "40040394",
+     "title": "Deep meditation as a valid \"scientific\" method: A flawed argument.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 32,
+     "paper_id": "paper_4db9525dcae51dee3b25b78c",
+     "pmid": "39926778",
+     "title": "WhatsApp Groups as a Team-Based Learning Model for Ayurveda Undergraduate Students.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 33,
+     "paper_id": "paper_d47e85eec9d73614fb89d5a5",
+     "pmid": "37271063",
+     "title": "Implementing traditional ayurveda treatment as a primary care management in a survivor of gas geyser syndrome - A case report.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 34,
+     "paper_id": "paper_ea2ecd47d35c99952a0c2c75",
+     "pmid": "40507208",
+     "title": "<i>Bacopa monnieri</i>: Preclinical and Clinical Evidence of Neuroactive Effects, Safety of Use and the Search for Improved Bioavailability.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 35,
+     "paper_id": "paper_2e839c4c23186414eba2060a",
+     "pmid": "43038912",
+     "title": "Bridging traditional knowledge and modern technology: In-silico ethnopharmacology in herbal drug discovery.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 36,
+     "paper_id": "paper_a2af5c3674760961d7e27a0d",
+     "pmid": null,
+     "title": "Cognitive effects of nutraceutical chocolate-based formulations enriched with Bacopa monnieri, Centella asiatica, and cocoa (Theobroma cacao) flavanols - a systematic review of neurobiological mechanisms and clinical evidence",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 37,
+     "paper_id": "paper_d41e9d14203486aa8391ff11",
+     "pmid": null,
+     "title": "Evaluating the impact of eugenol on paraquat-altered motor, anxiety, memory, and cognitive abilities in Wistar rats",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 38,
+     "paper_id": "paper_2b9fdb67177150d257b0fe51",
+     "pmid": "42810623",
+     "title": "Bacopa monnieri attenuates Alzheimer's pathology by modulating RNA metabolism, cellular stress responses, and Rho GTPase signaling: Phosphoproteomic insights from a cellular model of Alzheimer's disease.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 39,
+     "paper_id": "paper_71d3b6b03b9c75f4f3d6d749",
+     "pmid": "39236375",
+     "title": "Ayurveda therapy in the management of epilepsy.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 40,
+     "paper_id": "paper_74aec435348b5dda8d961d3e",
+     "pmid": null,
+     "title": "Docking-Guided Design and Biological Evaluation of a Lead Convolvine-Based Acetylcholinesterase Inhibitor for Alzheimer's Disease",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 41,
+     "paper_id": "paper_c1eefe1b9373ad2d1edf1a18",
+     "pmid": "40617359",
+     "title": "Evaluating the impact of eugenol on paraquat-altered motor, anxiety, memory, and cognitive abilities in Wistar rats.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 42,
+     "paper_id": "paper_92158c9c11896d5463fc2a23",
+     "pmid": "40913874",
+     "title": "A case report on Ayurvedic management of progressive bulbar palsy-A rare amyotrophic lateral sclerosis phenotype.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 43,
+     "paper_id": "paper_310f5330289842e290541aa8",
+     "pmid": "39423591",
+     "title": "Effects of Raupya Suvarna Sutashekhara, a herbo-mineral-metallic formulation as adjunct Oral Ayurvedic Medicine on long-term survival in patients of malignant brain tumor.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 44,
+     "paper_id": "paper_0b0f6b3e0a7e344d80420c97",
+     "pmid": "35570355",
+     "title": "[A brief introduction of Ayurvedic medical classics].",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 45,
+     "paper_id": "paper_f2edea162e3af149f37a2c6a",
+     "pmid": "42606709",
+     "title": "A comprehensive review on phytochemistry and pharmacological activities of genus Saussurea.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 46,
+     "paper_id": "paper_bd5920259898d725d08b8996",
+     "pmid": "42501745",
+     "title": "Harnessing Latent Dirichlet Allocation-based topic modeling to unveil the focus areas in Ayush healthcare in India.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 47,
+     "paper_id": "paper_2c265b2220fe71c8231e2f6b",
+     "pmid": "39971321",
+     "title": "Preclinical Evaluation on Rabbit of Lakshadi Anjana Drops: Physico-Chemical, Histopathological, and Anti-Inflammatory Insights for Ocular Therapeutic Applications.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 48,
+     "paper_id": "paper_0196a19f31a052f7bc93c409",
+     "pmid": "41028128",
+     "title": "Graph based link prediction for epilepsy drug discovery.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 49,
+     "paper_id": "paper_6ac52a8da5e7a4ba405fb55c",
+     "pmid": null,
+     "title": "Phytochemical Composition and Pharmacological Properties of Bacopa monnieri",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 50,
+     "paper_id": "paper_aa02dffafbe48cea3862d44a",
+     "pmid": "35444547",
+     "title": "Nanoscale Diamond-Based Formulation as an Immunomodulator and Potential Therapeutic for Lymphoma.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 51,
+     "paper_id": "paper_c331622014addd4c94c9bc67",
+     "pmid": "35929620",
+     "title": "Ayurvedic Herbal Therapies: A Review of Treatment and Management of Dementia.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 52,
+     "paper_id": "paper_71d30cf26f829ab3a6f27251",
+     "pmid": "41394012",
+     "title": "Efficacy and safety of Shatavari root extract (<i>Asparagus racemosus</i>) for menopausal symptoms: a randomized, double-blind, three-arm, placebo-controlled study.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 53,
+     "paper_id": "paper_5310d35933f2d360a70ae57e",
+     "pmid": "41002443",
+     "title": "Ashwagandha Root Extract Mitigates Fibromyalgia-like Symptoms via Neurochemical and Histological Modulation in Mice.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 54,
+     "paper_id": "paper_5c89c4683019dbc10efb1abd",
+     "pmid": "41356880",
+     "title": "Ashwagandha as an Adaptogenic Herb: A Comprehensive Review of Immunological and Neurological Effects.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 55,
+     "paper_id": "paper_0b8ba441c55eda0a1d7f704c",
+     "pmid": "41305589",
+     "title": "The Role of <i>Bacopa monnieri</i> in Alzheimer's Disease: Mechanisms and Potential Clinical Use-A Review.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 56,
+     "paper_id": "paper_9e54f7982ba8248e2a828c45",
+     "pmid": "42353204",
+     "title": "From Tradition to Translation: A Critical Appraisal of <i>Bacopa monnieri</i> for Neuroprotection from Preclinical and Clinical Perspectives and Challenges in Utilization.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 57,
+     "paper_id": "paper_66f5608671d527d41282bbb4",
+     "pmid": "42356227",
+     "title": "Effect of <i>Boswellia serrata</i> on Pain Intensity, Central and Peripheral Sensitization, and Pain Modulation in Healthy Volunteers-A Randomized, Double-Blind, Placebo-Controlled, Cross-Over Pilot Trial.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 58,
+     "paper_id": "paper_5f2e4710756d00c033e7f99f",
+     "pmid": "41982372",
+     "title": "Asparagus racemosus Root Extract (SheVari4®) Alleviates Menopausal Symptoms in Pre-, Peri-, and Post-menopausal Healthy Women.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 59,
+     "paper_id": "paper_7bd42312f80ecd1a4194186e",
+     "pmid": "41438191",
+     "title": "A standardized combination of <i>Boswellia serrata</i> and <i>Terminalia chebula</i> extracts to improve cognition in adults with subjective memory complaints: a randomized controlled proof-of-concept study.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 60,
+     "paper_id": "paper_739e896667332fe5b8a242a0",
+     "pmid": "38449731",
+     "title": "Gulf war toxicant-induced effects on the hippocampal dendritic arbor are reversed by treatment with a <i>Withania somnifera</i> extract.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 61,
+     "paper_id": "paper_eb6ae4f2a23f4f082a99cd38",
+     "pmid": "41812935",
+     "title": "Rosa × damascena Herrm. and Commiphora wightii (Arn.) Bhandari. combination therapy ameliorates cognitive, neurobehavioral and metabolic impairments in a rat model of Alzheimer's disease through restoration of mitochondrial functions, regulation of neurotransmitter balance and attenuation of pro-inflammatory cytokine levels.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 62,
+     "paper_id": "paper_76220d9367d726ecfead386a",
+     "pmid": "41075691",
+     "title": "Molecular docking and density functional theory studies of flavonoids of Holy basil plant against COX-2 enzyme.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 63,
+     "paper_id": "paper_4d66f6fbcd41619683123a94",
+     "pmid": "38718157",
+     "title": "Bacopa monnieri",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 64,
+     "paper_id": "paper_0f0d0fc0f4397d883748eacd",
+     "pmid": "41293186",
+     "title": "Phytochemical insights and neuro-gut axis modulation of <i>Asparagus racemosus</i> (Shatavari) in Postpartum Depression: a mini review with HPTLC-Based justification.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 65,
+     "paper_id": "paper_e15eae600a673487c3f78985",
+     "pmid": "41209045",
+     "title": "Efficacy and Safety of Shatavari (<i>Asparagus racemosus</i>) Root Extract for Perimenopause: Randomized, Double-Blind, Placebo-Controlled Study.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 66,
+     "paper_id": "paper_47433ba7a48687022d103527",
+     "pmid": "41990928",
+     "title": "Bacopa monnieri confers neuroprotection against middle cerebral artery occlusion (MCAO)-induced neurobehavioral and biochemical dysregulation in the frontal cortex and hippocampus of male Wistar rats.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 67,
+     "paper_id": "paper_181f60ee6772f5db9b4109fa",
+     "pmid": "38622289",
+     "title": "Exploring the immunomodulatory potential of Brahmi (Bacopa monnieri) in the treatment of invasive ductal carcinoma.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 68,
+     "paper_id": "paper_1e6cb042ee11a97e291dae67",
+     "pmid": "41977238",
+     "title": "<i>Bacopa monnieri</i> Promotes Neuronal Development by Regulating the Neurotrophin Signaling Pathway.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 69,
+     "paper_id": "paper_59c596d9d4cc721463d7dd03",
+     "pmid": "40904160",
+     "title": "[Effect and mechanism of Moringa oleifera leaves, seeds, and velamen in improving learning and memory impairments in mice based on transcriptomic and metabolomic].",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 70,
+     "paper_id": "paper_781235e683450c93627f9f83",
+     "pmid": null,
+     "title": "Curcumin reverses the scopolamine-induced amnesia through the upregulation of synaptic plasticity proteins",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 71,
+     "paper_id": "paper_a0ea24203dccf7cf22d25de9",
+     "pmid": "36797613",
+     "title": "Herbal Therapeutics for Alzheimer's Disease: Ancient Indian Medicine System from the Modern Viewpoint.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 72,
+     "paper_id": "paper_c119184363f876e5fa60a6f7",
+     "pmid": "40901661",
+     "title": "Neem (<i>Azadirachta indica</i>): A Miracle Herb; Panacea for All Ailments.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 73,
+     "paper_id": "paper_bb386687669c17934c01d604",
+     "pmid": "34544351",
+     "title": "Phytotherapeutics against Alzheimer's Disease: Mechanism, Molecular Targets and Challenges for Drug Development.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 74,
+     "paper_id": "paper_cc49213299b6539344a8aee7",
+     "pmid": "37369335",
+     "title": "Mechanism of action of certain medicinal plants for the treatment of asthma.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 75,
+     "paper_id": "paper_1dca8161653247e70c4d4058",
+     "pmid": "42729566",
+     "title": "<i>Glycyrrhiza glabra</i> exhibits disease-modifying effects in Alzheimer's disease through restoration of mitochondrial function, synaptic plasticity, and kinase signaling.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 76,
+     "paper_id": "paper_531aeb33b17d4f3c567e068a",
+     "pmid": "40842670",
+     "title": "Functional, Nutraceutical, and Pharmacological Properties of Black Seed.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 77,
+     "paper_id": "paper_3e79d9fc3a57af27022a266f",
+     "pmid": "40963683",
+     "title": "A quantitative comparative analysis of the <i>Four Medical Tantras</i> of Tibetan medicine and the <i>As⋅ṭā</i> n ˙ <i>ga Hṛdaya Saṃhitā</i> of Ayurveda: a focus on diet, medicinal materials, and preparations.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 78,
+     "paper_id": "paper_5968e3f9c02f318491ea8be8",
+     "pmid": "41335145",
+     "title": "Protective effects of alkaloidal fraction of Elaeocarpus angustifolius Blume against AlCl₃-evoked neurotoxicity: insights from an in vivo model of Alzheimer's disease.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 79,
+     "paper_id": "paper_f50d77168fbe47b460a5a59a",
+     "pmid": "40921883",
+     "title": "Enhancing healthspan with Ashwagandha (Withania somnifera): a comprehensive review of its multifaceted geroprotective benefits.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 80,
+     "paper_id": "paper_fea2cd91ab9f10d17efd98b7",
+     "pmid": null,
+     "title": "TruBlk™ Shilajit Resin Improves Sexual Function in Men with Erectile Dysfunction: A Randomised, Double-Blind, Placebo-Controlled, Multicenter Trial",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 81,
+     "paper_id": "paper_2530495029745880d911bb8d",
+     "pmid": "36943953",
+     "title": "Bacopa monnieri",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 82,
+     "paper_id": "paper_087c179a66dddd8ea588b1e3",
+     "pmid": "37678112",
+     "title": "Of odysseys and miracles: A narrative approach on therapeutic mobilities for ayurveda treatment.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 83,
+     "paper_id": "paper_016e68555ed5578983d131aa",
+     "pmid": "32619201",
+     "title": "Ayurveda in Early Life to Prevent Noncommunicable Diseases From Epigenetical Alterations.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 84,
+     "paper_id": "paper_6e9473bc9f925cdc4c0f9e85",
+     "pmid": "36694390",
+     "title": "Can Ayurveda initiate a paradigm shift? A response to Patwardhan.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 85,
+     "paper_id": "paper_ccdfda42e2936b0d57f2bb5d",
+     "pmid": "33137454",
+     "title": "From ayurvedic folk medicine to preclinical neurotherapeutic role of a miraculous herb, Tinospora cordifolia.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 86,
+     "paper_id": "paper_12709fd4f3647db284cbef37",
+     "pmid": null,
+     "title": "Graph-Based Link Prediction for Epilepsy Drug Discovery",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 87,
+     "paper_id": "paper_89f07b6138a8ad6ba64d14c4",
+     "pmid": "40437595",
+     "title": "Curcuma Longa (turmeric): from traditional applications to modern plant medicine research hotspots.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 88,
+     "paper_id": "paper_5ad4bab6cade330936c93914",
+     "pmid": "41458530",
+     "title": "Safety and Tolerability of <i>Withania somnifera</i> Root Extract in Healthy Male Participants: A Pilot Randomized, Double-Blind, Placebo-Controlled Clinical Trial.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 89,
+     "paper_id": "paper_cef64860aa1d7da4714030ed",
+     "pmid": null,
+     "title": "Evaluation of comparative efficacy of cow milk treated Sida Cordifolia oil nasal administration (Ksheerbala Taila Nasya) versus Convolvulus pluricaulis oil nasal administration (Shankapushpi Taila Nasya) in the management of primary insomnia (Anidra)- a trial protocol",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 90,
+     "paper_id": "paper_ca49d2144b3dcd652cfbc27b",
+     "pmid": "36603787",
+     "title": "Effects of two Ayurvedic formulations, Dhanwantaram Kashaya and Saraswatarishta on life history parameters and toxic aggregates in Drosophila models of Huntington's and Alzheimer's disease.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 91,
+     "paper_id": "paper_644878ae3e8feb9d696a919d",
+     "pmid": "40998137",
+     "title": "Multiomics analysis reveals early administration of the Medhya rasayana formulation of Bacopa monnieri (L.) Wettst. and Centella asiatica (L.) Urb. prevents neuroinflammation and cognitive deficits in an AβO-injected AD mouse model.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 92,
+     "paper_id": "paper_54a279b55e10ce93e6d0431d",
+     "pmid": "43178341",
+     "title": "LC-MS-based metabolomic profiling and anti-acetylcholinesterase study of selected <i>Salvia</i> subg. <i>Perovskia</i> species.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 93,
+     "paper_id": "paper_f2171477cb455a91ed62992c",
+     "pmid": "40577484",
+     "title": "Exploring the Molecular Mechanisms of Ocimum tenuiflorum Linn. Against Crohn's Disease: A Network Pharmacology and Molecular Modelling Approach.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 94,
+     "paper_id": "paper_031324a0e84399f986f02639",
+     "pmid": null,
+     "title": "Participation of Brahmi (Bacopa monnieri L.) plant in regulation of cancer",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 95,
+     "paper_id": "paper_41365ac539fa9edb83f2e6fd",
+     "pmid": "41130581",
+     "title": "Assessment of skin safety and anti-pollution activity of Clitoria ternatea L. (butterfly pea) flower extract.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 96,
+     "paper_id": "paper_bb118cab6035106db2b6bee1",
+     "pmid": "33349568",
+     "title": "Efficacy of Integrated Yoga and Ayurveda Rasayana on cognitive functions in elderly with mild cognitive impairment: Non-randomized three-arm clinical trial.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 97,
+     "paper_id": "paper_b83f5afc92ac80248ae0e1ea",
+     "pmid": "37217392",
+     "title": "Integrative approach for managing tardive dyskinesia: A case report.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 98,
+     "paper_id": "paper_20bbeae816b46a6a475acb9d",
+     "pmid": null,
+     "title": "Understanding the Perception of Young Adults Towards Traditional Medicines and its Impact on their Health Status",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 99,
+     "paper_id": "paper_fbccf482c4c7fcbfa95f4d9e",
+     "pmid": "41710148",
+     "title": "Effects of Shatavari (<i>Asparagus racemosus</i>) Root Extract on Sexual Wellness in Women: Findings from a Prospective, Randomized, Double-Blind, Three-Arm, Parallel-Group, Placebo-Controlled Study.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 100,
+     "paper_id": "paper_c218f21d6eb5d1bf34f804e0",
+     "pmid": "34024690",
+     "title": "Ayurveda management of Major Depressive Disorder: A case study.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 101,
+     "paper_id": "paper_151bfa6ba612aa07d354b269",
+     "pmid": "39799838",
+     "title": "Pharmacological effects of herbal ingredients of Manasamitra vatakam in the treatment of Alzheimer's disease: A review.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 102,
+     "paper_id": "paper_acba84bade1354edb7f944ba",
+     "pmid": "40034345",
+     "title": "Alzheimer's disease: A case study involving EEG-based fE/I ratio and pTau-181 protein analysis through nasal administration of <i>Saraswata Ghrita</i>.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 103,
+     "paper_id": "paper_a5124e5015daff6792555f05",
+     "pmid": "39812875",
+     "title": "Mechanistic insight into neuroprotective effect of standardized ginger chemo varieties from Manipur, India in scopolamine induced learning and memory impaired mice.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 104,
+     "paper_id": "paper_476733b44cabbbc72731b982",
+     "pmid": "41594549",
+     "title": "Advances in Bioactive Compounds from Plants and Their Applications in Alzheimer's Disease.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 105,
+     "paper_id": "paper_a750873e9bbd50d3a458d66f",
+     "pmid": "39798267",
+     "title": "Promotion of cellular differentiation and DNA repair potential in brain cancer cells by Clitoria ternatea L. with rasayana properties in vitro.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 106,
+     "paper_id": "paper_e9eabc29775b7036115ec65b",
+     "pmid": "42435236",
+     "title": "Family Caregivers' Knowledge, Attitudes, and Practices Regarding Sarcopenia Nutrition in Older Adults: A Scoping Review of Asia-Pacific Evidence.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 107,
+     "paper_id": "paper_f0698f682c51422516bf8440",
+     "pmid": "37461276",
+     "title": "Rise of Siddha medicine: causes and constructions in the Madras Presidency (1920-1930s).",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 108,
+     "paper_id": "paper_b5d6b568de2ae1640038785d",
+     "pmid": null,
+     "title": "Adaptogenic property of Asparagus racemosus: Future trends and prospects",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 109,
+     "paper_id": "paper_9766fcfbcbce048981527c70",
+     "pmid": "34666973",
+     "title": "Research, biomedicine and Ayurveda: From evidence-based medicine to evidence-informed healthcare.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 110,
+     "paper_id": "paper_a273b33f99842cd0516a7e96",
+     "pmid": "38341114",
+     "title": "Saffron (Crocus sativus L.) extract attenuates chronic scopolamine-induced cognitive impairment, amyloid beta, and neurofibrillary tangles accumulation in rats.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 111,
+     "paper_id": "paper_20bce3a38aedbc7d52bddeb7",
+     "pmid": "38939998",
+     "title": "Comprehensive Review on Alzheimer's Disease: Natural Therapeutics, Gaps, and Challenges.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 112,
+     "paper_id": "paper_ba5f3a1a20538e314f327527",
+     "pmid": "36436297",
+     "title": "Ayurvedic formulations amalaki rasayana and rasa sindoor improve age-associated memory deficits in mice by modulating dendritic spine densities.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 113,
+     "paper_id": "paper_61dab0baa60bf7acc79050b1",
+     "pmid": "37713142",
+     "title": "Curiosity and Creative Experimentation Among Psychiatrists in India.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 114,
+     "paper_id": "paper_fd3cb4612aa8db913e95ba94",
+     "pmid": "37095959",
+     "title": "Adaptogenic property of Asparagus racemosus : Future trends and prospects.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 115,
+     "paper_id": "paper_d39d6ac539c10f6046ca1ec9",
+     "pmid": "42124828",
+     "title": "Efficacy of <i>Shankhapushpi</i> (<i>Convolvulus pluricaulis</i>) in Posthysterectomy Menopausal Syndrome - A Randomized Controlled Pilot Clinical Trial.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 116,
+     "paper_id": "paper_cfa5aac2da317b84f283a024",
+     "pmid": "40457879",
+     "title": "Adenylyl Cyclase Activator: Forskolin Mediates CREB ser133 Phosphorylation in the Hippocampus, Alleviates Autism-Like Deficits in a Valproic Acid Model of Wistar Rats.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 117,
+     "paper_id": "paper_e07552080ffcab54fb8d8345",
+     "pmid": "40454371",
+     "title": "Exploring the neuroprotective role of <i>Asparagus racemosus</i> (Shatavari) in Alzheimer's disease: mechanisms, evidence, and future directions.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 118,
+     "paper_id": "paper_de2b4f8ad6c4af440f84ad35",
+     "pmid": "29306573",
+     "title": "Challenges in integrating component level technology and system level information from Ayurveda: Insights from NMR phytometabolomics and anti-HIV potential of select Ayurvedic medicinal plants.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 119,
+     "paper_id": "paper_ab8e3967cd87729f0b3fe836",
+     "pmid": "40860042",
+     "title": "<i>Mucuna pruriens</i> Treatment for Parkinson Disease: A Systematic Review of Clinical Trials.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 120,
+     "paper_id": "paper_d05ec5dbd82cf586864a87a0",
+     "pmid": "34747829",
+     "title": "Acute Lead Encephalopathy Secondary to Ayurvedic Medication Use: Two Cases with Review of Literature.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 121,
+     "paper_id": "paper_f1d958b6e455e1fc875c889a",
+     "pmid": "29426006",
+     "title": "Effectiveness of an Ayurveda treatment approach in knee osteoarthritis - a randomized controlled trial.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 122,
+     "paper_id": "paper_2edc36e2253307372bc2765f",
+     "pmid": "41380441",
+     "title": "Systems-level exploration of Withania somnifera-derived phytochemicals against breast cancer: A network pharmacology and molecular modeling approach.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 123,
+     "paper_id": "paper_c7b56d9e0ecde26ca083841c",
+     "pmid": "30385015",
+     "title": "Relationships among classifications of ayurvedic medicine diagnostics for imbalances and western measures of psychological states: An exploratory study.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 124,
+     "paper_id": "paper_b58d5f2f7074d2311c6a5792",
+     "pmid": "37921943",
+     "title": "Updates in Parkinson's Disease Integrative Therapies: an Evidence-Based Review.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 125,
+     "paper_id": "paper_2d74efe2ba9c70a9d8fac384",
+     "pmid": "41368179",
+     "title": "Comprehensive safety evaluation of <i>Withania somnifera</i> (Ashwagandha): an AI-driven meta-analysis and quantitative structure-activity relationship based toxicity assessment.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 126,
+     "paper_id": "paper_dc3f28a0812e771de440a8cb",
+     "pmid": "36436295",
+     "title": "Protocol based pain management by Ayurveda parasurgical procedures W.S.R to musculoskeletal pain and its critical appraisal - An open labeled clinical trial.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 127,
+     "paper_id": "paper_aa2fdbd10b50a902a8879839",
+     "pmid": null,
+     "title": "Exploring the genetic diversity and population structure of Bacopa monnieri (L.) using random amplified (RAPD and ISSR) and gene-targeted (SCoT and CBDP) markers",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 128,
+     "paper_id": "paper_498005763b5c0d3d7b31bc33",
+     "pmid": "38300174",
+     "title": "Analytical Strategies to Investigate Molecular Signaling, Proteomics, Extraction and Quantification of Withanolides - A Comprehensive Review.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 129,
+     "paper_id": "paper_ee6ca0ed819c4d17a714a75a",
+     "pmid": "30884983",
+     "title": "Traditional Ayurvedic and herbal remedies for Alzheimer's disease: from bench to bedside.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 130,
+     "paper_id": "paper_6c8e8b9d03585548e5fd7ba9",
+     "pmid": "39959708",
+     "title": "Exploring therapeutic potential of <i>Bacopa monnieri</i> bioactive compounds against Alzheimer's and Parkinson's diseases.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 131,
+     "paper_id": "paper_1fc3ec30c59cfdc16fd506cb",
+     "pmid": "40584272",
+     "title": "Mapping the Mind-Body Connections: A Two-decade Bibliometric Exploration of Yoga and Psychoneuroimmunology.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 132,
+     "paper_id": "paper_58f74023210ec548b3d49ad9",
+     "pmid": "36695831",
+     "title": "Standardized Extract of Centella asiatica Prevents Fear Memory Deficit in 3xTg-AD Mice.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 133,
+     "paper_id": "paper_345941767261fc0d81659522",
+     "pmid": "39717381",
+     "title": "Phytochemicals in the treatment of patients with depression: a systemic review.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 134,
+     "paper_id": "paper_3dcbc3fe6142951a63a4de90",
+     "pmid": "37318144",
+     "title": "Protective effects of Centella asiatica extract on spatial memory and learning deficits in animal model of systemic inflammation induced by lipopolysaccharide.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 135,
+     "paper_id": "paper_1e67b62305ab7ee664bc90b9",
+     "pmid": "41740144",
+     "title": "Efficacy of <i>Bacopa monnieri</i> (Linn.) on Cognitive Function and Alterations in Blood Metabolites in Patients With Amnestic Mild Cognitive Impairment and Early Alzheimer Disease: Protocol for an Exploratory Double-Blind, Randomized, Placebo-Controlled Trial.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 136,
+     "paper_id": "paper_d875d95288343e0d246f455a",
+     "pmid": "37032999",
+     "title": "Bacopa monnieri supplementation has no effect on serum brain-derived neurotrophic factor levels but beneficially modulates nuclear factor kappa B and cyclic AMP response element-binding protein levels in healthy elderly subjects.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 137,
+     "paper_id": "paper_00085976f71ed4dc7241100f",
+     "pmid": "38814535",
+     "title": "Comparative Metabolomics and Network Pharmacology Analysis Reveal Shared Neuroprotective Mechanisms of Bacopa monnieri (L.) Wettst and Centella asiatica (L.) Urb.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 138,
+     "paper_id": "paper_1a6160b62af24fa5f13d4f1b",
+     "pmid": "33637424",
+     "title": "Impact of Shirodhara on biological markers of stress: A case study.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 139,
+     "paper_id": "paper_1ac293030c70f9b48ee9543e",
+     "pmid": "38250531",
+     "title": "Biochemical analysis of methanolic extract from Evolvulus alsinoides .",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 140,
+     "paper_id": "paper_9a4033b1a9e84e95c5546148",
+     "pmid": "28236613",
+     "title": "Ayurvedic Profiling of Alzheimer's Disease.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 141,
+     "paper_id": "paper_1bb3d357799a52bef7d2809b",
+     "pmid": "39990859",
+     "title": "Psychometric Validation of Patient Satisfaction Assessment Tool for Alternative Medicine Healthcare Facility in India.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 142,
+     "paper_id": "paper_32d7b2120a2ef68e4ca107a7",
+     "pmid": "39925733",
+     "title": "Biocompatible glycolipid derived from bhilawanol as an antibiofilm agent and a promising platform for drug delivery.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 143,
+     "paper_id": "paper_3873b33baefbad8487bbba7c",
+     "pmid": "39563466",
+     "title": "Efficacy, side effects, adherence, affordability, and procurement of dietary supplements for treating hypercholesterolemia: a narrative review.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 144,
+     "paper_id": "paper_28c0d659c19fba4a2040c8ac",
+     "pmid": "40419205",
+     "title": "Santali Albi Lignum: From traditional efficacies to pharmacological properties and modern therapeutic applications.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 145,
+     "paper_id": "paper_a8b6d3b485b3362904fa7559",
+     "pmid": "38625140",
+     "title": "When is industry 'sustainable'? The economics of institutional variety in a pandemic.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 146,
+     "paper_id": "paper_6850af970ac98a31fdfcaca1",
+     "pmid": "27066472",
+     "title": "Exploring Ayurvedic Knowledge on Food and Health for Providing Innovative Solutions to Contemporary Healthcare.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 147,
+     "paper_id": "paper_abc782709864ab4bd6cf90eb",
+     "pmid": "30870013",
+     "title": "Outcomes from a Whole-Systems Ayurvedic Medicine and Yoga Therapy Treatment for Obesity Pilot Study.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 148,
+     "paper_id": "paper_929e7e71a24fd7b5d6bc7e82",
+     "pmid": "40557647",
+     "title": "Designing the Contemporary Implementation of Traditional knowledge and Evidence (CITE) framework to guide the application of traditional knowledge in contemporary health contexts: a Delphi study.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 149,
+     "paper_id": "paper_23467fd2b350f5e42dec0171",
+     "pmid": "38250536",
+     "title": "Nootropic activity of methanolic extract from Evolvulus alsinoides Linn. in mice with scopolamine-induced amnesia.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 150,
+     "paper_id": "paper_2ba77799a9abab985548da1a",
+     "pmid": "38634464",
+     "title": "Antimalarial potential of Kerala Ayurvedic Water \"Pathimugam\".",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    }
+   ]
+  },
+  {
+   "topic": "Virechana in NAFLD",
+   "query": "TITLE_ABS:(\"Virechana\" OR \"Therapeutic purgation\") AND TITLE_ABS:(\"non-alcoholic fatty liver disease\" OR \"NAFLD\")",
+   "fetched_at": "2026-12-14T19:53:38+00:00",
+   "hit_count": 1,
+   "fetched": 1,
+   "cap": 150,
+   "screening": [
+    {
+     "rank_in_fetch": 1,
+     "paper_id": "paper_b635362c626a6ddac0e92e10",
+     "pmid": "34908794",
+     "title": "Efficacy of Sharapunkhadi powder (a polyherbal formulation) and lifestyle modification in the management of nonalcoholic fatty liver disease-A randomized placebo-controlled clinical trial.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    }
+   ]
+  },
+  {
+   "topic": "Nasya in migraine",
+   "query": "TITLE_ABS:(\"Nasya\" OR \"Nasal therapy\") AND TITLE_ABS:(\"headache\" OR \"migraine\" OR \"Ardhavabhedaka\")",
+   "fetched_at": "2026-12-14T19:53:45+00:00",
+   "hit_count": 10,
+   "fetched": 10,
+   "cap": 150,
+   "screening": [
+    {
+     "rank_in_fetch": 1,
+     "paper_id": "paper_cbce824cd7d04c64aeb5a529",
+     "pmid": "36384709",
+     "title": "A double-blind controlled clinical trial to evaluate the effects of nasal therapy with Vrihatajivakadya oil on different viscosities in patients with migraine.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 2,
+     "paper_id": "paper_efa6c6cc146d76f500433808",
+     "pmid": "39454285",
+     "title": "Ayurveda management of migraine - a case report.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 3,
+     "paper_id": "paper_e63d331f3daa68d5809493eb",
+     "pmid": "39608299",
+     "title": "Prophylactic Ayurveda treatment for episodic cluster headache - A Case Report.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 4,
+     "paper_id": "paper_8c69e0d8f0dced26f37638f5",
+     "pmid": "38035533",
+     "title": "Management of Nasya-induced pyrexia in a patient with refractive error and migraine: a case report.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 5,
+     "paper_id": "paper_b30c96dc849137a1df41b95f",
+     "pmid": "38537487",
+     "title": "Ayurveda management for acute upper limb ischemia - a case report.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 6,
+     "paper_id": "paper_08ca33ef5575d20896ecffa2",
+     "pmid": "34969589",
+     "title": "A case report on probable short-lasting unilateral neuralgiform headache attacks with conjunctival injection and tearing following vairechanika nasya in Ménière's disease.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 7,
+     "paper_id": "paper_89e94810bbb83a8bc4eb042c",
+     "pmid": "37708638",
+     "title": "Home high-flow nasal therapy in a patient with pleuroparenchymal fibroelastosis: A case report.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 8,
+     "paper_id": "paper_d78cf8e848cc9eb225d2a0dd",
+     "pmid": "38241882",
+     "title": "Ayurveda and Yoga management of chronic alcoholism sequelae - A case report.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 9,
+     "paper_id": "paper_36bd1ffcb041f66fe3cc7575",
+     "pmid": "29861590",
+     "title": "Clinical study on primary open-angle glaucoma with Ashchyotana , Tarpana and oral medication.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 10,
+     "paper_id": "paper_bd76708a2cf6f8e58cff58af",
+     "pmid": "12723859",
+     "title": "Septoturbinal surgery in contact point headache syndrome: long-term results.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    }
+   ]
+  },
+  {
+   "topic": "Ritucharya",
+   "query": "TITLE_ABS:(\"Ritu\" OR \"Ritusandhi\" OR \"Ritu-anusara Ahara-Vihara\" OR \"Ritucharya\") OR (TITLE_ABS:(\"Seasonality\" OR \"seasonal physiology\" OR \"seasonal variation in metabolism and immunity\" OR \"circannual rhythm\" OR \"seasonal affective disorder\" OR \"photoperiod\" OR \"vitamin D seasonality\" OR \"seasonal variation in blood pressure, lipids and HbA1c\" OR \"climate and health\" OR \"Seasonal transition\" OR \"physiological adaptation\" OR \"immune modulation\" OR \"allergy risk\" OR \"season change\" OR \"temperature variability\" OR \"asthma exacerbation\" OR \"viral respiratory infections\" OR \"weather-related health\" OR \"Seasonal nutrition\" OR \"dietary diversity\" OR \"micronutrient requirements\" OR \"immune resilience\" OR \"seasonal and local foods\" OR \"dietary seasonality\" OR \"fasting patterns\" OR \"seasonal physical activity\" OR \"gut microbiome seasonality\") AND TITLE_ABS:(Ayurveda OR Ayurvedic))",
+   "fetched_at": "2026-12-14T19:54:34+00:00",
+   "hit_count": 51,
+   "fetched": 51,
+   "cap": 150,
+   "screening": [
+    {
+     "rank_in_fetch": 1,
+     "paper_id": "paper_7e29be508ec3d12161474c99",
+     "pmid": "42945831",
+     "title": "Molecular mechanisms and therapeutic potential of Rasayana in cellular protection and healthy aging.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 2,
+     "paper_id": "paper_bd0c24efe092377a9b49b369",
+     "pmid": null,
+     "title": "Impact of Ayurveda Based Lifestyle Advocacy and Practices among students in the selected Ekalavya Model Residential Schools across India - A Protocol for a Cluster Randomized Study",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 3,
+     "paper_id": "paper_869378a861ad1c4a10160304",
+     "pmid": "42748372",
+     "title": "Evaluation of <i>Vamana</i> and <i>Virechana</i> as Interventions to Decelerate the Aging Process in Healthy Adult Volunteers: Protocol for an Exploratory Single-Arm Clinical Trial.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 4,
+     "paper_id": "paper_12c17c3275e95605aefdcd58",
+     "pmid": "42846628",
+     "title": "Ayurveda and Preventive Public Health in India: A Policy Perspective for Primary Health Care.",
+     "decision": "included",
+     "reason": "already in pilot corpus"
+    },
+    {
+     "rank_in_fetch": 5,
+     "paper_id": "paper_f1ee089631d68166ab19ab09",
+     "pmid": "43012273",
+     "title": "Adaptogens in Stress-Related Disorders: Scientific and Pharmacological Review.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 6,
+     "paper_id": "paper_af8d33145f49528380c460ad",
+     "pmid": "37832213",
+     "title": "Ayurveda research: Emerging trends and mapping to sustainable development goals.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 7,
+     "paper_id": "paper_0b66d28957630ba4ba318e34",
+     "pmid": "39949672",
+     "title": "Immunomodulatory effects of Triphala and its constituents in oral squamous cell carcinoma and oral precancer.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 8,
+     "paper_id": "paper_ee80e52be305d48a03823873",
+     "pmid": "41736554",
+     "title": "Integrating biochemical, computational, and randomized clinical trials to evaluate the efficacy of herbal formulation against SARS-CoV-2.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 9,
+     "paper_id": "paper_f273d23546b86bd6a51ba6ac",
+     "pmid": "42738544",
+     "title": "Early Compound Nutritional Intervention Improves Hair Follicle Development in Northwest Xizang White Cashmere Goats: An Analysis Based on Skin Multi-Omics.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 10,
+     "paper_id": "paper_9637f76ec75b757178981c33",
+     "pmid": "38390130",
+     "title": "Tinospora cordifolia (Giloy) : An insight on the multifarious pharmacological paradigms of a most promising medicinal ayurvedic herb.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 11,
+     "paper_id": "paper_a3f806be601b236c836d46e2",
+     "pmid": "40692594",
+     "title": "Research on related factors of hyperuricemia in high altitude area migrant population.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 12,
+     "paper_id": "paper_2f5fc9fa4ee1ba9bdbb19f69",
+     "pmid": null,
+     "title": "Tinospora cordifolia (Giloy): An insight on the multifarious pharmacological paradigms of a most promising medicinal ayurvedic herb",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 13,
+     "paper_id": "paper_49158f014a1bd2f0c1d822c2",
+     "pmid": "40062009",
+     "title": "Fine structure in the α decay of 179 Hg and 177 Au.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 14,
+     "paper_id": "paper_0beb26cccbea8b320751e33a",
+     "pmid": "40416198",
+     "title": "High-Frequency Ultrasound Evaluation of the Nail Unit: Essential Insights for Clinicians.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 15,
+     "paper_id": "paper_608cd88e8414d36713a6db77",
+     "pmid": "31522839",
+     "title": "AYUSHCHARYA 2018 - 'A National Conference on Dinacharya and Ritucharya for public health promotion'.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 16,
+     "paper_id": "paper_f2e6ae05f7c7e1eb9a5c52bf",
+     "pmid": null,
+     "title": "PEPlife2: A Updated Repository of the Half-life of Peptides",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 17,
+     "paper_id": "paper_c0765638aaf02b048caa4a04",
+     "pmid": "38960383",
+     "title": "A novel scoring model for predicting efficacy and guiding individualised treatment in immune thrombocytopaenia.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 18,
+     "paper_id": "paper_f970591b18ed28c577255a57",
+     "pmid": null,
+     "title": "Enduring Fortitude: Unveiling Mother Ignacia del Espíritu Santo, the RVM Sisters, and Their Influence Amidst the COVID-19 Pandemic and Beyond",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 19,
+     "paper_id": "paper_b23267939fc7f92a9c85511e",
+     "pmid": "33935439",
+     "title": "Efficacy of Rituharitaki (seasonal adjuvant of Haritaki ) on disorders of Varsha Ritu (monsoon) w.s.r. to quality of life: An open labelled randomized controlled clinical trial.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 20,
+     "paper_id": "paper_d0f3f784b69850cdea8a767e",
+     "pmid": "21547047",
+     "title": "Ayurveda-modern medicine interface: A critical appraisal of studies of Ayurvedic medicines to treat osteoarthritis and rheumatoid arthritis.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 21,
+     "paper_id": "paper_60ff3bf1e2bbefc5dcd9f853",
+     "pmid": null,
+     "title": "Identification of potential cultivation areas for centelloside-specific elite chemotypes of Centella asiatica (L.) using ecological niche modeling",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 22,
+     "paper_id": "paper_917a3c32516037ee5817c333",
+     "pmid": "22131771",
+     "title": "Description of Seasonal regimen in Atreya Virachita Sara sangraha.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 23,
+     "paper_id": "paper_25b2cfe8a23f82e84359b252",
+     "pmid": "22661838",
+     "title": "Ritucharya: Answer to the lifestyle disorders.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 24,
+     "paper_id": "paper_19fc5bd5bc6d9803a448f567",
+     "pmid": "26812875",
+     "title": "Monoclonal antibody therapeutics as potential interferences on protein electrophoresis and immunofixation.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 25,
+     "paper_id": "paper_5395880daff4bac1cac94743",
+     "pmid": "34449257",
+     "title": "Recurrence of Urinary Tract Infections due to Escherichia coli and Its Association with Antimicrobial Resistance.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 26,
+     "paper_id": "paper_cf76a5db5eb3f2b2da6eb37b",
+     "pmid": "29766732",
+     "title": "[Remission of the disease associated/related with immunoglobulin IgG4 accompanied by multiple lymphadenopathy after treatment with rituximab and dexamethasone: a case report].",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 27,
+     "paper_id": "paper_9ab4c008e9ad51d2a24ab606",
+     "pmid": "25878461",
+     "title": "Monitoring seasonal variation of epicatechin and gallic acid in the bark of Saraca asoca using reverse phase high performance liquid chromatography (RP-HPLC) method.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 28,
+     "paper_id": "paper_428d44988c302c17661f30b4",
+     "pmid": "30362422",
+     "title": "HIV/AIDS Curable Study: New Forms of Therapeutic Trinity.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 29,
+     "paper_id": "paper_7e69f72853b275afc4ebe72c",
+     "pmid": null,
+     "title": "Identification of Antigenic Regions Responsible for inducing Type 1 diabetes mellitus",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 30,
+     "paper_id": "paper_609e9aba2711e56cae89ba50",
+     "pmid": null,
+     "title": "Prediction of celiac disease associated epitopes and motifs in a protein",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 31,
+     "paper_id": "paper_4e2067c33ff346ef0ff48d79",
+     "pmid": "37347080",
+     "title": "Management of Vandhyatva w.s.r. to thin endometrium through Ayurveda - A single arm open labelled pilot clinical trial.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 32,
+     "paper_id": "paper_ce05ddfdc556df1a829a58c2",
+     "pmid": "22131733",
+     "title": "Effect of Vasantic Vaman and other Panchakarma procedures on disorders of various systems.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 33,
+     "paper_id": "paper_3afb239e785311809bbe2639",
+     "pmid": "27487266",
+     "title": "Network ethnopharmacological evaluation of the immunomodulatory activity of Withania somnifera.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 34,
+     "paper_id": "paper_ceff57da607b54f01b84923e",
+     "pmid": "33446978",
+     "title": "Dexamethasone in Prevention of Postextubation Stridor in Ventilated Children: A Randomized, Double-blinded, Placebo-controlled Trial.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 35,
+     "paper_id": "paper_b80dbd19a48099227e81b50e",
+     "pmid": "24459384",
+     "title": "Seasonal variations in physicochemical profiles of Guduchi Satva (starchy substance from Tinospora cordifolia [Willd.] Miers).",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 36,
+     "paper_id": "paper_3c8592032fdf29e531ab1eba",
+     "pmid": "31607303",
+     "title": "[Effect of Different Protein Expression and Clinical Features on the Prognosis of Patients with Diffuse Large B-Cell Lymphoma].",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 37,
+     "paper_id": "paper_1c70fa6d08ded5c8b420439c",
+     "pmid": null,
+     "title": "1126. Variability in Antibiotic Use in Children’s Hospitals in the United States",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 38,
+     "paper_id": "paper_a79a7c72bd2b73c2bf839f56",
+     "pmid": null,
+     "title": "1137. Variability of Antibiotic Use in Neonatal Intensive Care Units in the United States",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 39,
+     "paper_id": "paper_49bc06476fa50ac3cf659782",
+     "pmid": "27319233",
+     "title": "[Treatment with rituximab as an opportunity for the prevention of infectious complications].",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 40,
+     "paper_id": "paper_931187de958b3d7d612ac276",
+     "pmid": "29861591",
+     "title": "Self-controlled clinical trial to evaluate the efficacy of Mukhakantivardhaka Lepa and Patoladi Ghanavati in Twakvaivarnya (hypermelanosis).",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 41,
+     "paper_id": "paper_f5a895f5891602c69ecc5494",
+     "pmid": null,
+     "title": "892. Risk Factors for Adverse Events in Children Receiving Outpatient Antibiotic Therapy",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 42,
+     "paper_id": "paper_5e5855434e7c72a15d6d687f",
+     "pmid": null,
+     "title": "2239. Randomized Controlled Trial of a PROcalcitonin-Guided Antibiotic Treatment Algorithm Plus Antibiotic Stewardship the Pediatric Intensive Care Unit (ProPICU)",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 43,
+     "paper_id": "paper_d12481737086a95cb01f6c7e",
+     "pmid": null,
+     "title": "1793. Clinical Outcomes among Febrile Infants Before and After Implementation of BioFire® FilmArray® Panels",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 44,
+     "paper_id": "paper_b9a89988dc09458902886ea8",
+     "pmid": "27069959",
+     "title": "BK virus nephropathy is not always alone.",
+     "decision": "included",
+     "reason": "new; licence lane cleared"
+    },
+    {
+     "rank_in_fetch": 45,
+     "paper_id": "paper_cc7d2d54b904cb467da1212c",
+     "pmid": "27313411",
+     "title": "Influence of lunar cycles on growth of Ashwagandha (Withania somnifera [L.] Dunal).",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 46,
+     "paper_id": "paper_080622074332351f2f36a56c",
+     "pmid": "17501196",
+     "title": "Observation of a rotational band in the odd-Z transfermium nucleus 101251Md.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 47,
+     "paper_id": "paper_8ff742340c873378e1f37499",
+     "pmid": null,
+     "title": "A new sepceis of cymbella agardh (bacillariophyta) from northwest xizang (Tibet), and its microstructure",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 48,
+     "paper_id": "paper_b6d1a9b0eb12249858b3cea1",
+     "pmid": null,
+     "title": "640. Randomized Clinical Trial Evaluating Clinical Impact of RAPid IDentification and Antimicrobial Susceptibility Testing for Gram-Negative Bacteremia (RAPIDS-GN)",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 49,
+     "paper_id": "paper_efcd98db58b14a8e5f9f0c1d",
+     "pmid": "8713532",
+     "title": "Reply to Dr. Ritu Priya.",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 50,
+     "paper_id": "paper_9880ef9f2419efa1d3fd18b3",
+     "pmid": null,
+     "title": "Externally used mongolian medicine patch and preparing method for curing children's anorexia",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    },
+    {
+     "rank_in_fetch": 51,
+     "paper_id": "paper_31642a1aa00accb04d750708",
+     "pmid": "11639482",
+     "title": "Festivals and medical relevance (with special reference to medieval Andhra society).",
+     "decision": "included",
+     "reason": "new; licence lane review"
+    }
+   ]
+  }
+ ],
+ "pinned_sources": 1,
+ "merged_papers": 676,
+ "pilot_papers": 500
+}

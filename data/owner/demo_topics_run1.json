@@ -1,0 +1,6 @@
+[
+ {"topic": "Brahma Muhurta", "kind": "single", "rows": ["Brahma Muhurta"], "extra_names": [], "extra_keywords": [], "guard": ["Ayurveda", "Ayurvedic"]},
+ {"topic": "Virechana in NAFLD", "kind": "pair", "rows": ["Virechana"], "y_terms": ["non-alcoholic fatty liver disease (NAFLD)"]},
+ {"topic": "Nasya in migraine", "kind": "pair", "rows": ["Nasya"], "y_terms": ["headache (e.g., migraine)", "Ardhavabhedaka"]},
+ {"topic": "Ritucharya", "kind": "single", "rows": ["Ritu", "Ritusandhi", "Ritu-anusara Ahara-Vihara"], "extra_names": ["Ritucharya"], "extra_keywords": [], "guard": ["Ayurveda", "Ayurvedic"]}
+]
