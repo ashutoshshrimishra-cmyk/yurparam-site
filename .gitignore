@@ -35,3 +35,22 @@ verse_table*.jsonl
 space_check_results.json
 node_modules/
 .env*
+
+# Sandbox and workstation artifacts (third-party text, model caches, session data). Never commit.
+m1_index/
+m1_index_parts/
+m1_work/
+.hf_cache/
+.venv-rag/
+.kiro/
+lexsrc/
+space_test/
+api_sample.json
+space_sample_*.json
+.ruff_cache/
+# Private evaluation inputs: owner's gold questions and filled expert reviews stay out of the repo.
+eval_private/
+*gold_questions*
+*expert_review_filled*
+# Cloned reference repos (read-only, never vendored)
+aacharya/
