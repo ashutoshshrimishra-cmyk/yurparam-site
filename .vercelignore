@@ -1,4 +1,21 @@
-
-ayur-model/
-ayur-space/
-server.log
+# Deploy only the website: index.html, explore.html, assets/, api/, package files. Never private data, docs, indexes, model copies or tooling.
+/data/
+/docs/
+/rag/
+/rag_space/
+/tools/
+/training/
+/tests/
+/anvesha_modules/
+/m1_index/
+/m1_index.building/
+/m1_work/
+/ayur-model/
+/ayur-space/
+/ayurparam-api/
+/.kiro/
+*.py
+*.csv
+*.zip
+*.log
+*.bak
