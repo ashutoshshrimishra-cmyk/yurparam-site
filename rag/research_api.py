@@ -27,6 +27,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 import agents as ag
 import evidence as ev
+import evidence_tiers as et
 from citations import ClassicalCitationIndex
 from claim_check import split_claims
 
@@ -142,9 +143,15 @@ def build_response(
     limits = config["limits"]
     expansions = pipeline.get("expansions") or []
     use_expanded = bool(expansions) and all(e.get("status") == "approved" for e in expansions)
+    # Evidence tiers: cards that do not cover min_coverage of the question are not usable.
+    modern_all = _cards(pipeline, "modern", use_expanded)
+    classical_all = _cards(pipeline, "classical", use_expanded)
+    modern_cards = et.usable(question, modern_all, config)
+    classical_cards = et.usable(question, classical_all, config)
+    tiers = et.tiers_for(question, {"modern": modern_cards, "classical": classical_cards}, config)
     sources: list[dict[str, Any]] = []
     findings: list[dict[str, Any]] = []
-    for card in _cards(pipeline, "modern", use_expanded)[: int(limits["max_sources"])]:
+    for card in modern_cards[: int(limits["max_sources"])]:
         citation = card.get("citation") or {}
         evidence = card.get("evidence") or ev.card_evidence(card)
         number = len(sources) + 1
@@ -160,6 +167,7 @@ def build_response(
             "pmid": citation.get("pmid"),
             "doi": citation.get("doi"),
             "flags": card.get("flags", []),
+            "coverage": card.get("coverage"),
         })
         sentence = extract_finding(card.get("text") or "", config)
         if sentence and len(findings) < int(limits["max_findings"]):
@@ -167,7 +175,7 @@ def build_response(
 
     classical_refs: list[dict[str, Any]] = []
     rejected_refs = 0
-    for card in _cards(pipeline, "classical", use_expanded):
+    for card in classical_cards:
         reference = card.get("reference") or {}
         check = citation_index.verify(str(reference.get("internal_reference") or ""))
         if not check.ok:
@@ -207,6 +215,10 @@ def build_response(
             gaps.append(gaps_text["classical_unnumbered"].format(n=rejected_refs))
         if pipeline.get("partial"):
             gaps.append(gaps_text["partial"])
+        if (modern_all or classical_all) and tiers["overall"] == "none":
+            gaps.append(gaps_text["none_tier"])
+        elif tiers["overall"] == "weak":
+            gaps.append(gaps_text["weak_tier"])
 
     if sources or classical_refs:
         words = config["count_words"]
@@ -238,6 +250,8 @@ def build_response(
                 for e in expansions
             ],
             "classical_withheld_by_licence": withheld,
+            "evidence_tier": tiers,
+            "not_usable_low_coverage": {"modern": len(modern_all) - len(modern_cards), "classical": len(classical_all) - len(classical_cards)},
         },
     }
 
