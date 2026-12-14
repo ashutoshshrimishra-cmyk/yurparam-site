@@ -57,9 +57,17 @@ def quoted(terms: list[str]) -> str:
     return " OR ".join(f'"{t.replace(chr(34), "")}"' for t in dict.fromkeys(terms))
 
 
-def build_query(spec: dict, rows: dict[str, dict]) -> str:
+def with_spellings(names: list[str]) -> list[str]:
+    """Each Ayurveda name plus its variants by the general rules in keyword_mapping.SPELLING_RULES."""
+    return [form for name in names for form in [name, *km.spelling_variants(name)]]
+
+
+def build_query(spec: dict, rows: dict[str, dict], spellings: bool = False) -> str:
+    """``spellings`` applies the general spelling rules to every name of every topic (never per topic)."""
     selected = [rows[name] for name in spec["rows"]]
     names = [n for row in selected for n in row["names"]] + list(spec.get("extra_names") or [])
+    if spellings:
+        names = with_spellings(names)
     if spec["kind"] == "pair":
         x_side = names + [row["gloss"] for row in selected if row["gloss"]]
         y_side = [t for term in spec["y_terms"] for t in search_terms(term)]
@@ -89,8 +97,13 @@ def main(argv: list[str] | None = None) -> int:
                         help="Skip fetching; build from --work/merged_corpus and --work/search_log.json of an earlier run")
     parser.add_argument("--reuse-vectors", type=Path,
                         help="An earlier unified index; copy its vectors for unchanged chunks instead of re-embedding")
+    parser.add_argument("--spelling-variants", action="store_true",
+                        help="Add the general spelling variants (keyword_mapping.SPELLING_RULES) of every name in every topic")
+    parser.add_argument("--reuse-papers", type=Path, action="append", default=[],
+                        help="corpus.jsonl from an earlier run; papers with the same id are not downloaded again")
     args = parser.parse_args(argv)
-    for path in (args.work, args.out, args.topics, args.keywords):
+    # Inputs may live in the (private) repository; fetched corpora and indexes may not.
+    for path in (args.work, args.out):
         try:
             path.resolve().relative_to(ROOT)
             print(f"refusing: {path} is inside the repository")
@@ -113,18 +126,22 @@ def fetch(args: argparse.Namespace, pilot: dict, corpus_dir: Path) -> tuple[dict
     specs = json.loads(args.topics.read_text(encoding="utf-8"))
     rows = {name: row for row in km.parse(args.keywords.read_text(encoding="utf-8"))["part1"] for name in row["names"]}
     merged = dict(pilot)
+    reuse = {p.paper_id: p for path in args.reuse_papers for p in build_index.load_corpus(path)}
     log = {"database": DATABASE, "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-           "systematic": False, "note": "Demo fetch for a few topics; not a systematic search.", "topics": []}
+           "systematic": False, "note": "Demo fetch for a few topics; not a systematic search.",
+           "spelling_rules": list(km.SPELLING_RULES) if args.spelling_variants else None,
+           "papers_reused_from_earlier_runs": [str(p) for p in args.reuse_papers], "topics": []}
     session = build_index.build_session(build_index.DEFAULT_USER_AGENT, 5, 1.0)
     try:
         for spec in specs:
-            query = build_query(spec, rows)
+            query = build_query(spec, rows, args.spelling_variants)
             slug = re.sub(r"[^a-z0-9]+", "_", spec["topic"].lower()).strip("_")
             directory = args.work / slug
             directory.mkdir(parents=True, exist_ok=True)
             fetched_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
             hits = hit_count(session, query, args.timeout)
-            papers = build_index.fetch_corpus(directory, query, args.per_topic, 100, session, args.timeout, fresh=False)
+            papers = build_index.fetch_corpus(directory, query, args.per_topic, 100, session, args.timeout, fresh=False,
+                                                  reuse=reuse)
             decisions = []
             for rank, paper in enumerate(papers, start=1):
                 entry = {"rank_in_fetch": rank, "paper_id": paper.paper_id, "pmid": paper.pmid, "title": paper.title}

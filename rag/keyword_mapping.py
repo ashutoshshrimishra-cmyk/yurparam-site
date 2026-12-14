@@ -77,6 +77,39 @@ def parse(text: str) -> dict[str, Any]:
     return {"part1": part1, "part2": part2, "part3": part3}
 
 
+SPELLING_RULES = (
+    "t/th: every single 't' not followed by 'h' becomes 'th' (Muhurta → Muhurtha), and every 'th' becomes 't'; "
+    "a doubled 'tt' is left as it is",
+    "hyphen/space: words joined by spaces are also joined by hyphens, and hyphens are also written as spaces",
+)
+
+
+def _aspirate(text: str) -> str:
+    return re.sub(r"(?<![tT])([tT])(?![tThH])", r"\1h", text)
+
+
+def _deaspirate(text: str) -> str:
+    return re.sub(r"([tT])[hH]", r"\1", text)
+
+
+def spelling_variants(name: str) -> list[str]:
+    """Transliteration variants of an Ayurveda term by the fixed SPELLING_RULES (original excluded).
+
+    The same rules apply to every term; they are not chosen per paper or per topic.
+    """
+    forms = [name, _aspirate(name), _deaspirate(name)]
+    out: list[str] = []
+    for form in forms:
+        out += [form, re.sub(r"\s+", "-", form), re.sub(r"\s*-\s*", " ", form)]
+    seen = {name.casefold()}
+    variants = []
+    for item in out:
+        if item.casefold() not in seen:
+            seen.add(item.casefold())
+            variants.append(item)
+    return variants
+
+
 def canonical(name: str, aliases: Mapping[str, str]) -> str:
     return aliases.get(name, name)
 
