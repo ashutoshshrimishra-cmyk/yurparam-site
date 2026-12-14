@@ -18,7 +18,15 @@ Code: `rag/research_api.py` + `rag/research_api_config.json` (core), `rag_space/
 }
 ```
 
-The website proxy passes only `answer, sources, classical_refs, findings, gaps` on, with types and URLs checked (`sanitizeResearch`).
+Added in M6/M7 (14 Dec 2026):
+
+- `evidence_matrix`: `{studies: [{evidence_id, design, population_n, population_unit, population_group, exposure_intervention, comparator, outcomes, result_direction, abstract_only, stated_fields}], classical: [{evidence_id, work, reference}]}` from `rag/study_extraction.py` (every stated field has a verbatim abstract span, or comes from Europe PMC metadata).
+- `gap_candidates`: `[{category, rule_id, statement, evidence_ids, coverage: {databases, query, index_query, date, number_screened, number_included}, status: "candidate", expert}]` from `rag/gap_engine.py`; six categories; status changes only through expert flags.
+- `concept_bridges`: reviewer-approved mappings only (`rag/concept_mapping.py`; log outside the repo via `ANVESHA_CONCEPT_MAPPINGS`).
+- `meta.evidence_tier`: strong / weak / none → evidence_found / related_evidence_only / insufficient_evidence (`rag/evidence_tiers.py`, thresholds uncalibrated).
+- `meta.search_log`: databases (with index query and build date), queries used, request date, and an included/excluded decision with reason for every retrieved item.
+
+The website proxy passes `answer, sources, classical_refs, findings, gaps, gap_candidates, concept_bridges, search_log` (summary counts only) on, with types and URLs checked (`sanitizeResearch`); a gap status other than an expert flag is forced to `candidate`.
 
 ## Rules (no model writes any field)
 
