@@ -53,7 +53,7 @@ def test_candidates_are_pending_or_blocked_and_not_in_registry():
 def test_candidate_with_cleared_status_is_refused(tmp_path):
     path = tmp_path / "candidates.json"
     path.write_text(json.dumps({"candidates": [{"source_id": "abc_source", "licence_lane": lane("cleared", True)}]}))
-    with pytest.raises(c.IngestError, match="pending or blocked"):
+    with pytest.raises(c.IngestError, match="pending, review or blocked"):
         c.load_source_candidates(path)
 
 
