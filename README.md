@@ -390,10 +390,118 @@ npm run lint:py                               # ruff
 
 To run the RAG API locally: install `rag_space/requirements.txt`, set `ANVESHA_RAG_DIR` to `rag/` and `ANVESHA_INDEX_DIR` to your index folder, run `uvicorn app:app --app-dir rag_space --host 127.0.0.1 --port 7860` (loading takes about 45–70 s), and start the site with `AYURPARAM_RAG_API_URL=http://127.0.0.1:7860 npm run dev`.
 
-## 14. Team
+
+## 14. Running the retrieval backend on EC2
+
+The research API runs on an AWS EC2 instance in `ap-south-1`, not on Hugging Face
+Spaces (new Docker Spaces there need a paid plan). Caddy terminates HTTPS and
+proxies to the app on port 7860.
+
+| Thing | Where |
+|---|---|
+| Public URL | `https://52-66-74-158.sslip.io` |
+| systemd service | `anvesha` |
+| Python environment | `/opt/anvesha/venv` |
+| Application code | `/opt/anvesha/app/rag` |
+| Index | `/opt/anvesha/index` |
+| Hugging Face cache | `/opt/anvesha/hf` |
+| Caddy site file | `/etc/caddy/Caddyfile` |
+
+Connect through the AWS console: EC2 → Instances → `anvesha-rag` → Connect →
+EC2 Instance Connect. The prompt starts with `ubuntu@ip-…`.
+
+Check what is running:
+
+```bash
+systemctl is-active anvesha
+curl -s localhost:7860/health
+```
+
+### Swapping in a new index
+
+The index lives in a private dataset, so a Hugging Face **read** token is needed.
+Put it on the box without it appearing on screen, then download into a new folder
+so the running site is not disturbed:
+
+```bash
+stty -echo; cat > /tmp/hft; stty echo          # paste the token, Enter, then Ctrl+D
+V=/opt/anvesha/venv/bin/python
+sudo rm -rf /opt/anvesha/index.new && sudo mkdir -p /opt/anvesha/index.new
+sudo HF_HOME=/opt/anvesha/hf $V - <<'PY'
+import re
+from huggingface_hub import snapshot_download
+tok = re.search(r"hf_[A-Za-z0-9]+", open("/tmp/hft").read()).group(0)
+snapshot_download("ashutoshshrimishra/ayurparam-rag-index", repo_type="dataset",
+                  local_dir="/opt/anvesha/index.new", token=tok)
+PY
+```
+
+Swap it in once `manifest.json` is present, keeping the old one to fall back to:
+
+```bash
+sudo systemctl stop anvesha
+sudo rm -rf /opt/anvesha/index.old
+sudo mv /opt/anvesha/index /opt/anvesha/index.old
+sudo mv /opt/anvesha/index.new /opt/anvesha/index
+sudo systemctl start anvesha && sleep 90
+curl -s localhost:7860/health
+```
+
+To go back: stop the service, remove `/opt/anvesha/index`, move `index.old` back,
+start the service. Delete `/tmp/hft` when finished.
+
+Use the venv's Python for anything on that box. The system Python does not have
+`huggingface_hub` or the application's other dependencies.
+
+## 15. Reading Sanskrit out of a PDF
+
+Three tools in `tools/` turn a PDF into text and mark the words a human should
+check. They run offline on CPU: no API key, no quota, and the file never leaves
+the machine.
+
+```bash
+sudo apt-get install -y tesseract-ocr poppler-utils
+mkdir -p ~/tessdata
+curl -sL -o ~/tessdata/Devanagari.traineddata \
+  https://github.com/tesseract-ocr/tessdata_best/raw/main/script/Devanagari.traineddata
+curl -sL -o ~/tessdata/san.traineddata \
+  https://github.com/tesseract-ocr/tessdata_best/raw/main/san.traineddata
+pip install vidyut
+python3 -c "import vidyut; vidyut.download_data('$HOME/vidyut-data')"
+```
+
+Then:
+
+```bash
+python3 tools/ocr_pdf.py book.pdf -o book.txt --two-pass --tessdata ~/tessdata
+python3 tools/sanskrit_vidyut.py book.txt --second book.second.txt
+```
+
+`ocr_pdf.py` uses the PDF's own text layer when it has one. Otherwise it renders
+the pages at 400 dpi and reads them with Tesseract's `Devanagari` model, then a
+second time with `san`. `sanskrit_vidyut.py` splits sandhi with Vidyut (MIT),
+looks each word up, and compares the two readings. It handles Devanagari and
+IAST, and leaves plain English alone.
+
+Marks in its output:
+
+- `[!]` worth checking: the two readings differ, or a confusion pair from
+  `tools/cpair_devanagari.tsv` gives a reading the lexicon accepts.
+- `[?]` not in the lexicon. Long Sanskrit compounds often are not, so this is
+  not by itself an error.
+
+Nothing is ever corrected automatically.
+
+Measured on printed verse rendered here, not on real scans: the `Devanagari`
+model at 400 dpi read 92.7% of words correctly against 78.0% for `san` at
+300 dpi. On that page the two readings differed at nine words, and all nine were
+genuine errors. On correct Sanskrit no word was marked `[!]`.
+
+
+## 16. Team
 
 **Kayakalp** — Ashutosh Shri Mishra (Leader), Shravani Gawade
 
-## 15. Disclaimer
+## 17. Disclaimer
 
 AyurParam is an educational/research prototype for learning Ayurveda terminology and basic concepts. It is **not** a certified medical device or clinical decision-support tool, has **no** explicit safety mechanisms against harmful medical advice, and must **not** be used for diagnosis, treatment, remedy, or medication guidance. For any real health concern, consult a qualified, registered Ayurveda practitioner or doctor.
