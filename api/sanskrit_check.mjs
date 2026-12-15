@@ -7,16 +7,16 @@ import { fileURLToPath } from "node:url";
 export const SOURCE_CATALOG = {
   vidyut: {
     name: "Vidyut",
-    licence: "MIT",
-    attribution: "Vidyut by Ambuda"
+    licence: "MIT software; source-specific data licences",
+    attribution: "Vidyut by Ambuda; bundled data sources as listed in the adjacent notices"
   },
   cologne_mw: {
-    name: "Monier-Williams via Cologne Digital Sanskrit Dictionaries",
+    name: "Monier-Williams standalone headwords",
     licence: "CC BY-NC-SA 3.0 (upstream mwheader.xml)",
-    attribution: "Monier-Williams Sanskrit-English Dictionary, Cologne Digital Sanskrit Dictionaries"
+    attribution: "Monier-Williams, Sanskrit-English Dictionary (1899), digitized by the Cologne Digital Sanskrit Dictionaries"
   },
   dcs: {
-    name: "Digital Corpus of Sanskrit",
+    name: "Digital Corpus of Sanskrit word-form list",
     licence: "CC BY 4.0",
     attribution: "Digital Corpus of Sanskrit (DCS)"
   },
@@ -59,7 +59,7 @@ function sourceDetails(loadedIds = []) {
     sourceStatus("vidyut", loaded.has("vidyut"), loaded.has("vidyut")
       ? "Morphological analyses loaded."
       : "Install vidyut and configure VIDYUT_DATA."),
-    sourceStatus("cologne_mw", false, "Not loaded: the Cologne mwheader.xml states CC BY-NC-SA 3.0, not CC BY-SA 4.0."),
+    sourceStatus("cologne_mw", false, "No standalone SLP1/Devanagari headword list is loaded. Vidyut's aggregate data draws on this source; its upstream header says CC BY-NC-SA 3.0, not CC BY-SA 4.0."),
     sourceStatus("dcs", loaded.has("dcs"), "Optional word-form list is not installed."),
     sourceStatus("who_2022", false, "Not loaded: the recorded licence is non-commercial; redistribution permission is required."),
     sourceStatus("namaste", false, "Not loaded: no redistribution licence is recorded."),
