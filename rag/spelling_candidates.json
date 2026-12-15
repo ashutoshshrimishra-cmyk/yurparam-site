@@ -1,0 +1,11 @@
+{
+  "note": "Candidate spelling aliases only. Not approved. They do not affect retrieval or the display gate until the owner approves them. Thresholds elsewhere stay uncalibrated. This file makes no accuracy claim.",
+  "approved": false,
+  "message_approved": false,
+  "reviewer": null,
+  "reviewed_at": null,
+  "aliases": [
+    {"term": "Dinacharya", "alias": "dinacarya", "status": "proposed", "approved": false, "message_approved": false},
+    {"term": "Dinacharya", "alias": "dinacaryA", "status": "proposed", "approved": false, "message_approved": false}
+  ]
+}

@@ -233,3 +233,39 @@ def test_only_hidden_records_is_not_reported_as_nothing_retrieved():
     assert ("No modern study can be displayed for this question; based on 0 displayed records; 1 more not displayed."
             in out["gaps"])
     assert out["sources"] == [] and out["withheld_records"]["count"] == 1
+
+
+# --- display gate (synthetic; uncalibrated; not an accuracy claim) -------------------------------
+
+GATE_Q = "What does Brahma Muhurta mean in Ayurveda"
+ON_TOPIC = classical("g1", "T.1.1.1", "brahme muhurta uttishthet swastho rakshartham ayushah")
+STRAY = classical("g2", "T.1.1.2", "The brahmana list is recited in this passage.")
+OFF_MODERN = modern("g3", "Ayurveda review of diabetic neuropathy",
+                    "Ayurveda management of diabetic neuropathy is discussed at length in this review.")
+
+
+def test_display_gate_hides_stray_and_ayurveda_only_keeps_on_topic():
+    out = run(GATE_Q, FakeIndex(classical_rows=[ON_TOPIC, STRAY], modern_rows=[OFF_MODERN]))
+    assert [c["text"] for c in out["classical_refs"]] == [ON_TOPIC["text"]]
+    assert out["sources"] == []
+
+
+def test_display_gate_all_hidden_gives_gap_not_a_crash():
+    out = run(GATE_Q, FakeIndex(classical_rows=[STRAY], modern_rows=[OFF_MODERN]))
+    assert out["sources"] == [] and out["classical_refs"] == []
+    assert "Retrieved records did not match the question closely enough to display." in out["gaps"]
+    assert "no research exists" not in " ".join(out["gaps"]).casefold()
+    assert out["answer"] == ""
+
+
+def test_dinacharya_spellings_are_candidates_and_not_approved():
+    data = ra.load_spelling_candidates()
+    assert data["approved"] is False and data["message_approved"] is False
+    aliases = {row["alias"] for row in data["aliases"]}
+    assert {"dinacarya", "dinacaryA"} <= aliases
+    assert all(row["approved"] is False and row["status"] == "proposed" for row in data["aliases"])
+    terms = ra.question_display_terms("Dinacharya daily routine", [], {"ayurveda", "ayurvedic"})
+    assert "dinacarya" not in terms and "dinacarya" not in terms
+    passage = classical("d1", "T.1.1.1", "dinacarya is described in this classical passage at length.")
+    out = run("Dinacharya daily routine", FakeIndex(classical_rows=[passage], modern_rows=[]))
+    assert out["classical_refs"] == []
