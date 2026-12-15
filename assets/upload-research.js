@@ -1,0 +1,96 @@
+(function () {
+  const openButton = document.getElementById("uploadOpen");
+  const panel = document.getElementById("uploadPanel");
+  const fileInput = document.getElementById("uploadFile");
+  const templateList = document.getElementById("uploadTemplates");
+  const editor = document.getElementById("uploadEditor");
+  const promptBox = document.getElementById("uploadPrompt");
+  const keywords = document.getElementById("uploadKeywords");
+  const runButton = document.getElementById("uploadRun");
+  const status = document.getElementById("uploadStatus");
+  const output = document.getElementById("uploadOutput");
+  if (!panel || !fileInput) return;
+
+  let templates = [];
+  let selected = "";
+
+  openButton?.addEventListener("click", () => {
+    panel.hidden = false;
+    openButton.setAttribute("aria-expanded", "true");
+  });
+
+  fileInput.addEventListener("change", async () => {
+    output.textContent = "";
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    const header = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+    const pdf = header.length >= 5 && header[0] === 0x25 && header[1] === 0x50 && header[2] === 0x44 && header[3] === 0x46 && header[4] === 0x2d;
+    if (!pdf) {
+      status.textContent = "That file is not a PDF.";
+      editor.hidden = true;
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      status.textContent = "The PDF must be 4 MB or smaller.";
+      editor.hidden = true;
+      return;
+    }
+    status.textContent = "Choose a template. You can edit every word before running.";
+    if (!templates.length) {
+      const response = await fetch("/api/upload");
+      const payload = await response.json();
+      templates = payload.templates || [];
+      templateList.replaceChildren();
+      for (const item of templates) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "upload-template";
+        button.textContent = item.title;
+        button.addEventListener("click", () => {
+          selected = item.id;
+          promptBox.value = item.text;
+          editor.hidden = false;
+        });
+        templateList.append(button);
+      }
+    }
+    templateList.hidden = false;
+  });
+
+  runButton?.addEventListener("click", async () => {
+    const file = fileInput.files?.[0];
+    if (!file || !promptBox.value.trim()) return;
+    runButton.disabled = true;
+    status.textContent = "Reading the PDF…";
+    output.textContent = "";
+    const body = new FormData();
+    body.set("file", file);
+    body.set("template_id", selected);
+    body.set("prompt", promptBox.value);
+    body.set("keywords", keywords.value);
+    try {
+      const response = await fetch("/api/upload", { method: "POST", body });
+      const payload = await response.json();
+      if (!response.ok) {
+        status.textContent = payload.error || "The upload could not be read.";
+        return;
+      }
+      const uncertain = (payload.sanskrit?.words || []).filter((item) => item.status === "uncertain").map((item) => item.word);
+      const lines = [payload.transcript || "", ""];
+      if (uncertain.length) lines.push("Uncertain words (not corrected): " + uncertain.join(", "));
+      else lines.push(payload.sanskrit?.note || "");
+      if (payload.queries?.length) lines.push("", "Queries sent to the research engine:", ...payload.queries.map((query) => "• " + query));
+      for (const result of payload.research?.results || []) {
+        lines.push("", "Query: " + result.query, result.answer || "(no answer text)");
+      }
+      if (payload.research && payload.research.ran === false) lines.push("", "Research engine is not configured on this server, so the queries were not run.");
+      output.textContent = lines.filter((line) => line !== undefined).join("\n");
+      status.textContent = "Done. Unmatched Sanskrit words are marked uncertain.";
+    } catch (error) {
+      console.error(error);
+      status.textContent = "The upload could not be read.";
+    } finally {
+      runButton.disabled = false;
+    }
+  });
+})();

@@ -2941,3 +2941,13 @@ img[src="assets/image.png"] {
 /* checkicon v2: bigger sprout, layout untouched */
 .check-list li svg{width:22px !important;height:22px !important;flex:none !important}
 .check-list li{grid-template-columns:26px minmax(0,1fr) !important;column-gap:6px !important;align-items:start !important}
+
+
+.upload-panel { margin: 16px 0 24px; padding: 16px; border: 1px solid #d5e4e1; border-radius: 12px; background: #fff; }
+.upload-panel h2 { margin: 0 0 8px; font-size: 18px; }
+.upload-note, .upload-status { margin: 0 0 10px; color: #3d514c; font-size: 13px; }
+.upload-templates { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.upload-template, #uploadRun { border: 0; border-radius: 8px; background: #075b57; color: #fff; padding: 8px 12px; cursor: pointer; }
+#uploadKeywords, #uploadPrompt { width: 100%; margin: 4px 0 10px; }
+#uploadPrompt { font: 13px/1.45 ui-monospace, monospace; }
+.upload-output { white-space: pre-wrap; font: 13px/1.45 "Noto Sans Devanagari", sans-serif; }
