@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { createUploadHandler, isPdf, parseMultipart, MAX_PDF_BYTES, DEFAULT_GEMINI_MODEL, readGeminiModel } from "../../api/upload.mjs";
+import { createUploadHandler, isPdf, parseMultipart, parseOcrOutput, MAX_PDF_BYTES, DEFAULT_GEMINI_MODEL, readGeminiModel } from "../../api/upload.mjs";
 import { analyseSanskrit, analyseSanskritWithVidyut, dandaSuggestion, queriesFromTranscript } from "../../api/sanskrit_check.mjs";
 import { TEMPLATES, mergeKeywords } from "../../api/upload_templates.mjs";
 
@@ -50,7 +50,20 @@ describe("upload templates", () => {
       assert.ok(item.text.length > 400);
       assert.equal(item.text.includes("आयुर्ज्ञानम्"), false);
     }
+    assert.match(TEMPLATES[0].text, /Sanskrit orthography.*inflected forms/);
     assert.match(mergeKeywords("Work: {{keywords}}", "Ashtanga Hridaya, sutrasthana, shloka"), /Ashtanga Hridaya, sutrasthana, shloka/);
+    assert.match(mergeKeywords("OCR transcript", ""), /SEARCH_TERMS:/);
+    assert.match(mergeKeywords("OCR transcript", ""), /never guess/i);
+  });
+});
+
+describe("OCR search terms", () => {
+  it("separates bounded IAST terms from the transcript and rejects guessed or malformed lines", () => {
+    const parsed = parseOcrOutput(
+      "अथातो दीर्घञ्जीवितीयम्\nSEARCH_TERMS:\n- dīrghañjīvitīya\n- Caraka\n- सūtra\n- dīrghañjīvitīya\n- Bharadvāja"
+    );
+    assert.equal(parsed.transcript, "अथातो दीर्घञ्जीवितीयम्");
+    assert.deepEqual(parsed.searchTerms, ["dīrghañjīvitīya", "Caraka", "Bharadvāja"]);
   });
 });
 
@@ -113,14 +126,13 @@ describe("upload handler", () => {
     assert.equal(res.statusCode, 413);
   });
 
-  it("sends the transcript queries to the research engine and keeps uncertain words", async () => {
+  it("returns OCR and Sanskrit analysis for the user's later RAG question", async () => {
     const calls = [];
     const fetchImpl = async (url, options) => {
       calls.push({ url, options });
       if (String(url).includes("generateContent")) {
-        return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: "वायुः page 1\nQUERIES:\n- vayu in Ashtanga Hridaya sutrasthana\n" }] } }] }) };
+        return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: "वायुः page 1\nQUERIES:\n- vayu in Ashtanga Hridaya sutrasthana\nSEARCH_TERMS:\n- aṣṭāṅgahṛdaya\n- sūtrasthāna\n- vāyu\n- doṣa\n- cikitsā\n- nidrā" }] } }] }) };
       }
-      return { ok: true, json: async () => ({ answer: "Retrieved 0 modern studies.", gaps: ["No modern study was retrieved for this question."] }) };
     };
     const packed = form([
       { name: "file", filename: "page.pdf", body: pdf() },
@@ -133,13 +145,15 @@ describe("upload handler", () => {
       fetchImpl,
       dictionary,
       logger: silentLogger,
-      env: { GEMINI_API_KEY: "TEST-KEY", AYURPARAM_RAG_API_URL: "https://example-rag.hf.space" }
+      env: { GEMINI_API_KEY: "TEST-KEY" }
     })({ method: "POST", headers: { "content-type": packed.type }, body: packed.body }, res);
     assert.equal(res.statusCode, 200);
     assert.equal(res.payload.sanskrit.words.find((item) => item.word === "वायुः").status, "uncertain");
-    assert.deepEqual(res.payload.queries, ["vayu in Ashtanga Hridaya sutrasthana"]);
-    assert.equal(res.payload.research.ran, true);
-    assert.match(calls[1].options.body, /vayu in Ashtanga Hridaya/);
+    assert.match(res.payload.transcript, /वायुः page 1/);
+    assert.doesNotMatch(res.payload.sanskrit.original, /SEARCH_TERMS/);
+    assert.doesNotMatch(res.payload.transcript, /SEARCH_TERMS/);
+    assert.deepEqual(res.payload.search_terms, ["aṣṭāṅgahṛdaya", "sūtrasthāna", "vāyu", "doṣa", "cikitsā", "nidrā"]);
+    assert.equal(calls.length, 1);
     assert.equal(calls[0].options.headers["x-goog-api-key"], "TEST-KEY");
     assert.ok(!JSON.stringify(res.payload).includes("TEST-KEY"));
   });

@@ -10,6 +10,7 @@ export const TEMPLATES = [
 Rules:
 - Transcribe every page in order. Keep the original wording. Do not translate, summarise, or add missing words.
 - Keep each shloka line by line, in the same order as the page. Do not join two verses onto one line.
+- Use Sanskrit orthography (vowel length, anusvara, visarga, conjuncts and inflected forms) to disambiguate OCR only when the scan supports it. Never replace an inflected form with its stem.
 - Repair only obvious OCR damage: a broken Devanagari conjunct (a halant separated from the following consonant by a space or a stray Latin letter), a danda printed as "|" or "l", and a double danda printed as "||".
 - If a conjunct is ambiguous, leave the damaged form and mark it [uncertain conjunct].
 - Mark any illegible stretch as [illegible], with the page number. Do not guess the aksharas.
@@ -116,7 +117,16 @@ export function templateById(id) {
   return TEMPLATES.find((item) => item.id === id) || null;
 }
 
+const SEARCH_TERMS_INSTRUCTION = `
+
+After the transcript and any QUERIES block, add a final block named SEARCH_TERMS:
+SEARCH_TERMS:
+- <one IAST term>
+- <one IAST term>
+
+List 6 to 8 terms, one per line, including the printed work name, chapter name and main Ayurvedic terms when legible. Use IAST for Sanskrit words, transliterating only text that is visibly printed on the page. Do not use the supplied keywords or outside knowledge to invent terms. Skip unreadable words; never guess.`;
+
 export function mergeKeywords(templateText, keywords) {
   const value = String(keywords || "").trim();
-  return String(templateText || "").replaceAll("{{keywords}}", value || "(none)");
+  return String(templateText || "").replaceAll("{{keywords}}", value || "(none)") + SEARCH_TERMS_INSTRUCTION;
 }

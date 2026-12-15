@@ -1,10 +1,10 @@
 // Upload & Research. PDF only, magic-byte checked, 4 MB max.
 // Gemini reads the file with the user's template. Vidyut analyzes Sanskrit words;
 // this flow never silently corrects OCR text.
-// Queries are sent to the research engine when AYURPARAM_RAG_API_URL is set.
+// The OCR text and separate IAST terms go to /api/chat; RAG retrieves evidence,
+// then AyurParam writes the answer or a clearly labelled PDF-only fallback.
 
-import { readRagConfig } from "./chat.mjs";
-import { analyseSanskrit, analyseSanskritWithVidyut, queriesFromTranscript } from "./sanskrit_check.mjs";
+import { analyseSanskrit, analyseSanskritWithVidyut } from "./sanskrit_check.mjs";
 import { TEMPLATES, mergeKeywords, templateById } from "./upload_templates.mjs";
 
 export const MAX_PDF_BYTES = 4 * 1024 * 1024;
@@ -18,6 +18,27 @@ export function readGeminiModel(env = process.env) {
 export function isPdf(bytes) {
   return bytes.length >= 5
     && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
+}
+
+export function parseOcrOutput(output) {
+  const text = String(output || "");
+  const marker = /^[ \t]*SEARCH_TERMS[ \t]*:[ \t]*$/im.exec(text);
+  if (!marker) return { transcript: text.trim(), searchTerms: [] };
+
+  const transcript = text.slice(0, marker.index).trim();
+  const terms = [];
+  const seen = new Set();
+  for (const line of text.slice(marker.index + marker[0].length).split(/\r?\n/)) {
+    const term = line.trim().replace(/^(?:[-*•]|\d+[.)])\s*/, "").normalize("NFC");
+    if (!term) continue;
+    if (!/^\p{Script=Latin}+(?:[ '\u2019-]\p{Script=Latin}+)*$/u.test(term) || term.length > 80) continue;
+    const key = term.toLocaleLowerCase("en");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    terms.push(term);
+    if (terms.length === 8) break;
+  }
+  return { transcript, searchTerms: terms };
 }
 
 export function parseMultipart(buffer, contentType) {
@@ -53,9 +74,54 @@ export function parseMultipart(buffer, contentType) {
   return parts;
 }
 
+export async function runLocalOcr(pdf, logger = console) {
+  if (String(process.env.OCR_LOCAL ?? "1").trim() === "0") return "";
+  try {
+    const { execFile } = await import("node:child_process");
+    const { promisify } = await import("node:util");
+    const fs = await import("node:fs");
+    const os = await import("node:os");
+    const path = await import("node:path");
+    const { fileURLToPath } = await import("node:url");
+    const run = promisify(execFile);
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const ocrScript = path.join(here, "..", "tools", "ocr_pdf.py");
+    const termScript = path.join(here, "..", "tools", "ocr_terms.py");
+    if (!fs.existsSync(ocrScript)) return "";
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "anv-ocr-"));
+    const pdfPath = path.join(dir, "in.pdf");
+    const textPath = path.join(dir, "out.txt");
+    try {
+      fs.writeFileSync(pdfPath, Buffer.from(pdf));
+      await run("python3", ["-I", ocrScript, pdfPath, "-o", textPath, "--lang", "Devanagari", "--dpi", "400", "--psm", "6"], { timeout: 180000 });
+      const transcript = fs.readFileSync(textPath, "utf8").trim();
+      if (transcript.length < 20) return "";
+      let list = [];
+      if (fs.existsSync(termScript)) {
+        const { stdout } = await run("python3", ["-I", termScript, textPath], { timeout: 60000 });
+        list = String(stdout).split(/\r?\n/).map((line) => line.trim()).filter(Boolean).slice(0, 8);
+      }
+      logger.info?.(`Local OCR used: ${transcript.length} chars, ${list.length} search terms`);
+      return list.length ? `${transcript}\n\nSEARCH_TERMS:\n${list.join("\n")}` : transcript;
+    } finally {
+      try { fs.rmSync(dir, { recursive: true, force: true }); } catch {}
+    }
+  } catch (error) {
+    logger.info?.(`Local OCR skipped: ${error?.message || error}`);
+    return "";
+  }
+}
+
 export async function callGemini({ pdf, prompt, apiKey, fetchImpl, model = readGeminiModel(), logger = console }) {
+  const local = await runLocalOcr(pdf, logger);
+  if (local) return local;
   logger.info?.(`OCR Gemini model used: ${model}`);
-  const response = await fetchImpl(
+  const timeoutMs = Number(process.env.GEMINI_TIMEOUT_MS) || 90000;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let response;
+  try {
+    response = await fetchImpl(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: "POST",
@@ -67,9 +133,20 @@ export async function callGemini({ pdf, prompt, apiKey, fetchImpl, model = readG
             { inline_data: { mime_type: "application/pdf", data: Buffer.from(pdf).toString("base64") } }
           ]
         }]
-      })
+      }),
+      signal: controller.signal
     }
-  );
+    );
+  } catch (fetchError) {
+    logger.error?.(`OCR Gemini fetch failed: ${fetchError?.name || ""} ${fetchError?.message || ""}`);
+    const error = new Error(fetchError?.name === "AbortError"
+      ? `The OCR service did not answer within ${Math.round(timeoutMs / 1000)} seconds.`
+      : "The OCR service could not be reached.");
+    error.statusCode = 504;
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
   if (!response.ok) {
     const body = await response.text();
     let message = body;
@@ -85,6 +162,7 @@ export async function callGemini({ pdf, prompt, apiKey, fetchImpl, model = readG
       error.code = "GEMINI_MODEL_NOT_FOUND";
       throw error;
     }
+    logger.error?.(`OCR Gemini HTTP ${response.status}: ${String(message).slice(0, 300)}`);
     const error = new Error("The OCR service could not read that PDF.");
     error.statusCode = 502;
     throw error;
@@ -97,24 +175,6 @@ export async function callGemini({ pdf, prompt, apiKey, fetchImpl, model = readG
     throw error;
   }
   return text;
-}
-
-async function researchQueries(queries, env, fetchImpl) {
-  const rag = readRagConfig(env);
-  if (!rag) return { ran: false, reason: "research_api_not_configured", results: [] };
-  const results = [];
-  for (const query of queries) {
-    const headers = { "Content-Type": "application/json" };
-    if (rag.token) headers.Authorization = `Bearer ${rag.token}`;
-    const response = await fetchImpl(rag.searchUrl, { method: "POST", headers, body: JSON.stringify({ question: query }) });
-    const payload = response.ok ? await response.json() : {};
-    results.push({
-      query,
-      answer: typeof payload.answer === "string" ? payload.answer.slice(0, 2000) : "",
-      gaps: Array.isArray(payload.gaps) ? payload.gaps.filter((item) => typeof item === "string").slice(0, 6) : []
-    });
-  }
-  return { ran: true, results };
 }
 
 export function createUploadHandler({
@@ -191,9 +251,9 @@ export function createUploadHandler({
       return;
     }
     const model = readGeminiModel(env);
-    let transcript;
+    let ocrOutput;
     try {
-      transcript = await callGemini({ pdf: file.body, prompt, apiKey, fetchImpl, model, logger });
+      ocrOutput = await callGemini({ pdf: file.body, prompt, apiKey, fetchImpl, model, logger });
     } catch (error) {
       if (error.code === "GEMINI_MODEL_NOT_FOUND") {
         logger.error?.(error.message);
@@ -206,35 +266,28 @@ export function createUploadHandler({
       return;
     }
 
+    const { transcript, searchTerms } = parseOcrOutput(ocrOutput);
     let sanskrit;
     try {
       sanskrit = dictionary === undefined
         ? await analyseSanskritWithVidyut(transcript, { env })
         : analyseSanskrit(transcript, dictionary);
     } catch (error) {
-      const message = `Sanskrit checker failed: ${error.message}`;
-      logger.error?.(message);
-      res.status(502).json({ error: message });
-      return;
-    }
-
-    const queries = queriesFromTranscript(transcript, sanskrit);
-    let research;
-    try {
-      research = await researchQueries(queries, env, fetchImpl);
-    } catch (error) {
-      const message = `Research lookup failed: ${error.message}`;
-      logger.error?.(message);
-      res.status(502).json({ error: message });
-      return;
+      logger.error?.(`Sanskrit checker failed, continuing without it: ${error.message}`);
+      try {
+        sanskrit = dictionary === undefined
+          ? await analyseSanskritWithVidyut("", { env })
+          : analyseSanskrit("", dictionary);
+      } catch {
+        sanskrit = null;
+      }
     }
 
     res.status(200).json({
       template_id: templateId || null,
       transcript,
+      search_terms: searchTerms,
       sanskrit,
-      queries,
-      research,
       note: `OCR text is the model's transcript. ${sanskrit.note}`
     });
   };
