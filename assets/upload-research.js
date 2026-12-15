@@ -38,7 +38,9 @@
     status.textContent = "Choose a template. You can edit every word before running.";
     if (!templates.length) {
       const response = await fetch("/api/upload");
-      const payload = await response.json();
+      let payload = {};
+      try { const rawText = await response.text(); payload = rawText ? JSON.parse(rawText) : {}; } catch (e) { payload = {}; }
+      if (!response.ok && !payload.error) payload.error = "Server error " + response.status + (response.status >= 502 && response.status <= 504 ? " (server timed out or crashed; the PDF may be too big or too slow)" : "") + ".";
       templates = payload.templates || [];
       templateList.replaceChildren();
       for (const item of templates) {
