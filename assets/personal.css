@@ -32,44 +32,25 @@
 #anv-panel .anv-row button.anv-link{text-align:left;text-decoration:none;font-size:15px;color:#12302b}
 #anv-panel .anv-row span{font-size:12.5px;color:#4f6b64;white-space:nowrap}
 
-/* chat-attach v9 */
+
+/* chat-attach: composer with a paperclip, Skip chip and stop button */
 #uploadOpen{display:none !important}
-#anv-bar,#anv-wiz,#anv-cancel{display:none !important}
-.anv-composer{position:relative;display:flex !important;flex-direction:column !important;gap:4px;align-items:stretch !important;border:1px solid #d7e3de;border-radius:18px;background:#fff;padding:10px 14px;box-shadow:none !important}
-.anv-composer #drawerChatInput{border:0 !important;outline:none !important;box-shadow:none !important;background:transparent !important;resize:none;width:100% !important;min-height:28px;max-height:170px;overflow-y:auto;padding:2px 2px 0 !important;font-size:14px;line-height:1.5}
-.anv-composer.anv-armed #drawerChatInput{font-family:Calibri,Candara,"Segoe UI",system-ui,sans-serif;font-size:12px;line-height:1.45;padding-top:24px !important}
-.anv-row{display:flex;align-items:center;justify-content:space-between;width:100%}
-#anv-clip{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:#3a5c54;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:none}
-#anv-clip:hover{background:#eef4f1}
-.anv-composer .anv-send{margin:0 !important;flex:0 0 auto;box-shadow:none !important}
-#anv-skip{position:absolute;top:5px;right:8px;z-index:3;border:1px solid #e1eae7;background:#fff;color:#0b6b5d;font-family:Calibri,Candara,"Segoe UI",system-ui,sans-serif;font-size:9px;font-weight:600;letter-spacing:.2px;white-space:nowrap;border-radius:5px;padding:0 5px;height:15px;line-height:14px;cursor:pointer;box-shadow:none;opacity:.85}
-#anv-skip:hover:not(:disabled){background:#f1f7f4;opacity:1}
-#anv-skip:disabled{color:#a8bdb7;border-color:#edf3f1;cursor:default;opacity:.6}
-.upload-panel.anv-off{position:absolute !important;left:-9999px !important;width:1px;height:1px;overflow:hidden}
-.upload-panel.anv-off #uploadOutput.anv-show-out{position:fixed;left:auto;right:16px;bottom:130px;width:min(420px,88vw);max-height:40vh;overflow:auto;background:#fbfcf8;border:1px solid #d7e3de;border-radius:12px;padding:12px;font-family:Calibri,Candara,"Segoe UI",system-ui,sans-serif;font-size:12px;white-space:pre-wrap;z-index:50;box-shadow:none}
-
-#anv-skip[hidden]{display:none !important}
-
 #drawerSuggestions:empty{display:none !important}
-.anv-row{min-height:36px}
-.anv-composer .anv-send{display:inline-flex !important;align-items:center;justify-content:center;visibility:visible !important;opacity:1 !important}
-.upload-panel.anv-off{position:fixed !important;left:-10000px !important;top:0 !important;width:1px !important;height:1px !important;overflow:hidden !important;margin:0 !important;padding:0 !important;border:0 !important}
-
+.anv-composer{position:relative;box-sizing:border-box;display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:2px;width:auto !important;margin:0 10px 2px !important;padding:6px 10px;border:1px solid #d7e3de;border-radius:14px;background:#fff;box-shadow:none !important}
+.anv-composer *{box-sizing:border-box}
+.anv-composer #drawerChatInput{width:100% !important;min-height:22px;max-height:140px;overflow-y:auto;padding:1px 2px 0 !important;border:0 !important;outline:none !important;box-shadow:none !important;background:transparent !important;resize:none;font-size:13.5px;line-height:1.45}
+.anv-composer.anv-armed #drawerChatInput{font-family:Calibri,Candara,"Segoe UI",system-ui,sans-serif;font-size:11.5px;padding-top:20px !important}
+.anv-row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:28px}
+#anv-clip{width:26px;height:26px;padding:0;border:0;border-radius:50%;background:transparent;color:#3a5c54;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:none}
+#anv-clip:hover{background:#eef4f1}
+.anv-composer .anv-send{display:inline-flex !important;align-items:center;justify-content:center;width:34px !important;height:30px !important;min-width:0 !important;margin:0 !important;padding:0 !important;flex:0 0 auto;border-radius:9px;box-shadow:none !important;visibility:visible !important;opacity:1 !important}
+.anv-composer .anv-send svg{width:16px;height:16px}
+.anv-composer.anv-running .anv-send{border-radius:10px}
 .anv-composer.anv-running .anv-send svg{display:none}
 .anv-composer.anv-running .anv-send::after{content:"";display:block;width:13px;height:13px;border-radius:3px;background:currentColor}
-.anv-composer.anv-running .anv-send{border-radius:10px}
-
-/* chat-attach v10: thinner composer, nothing clipped */
-.anv-composer{box-sizing:border-box;max-width:100%;width:100%;padding:6px 10px !important;gap:2px !important;border-radius:14px}
-.anv-composer *{box-sizing:border-box}
-.anv-composer #drawerChatInput{min-height:22px;max-height:140px;font-size:13.5px;line-height:1.45;padding:1px 2px 0 !important}
-.anv-composer.anv-armed #drawerChatInput{font-size:11.5px;padding-top:20px !important}
-.anv-row{min-height:28px}
-#anv-clip{width:26px;height:26px}
-#anv-clip svg{width:16px;height:16px}
-.anv-composer .anv-send{width:34px !important;height:30px !important;min-width:0 !important;padding:0 !important;border-radius:9px}
-.anv-composer .anv-send svg{width:16px;height:16px}
-#anv-skip{top:3px;right:6px}
-
-/* chat-attach v11: keep the composer off the drawer edge */
-.anv-composer{width:auto !important;max-width:none !important;margin:0 10px 2px !important}
+#anv-skip{position:absolute;top:3px;right:6px;z-index:3;height:15px;padding:0 5px;border:1px solid #e1eae7;border-radius:5px;background:#fff;color:#0b6b5d;font-family:Calibri,Candara,"Segoe UI",system-ui,sans-serif;font-size:9px;font-weight:600;letter-spacing:.2px;line-height:14px;white-space:nowrap;cursor:pointer;box-shadow:none;opacity:.85}
+#anv-skip:hover:not(:disabled){background:#f1f7f4;opacity:1}
+#anv-skip:disabled{color:#a8bdb7;border-color:#edf3f1;cursor:default;opacity:.6}
+#anv-skip[hidden]{display:none !important}
+.upload-panel.anv-off{position:fixed !important;left:-10000px !important;top:0 !important;width:1px !important;height:1px !important;margin:0 !important;padding:0 !important;border:0 !important;overflow:hidden !important}
+.upload-panel.anv-off #uploadOutput.anv-show-out{position:fixed;left:auto;right:16px;bottom:130px;width:min(420px,88vw);max-height:40vh;overflow:auto;padding:12px;border:1px solid #d7e3de;border-radius:12px;background:#fbfcf8;font-family:Calibri,Candara,"Segoe UI",system-ui,sans-serif;font-size:12px;white-space:pre-wrap;z-index:50;box-shadow:none}
