@@ -576,6 +576,21 @@ def get_full_text_xml(
     return response.text
 
 
+def extract_journal(record: dict[str, Any]) -> str | None:
+    """Journal name from a Europe PMC record.
+
+    Lite results carry ``journalTitle``; ``resultType=core`` results carry it under
+    ``journalInfo.journal.title`` instead. Prefer the former, fall back to the latter.
+    """
+    direct = clean_whitespace(record.get("journalTitle"))
+    if direct:
+        return direct
+    info = record.get("journalInfo")
+    journal = info.get("journal") if isinstance(info, dict) else None
+    nested = journal.get("title") if isinstance(journal, dict) else None
+    return clean_whitespace(nested) or None
+
+
 def record_to_paper(
     record: dict[str, Any], session: requests.Session, timeout: float
 ) -> Paper:
@@ -625,7 +640,7 @@ def record_to_paper(
         pmcid=pmcid,
         doi=doi,
         title=title,
-        journal=clean_whitespace(record.get("journalTitle") or ((record.get("journalInfo") or {}).get("journal") or {}).get("title")) or None,
+        journal=extract_journal(record),
         year=safe_int(record.get("pubYear")),
         author_string=clean_whitespace(record.get("authorString")) or None,
         is_open_access=oa_flag,
