@@ -83,10 +83,11 @@ yurparam-site/
 |---|---|
 | Building the index | `build_index.py` (Europe PMC + pinned arXiv paper), `classical_ingest.py` (licence-gated TEI texts), `unified_index.py` (classical + modern collections, hybrid words + character n-grams + dense, RRF), `index_config.json` |
 | Searching and the API core | `research_api.py` + `research_api_config.json`, `retriever.py`, `query_rules.py`, `lexicon.py`, `sanskrit_search.py`, `keyword_mapping.py`, `concept_mapping.py` |
+| Literature search and gap analysis | `literature_search.py`, `literature_sources.py`, `literature_vocab.py`, `research_gaps.py`, `literature_config.json`, `literature_concepts.json` (Section 10.8) |
 | Evidence and safety rules | `evidence.py`, `evidence_tiers.py`, `study_extraction.py`, `gap_engine.py`, `claim_check.py`, `citations.py`, `answer_guards.py`, `agents.py`, `*_config.json` |
 | Classical sources and licence lanes | `classical_sources.json` (13 sources, `licence_lane.status` each), `classical_display.json`, `pinned_sources.json`, `source_candidates.json`, `caraka_*`, `verse_review.py` |
 | Generator / adapter side | `generator.py`, `prompting.py`, `research_prompt.py`, `research_scorer.py`, `eval_abc.py`, `eval_retrieval.py`, `model_eval.json` |
-| Other | `i18n/` (en, hi), `tests/` (27 test files), `README.md`, `CLASSICAL_LIBRARY.md`, `kaggle_quickstart.md`, `requirements*.txt` |
+| Other | `i18n/` (en, hi), `tests/` (30 test files), `README.md`, `CLASSICAL_LIBRARY.md`, `kaggle_quickstart.md`, `requirements*.txt` |
 
 Generated data (indexes, downloaded corpora, vectors) is **never committed**; see Section 6.
 
@@ -191,7 +192,8 @@ Environment variables (dashboard → Settings → Environment Variables, or `npx
 |---|---|
 | `AYURPARAM_RAG_API_URL` | **https** URL of the RAG API. Set → research mode; empty → fallback to the model Space |
 | `AYURPARAM_RAG_TOKEN` | read token; sent only when the URL ends in `.hf.space` |
-| `AYURPARAM_RAG_TIMEOUT_MS` | optional, default 20000 |
+| `AYURPARAM_RAG_TIMEOUT_MS` | optional, default 20000 (use 60000 on a slow host) |
+| `AYURPARAM_LITERATURE_WAIT_MS`, `AYURPARAM_LITERATURE_TIMEOUT_MS` | optional; how long one `/api/literature` call waits for the databases (default 8000, at most 25000) and its hard timeout (default wait + 15000). The page repeats the call while the search is still running |
 | `AYURPARAM_CHAT_API_URL`, `AYURPARAM_CHAT_TIMEOUT_MS` | optional; default is the `25f3001314/ayurparam-api` Gradio endpoint, 55000 ms |
 | `HF_TOKEN` | optional; for the chat Space, sent only to `*.hf.space` |
 | `GEMINI_API_KEY` | OCR for PDF uploads (`/api/upload`) |
@@ -358,6 +360,18 @@ Run `training/research_v3_colab.py` with `MODE` set at the top (`data_check`, `e
 
 ---
 
+### 10.8 Literature search and gap analysis (Explorer)
+
+The Explorer searches PubMed, Europe PMC, OpenAlex and Crossref live (`POST /literature` on the RAG API, `api/literature.mjs` on Vercel, `assets/literature-panels.js` in the page). It does not need the index, so it keeps working while the index is loading. Decisions: D-87 to D-90.
+
+- **What the page shows:** a Search Coverage card (terms used, databases, counts, coverage checks), retrieved studies in three categories (direct Ayurvedic research, specific formulations, related contemporary research) with show-all, the exact queries (search log), and the redesigned *Research Gap & Future Directions* section (evidence landscape, gap candidates in six categories, potential directions, evidence confidence, opportunity cards).
+- **Gap analysis is withheld** until the coverage checks pass (`rag/literature_config.json`, section `coverage`). Every threshold is uncalibrated and is labelled so on the page.
+- **Metadata only:** titles, journals, years, links, study type. No abstract text leaves the server (D-16, D-81).
+- **Environment (RAG API host):** `ANVESHA_CONTACT_EMAIL` (optional, sent in the User-Agent and as `mailto` so the databases can contact you; never hard-coded), `NCBI_API_KEY` (optional, raises the PubMed rate limit), `ANVESHA_KEYWORD_MAPPING` (optional path to the owner keyword file kept outside the repository; **leave unset on a public deployment**, D-78).
+- **Hosts the RAG machine must reach:** `eutils.ncbi.nlm.nih.gov`, `www.ebi.ac.uk`, `api.openalex.org`, `api.crossref.org`. Europe PMC can need 20 to 60 s per call from some networks; the page shows it as "Partly read" and keeps going. Crossref may answer HTTP 429 under load; the search log shows it.
+- **Load limit:** at most 4 different searches run at once (`run.max_running_jobs`); more get HTTP 429 and the page retries. Results are cached for an hour.
+- **Deploying only this feature:** copy `literature_*.py`, `literature_*.json`, `research_gaps.py` and `rag_space/app.py` next to the existing `rag/` files. They use only `text_normalize`, `evidence` and `keyword_mapping`, so the existing index keeps working; copying the whole branch-head `rag/` needs the rebuilt index (the n-gram folding id changed, `/search` would answer 503 `index_not_ready`).
+
 ## 11. Infrastructure limits
 
 **ZeroGPU and `data: null`.** ZeroGPU gives each signed-in account — or, for anonymous calls, each IP address — a small daily GPU quota. With a token in the proxy every request spends that account's quota; without one, every visitor arrives from Vercel's IP and shares one anonymous quota. Gradio hides the real error on its API, so only `data: null` is visible (the Space launches with `show_error=True`; each call reserves 30 s of GPU, `@spaces.GPU(duration=30)`).
@@ -377,6 +391,7 @@ Run `training/research_v3_colab.py` with `MODE` set at the top (`data_check`, `e
 | `/search` returns 503 `index_not_ready` | Still starting (15–70 s) or the index failed to load | Wait; read `/health` → `error` and `journalctl -u anvesha` |
 | Site shows `data: null` | ZeroGPU quota used up (Section 11) | Wait, use research mode, or another option |
 | Vercel rejects the RAG URL | It is `http://` or invalid | Use an `https://` URL (10.5 step 7) |
+| Coverage card says "Limited: needs expansion" for long | Europe PMC or Crossref is slow or rate-limited | Wait for the refresh; the databases table names the failing one. Gaps stay withheld until coverage is adequate |
 | `faiss.swigfaiss_avx2` in logs | faiss tries a CPU-specific module first | Harmless if `Successfully loaded faiss` follows |
 
 ## 13. Local development and tests
