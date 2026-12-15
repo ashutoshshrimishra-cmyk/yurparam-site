@@ -109,6 +109,7 @@ Browser  ->  Vercel (static index.html)
 - **Frontend:** a single `index.html` served by Vercel.
 - **Proxy:** `api/chat.mjs` is a Vercel serverless function. It submits the question to the Space's Gradio API and waits for the answer in the same call, then returns `{ "answer": ... }`.
 - **Backend:** the Hugging Face Space `25f3001314/ayurparam-api` loads `bharatgenai/AyurParam` (about 10 GB of weights) and runs it on ZeroGPU, Hugging Face's shared free GPU pool.
+- **OCR upload:** `/api/upload` uses `GEMINI_API_KEY` and the optional `GEMINI_MODEL` environment variable. The Sanskrit checker uses Vidyut and its data on the EC2 host; setup and source notices are in [`rag/lexicon-data/README.md`](./rag/lexicon-data/README.md). The lexicon data is excluded from Vercel.
 
 ### What went wrong during setup (and how each issue was fixed)
 

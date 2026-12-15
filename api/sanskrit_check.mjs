@@ -1,19 +1,80 @@
-// Rule-based check over an OCR transcript. This does not correct words.
-// Allowed lexicons: Vidyut (MIT), Cologne Monier-Williams (CC BY-SA 4.0),
-// DCS (CC-BY 4.0), WHO 2022, NAMASTE, BIS IS 18706.
-// Ayurjnanam (IIT Kanpur, CC BY-NC-SA) is refused even if a row is supplied.
+// Check OCR text without correcting words. Restricted or unlicensed sources are not loaded.
 
-export const ALLOWED_SOURCES = {
-  vidyut: { name: "Vidyut", licence: "MIT" },
-  cologne_mw: { name: "Monier-Williams via Cologne Digital Sanskrit Dictionaries", licence: "CC BY-SA 4.0" },
-  dcs: { name: "Digital Corpus of Sanskrit", licence: "CC-BY 4.0" },
-  who_2022: { name: "WHO International Standard Terminologies on Ayurveda 2022", licence: "as stated on the WHO record" },
-  namaste: { name: "NAMASTE", licence: "as stated on the NAMASTE record" },
-  bis_is_18706: { name: "BIS IS 18706", licence: "as stated on the BIS record" }
+import { spawn } from "node:child_process";
+import { access } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+
+export const SOURCE_CATALOG = {
+  vidyut: {
+    name: "Vidyut",
+    licence: "MIT",
+    attribution: "Vidyut by Ambuda"
+  },
+  cologne_mw: {
+    name: "Monier-Williams via Cologne Digital Sanskrit Dictionaries",
+    licence: "CC BY-NC-SA 3.0 (upstream mwheader.xml)",
+    attribution: "Monier-Williams Sanskrit-English Dictionary, Cologne Digital Sanskrit Dictionaries"
+  },
+  dcs: {
+    name: "Digital Corpus of Sanskrit",
+    licence: "CC BY 4.0",
+    attribution: "Digital Corpus of Sanskrit (DCS)"
+  },
+  who_2022: {
+    name: "WHO International Standard Terminologies on Ayurveda 2022",
+    licence: "CC BY-NC-SA 3.0 IGO",
+    attribution: "WHO International Standard Terminologies on Ayurveda (2022)"
+  },
+  namaste: {
+    name: "NAMASTE",
+    licence: "No published licence found",
+    attribution: "Ministry of Ayush, Government of India"
+  },
+  bis_is_18706: {
+    name: "BIS IS 18706",
+    licence: "Licence not verified",
+    attribution: "Bureau of Indian Standards, IS 18706"
+  }
 };
 
 const REFUSED = /ayurjnanam|iit\s*kanpur|iitk/i;
 const DEVA_WORD = /[\u0900-\u097F]+/g;
+const CHECKER_PATH = fileURLToPath(new URL("../tools/sanskrit_check.py", import.meta.url));
+
+function sourceStatus(id, loaded = false, detail = "") {
+  const source = SOURCE_CATALOG[id];
+  return {
+    id,
+    name: source.name,
+    licence: source.licence,
+    attribution: source.attribution,
+    status: loaded ? "loaded" : "missing",
+    detail
+  };
+}
+
+function sourceDetails(loadedIds = []) {
+  const loaded = new Set(loadedIds);
+  return [
+    sourceStatus("vidyut", loaded.has("vidyut"), loaded.has("vidyut")
+      ? "Morphological analyses loaded."
+      : "Install vidyut and configure VIDYUT_DATA."),
+    sourceStatus("cologne_mw", false, "Not loaded: the Cologne mwheader.xml states CC BY-NC-SA 3.0, not CC BY-SA 4.0."),
+    sourceStatus("dcs", loaded.has("dcs"), "Optional word-form list is not installed."),
+    sourceStatus("who_2022", false, "Not loaded: the recorded licence is non-commercial; redistribution permission is required."),
+    sourceStatus("namaste", false, "Not loaded: no redistribution licence is recorded."),
+    sourceStatus("bis_is_18706", loaded.has("bis_is_18706"), "Terminology file is not installed.")
+  ];
+}
+
+function addCheckerUnavailable(report, detail) {
+  const vidyut = report.source_status.find((source) => source.id === "vidyut");
+  vidyut.detail = detail;
+  report.missing_lexicons = report.source_status
+    .filter((source) => source.status !== "loaded")
+    .map((source) => source.name);
+  return report;
+}
 
 export function dandaSuggestion(text) {
   return String(text || "").replaceAll("||", "॥").replaceAll("|", "।");
@@ -29,26 +90,25 @@ export function analyseSanskrit(text, dictionary = []) {
       if (row?.word) refused.push(id || "refused");
       continue;
     }
-    if (!ALLOWED_SOURCES[id]) {
+    if (REFUSED.test(id) || !SOURCE_CATALOG[id] || ["cologne_mw", "who_2022", "namaste", "bis_is_18706"].includes(id)) {
       refused.push(id || "unknown");
       continue;
     }
     usable.push(row);
   }
   const byWord = new Map(usable.map((row) => [String(row.word).normalize("NFC"), row]));
-  const seen = new Set();
   const words = [];
   for (const match of source.matchAll(DEVA_WORD)) {
     const word = match[0].normalize("NFC");
-    if (seen.has(word)) continue;
-    seen.add(word);
     const hit = byWord.get(word);
     if (!hit) {
       words.push({
         word,
-        status: "uncertain",
+        status: usable.length ? "uncertain" : "unavailable",
         corrected: false,
-        note: "No match in the loaded allow-listed lexicons. Not corrected."
+        note: usable.length
+          ? "No match in the loaded allow-listed lexicons. Not corrected."
+          : "No lexicon is loaded. This word has not been assessed."
       });
       continue;
     }
@@ -56,9 +116,10 @@ export function analyseSanskrit(text, dictionary = []) {
       word,
       status: "matched",
       corrected: false,
+      lemma: hit.lemma || hit.stem || null,
       source_id: hit.source_id,
-      source_name: ALLOWED_SOURCES[hit.source_id].name,
-      licence: ALLOWED_SOURCES[hit.source_id].licence,
+      source_name: SOURCE_CATALOG[hit.source_id].name,
+      licence: SOURCE_CATALOG[hit.source_id].licence,
       devanagari: hit.devanagari || word,
       iast: hit.iast || null,
       sandhi_split: hit.sandhi_split || null,
@@ -68,18 +129,88 @@ export function analyseSanskrit(text, dictionary = []) {
       grammar: hit.dhatu || hit.vibhakti ? "from lexicon row" : "not inferred"
     });
   }
+  const loadedIds = [...new Set(usable.map((row) => row.source_id))];
+  const source_status = sourceDetails(loadedIds);
+  const loadedSources = source_status.filter((source) => source.status === "loaded");
+  const missing_lexicons = source_status
+    .filter((source) => source.status !== "loaded")
+    .map((source) => source.name);
   return {
     original: source,
     danda_suggestion: dandaSuggestion(source),
     danda_applied_to_original: false,
     words,
+    recognised_count: words.filter((item) => item.status === "matched").length,
+    total_count: words.length,
     uncertain_count: words.filter((item) => item.status === "uncertain").length,
     refused_sources: [...new Set(refused)],
     lexicon_loaded: usable.length > 0,
+    source_status,
+    missing_lexicons,
+    attribution_line: loadedSources.length
+      ? `Lexicon attribution: ${loadedSources.map((source) => `${source.attribution} (${source.licence})`).join("; ")}.`
+      : "Lexicon attribution: no source data was loaded.",
     note: usable.length
       ? "Grammar is taken only from a lexicon row. Unmatched words stay uncertain."
-      : "No allow-listed lexicon is loaded. Every Devanagari word is uncertain. Nothing was auto-corrected."
+      : "No lexicon is loaded. Words are unassessed, not marked uncertain. Nothing was auto-corrected."
   };
+}
+
+export async function analyseSanskritWithVidyut(text, { env = process.env } = {}) {
+  const unavailable = (detail) => addCheckerUnavailable(analyseSanskrit(text), detail);
+  try {
+    await access(CHECKER_PATH);
+  } catch (error) {
+    if (error.code === "ENOENT") return unavailable("The Sanskrit checker is not included in this runtime.");
+    throw new Error(`Could not access the Sanskrit checker: ${error.message}`);
+  }
+
+  const python = String(env.PYTHON || process.env.PYTHON || "python3");
+  const childEnv = { ...process.env };
+  for (const key of ["VIDYUT_DATA"]) {
+    if (env[key]) childEnv[key] = String(env[key]);
+  }
+
+  return new Promise((resolve, reject) => {
+    const child = spawn(python, [CHECKER_PATH, "-", "--json-stdout"], { env: childEnv, stdio: ["pipe", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    let totalBytes = 0;
+    const maxOutputBytes = 6 * 1024 * 1024;
+    const timer = setTimeout(() => child.kill("SIGKILL"), 30_000);
+    child.stdout.on("data", (chunk) => {
+      totalBytes += chunk.length;
+      if (totalBytes > maxOutputBytes) child.kill("SIGKILL");
+      else stdout += chunk;
+    });
+    child.stderr.on("data", (chunk) => { stderr = (stderr + chunk.toString("utf8")).slice(-4096); });
+    child.on("error", (error) => {
+      clearTimeout(timer);
+      if (error.code === "ENOENT") {
+        resolve(unavailable("Python is not installed in this runtime."));
+      } else {
+        reject(new Error(`Could not start the Sanskrit checker: ${error.message}`));
+      }
+    });
+    child.on("close", (code, signal) => {
+      clearTimeout(timer);
+      if (code !== 0) {
+        if (stderr.includes("No such file or directory")) {
+          resolve(unavailable("The Sanskrit checker is not included in this runtime."));
+          return;
+        }
+        reject(new Error(`Sanskrit checker exited with ${signal || `code ${code}`}${stderr.trim() ? `: ${stderr.trim()}` : ""}`));
+        return;
+      }
+      try {
+        resolve(JSON.parse(stdout));
+      } catch {
+        reject(new Error("Sanskrit checker returned invalid JSON."));
+      }
+    });
+    child.stdin.on("error", (error) => reject(new Error(`Could not send OCR text to the Sanskrit checker: ${error.message}`)));
+    child.stdin.end(String(text || ""), "utf8");
+  });
 }
 
 export function queriesFromTranscript(transcript, analysis, limit = 5) {
