@@ -20,7 +20,7 @@
   });
 
   fileInput.addEventListener("change", async () => {
-    output.textContent = "";
+    output.textContent = "Reading the PDF... this can take up to a minute.";
     const file = fileInput.files?.[0];
     if (!file) return;
     const header = new Uint8Array(await file.slice(0, 5).arrayBuffer());
@@ -72,7 +72,7 @@
       const response = await fetch("/api/upload", { method: "POST", body });
       const payload = await response.json();
       if (!response.ok) {
-        status.textContent = payload.error || "The upload could not be read.";
+        status.textContent = payload.error || "The upload could not be read."; output.textContent = status.textContent;
         return;
       }
       const uncertain = (payload.sanskrit?.words || []).filter((item) => item.status === "uncertain").map((item) => item.word);
@@ -101,7 +101,7 @@
         : "OCR complete. Lexicon unavailable; words were not marked uncertain.";
     } catch (error) {
       console.error(error);
-      status.textContent = "The upload could not be read.";
+      status.textContent = "The upload could not be read."; output.textContent = status.textContent;
     } finally {
       runButton.disabled = false;
     }
