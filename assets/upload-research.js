@@ -76,16 +76,29 @@
         return;
       }
       const uncertain = (payload.sanskrit?.words || []).filter((item) => item.status === "uncertain").map((item) => item.word);
-      const lines = [payload.transcript || "", ""];
+      const analysis = payload.sanskrit || {};
+      const lines = [
+        payload.transcript || "",
+        "",
+        `${analysis.recognised_count ?? 0} of ${analysis.total_count ?? 0} words recognised.`
+      ];
+      const missing = (analysis.source_status || [])
+        .filter((source) => source.status !== "loaded")
+        .map((source) => source.detail ? `${source.name} (${source.detail})` : source.name);
+      if (missing.length) lines.push("Lexicon missing or unavailable: " + missing.join("; "));
+      else if (analysis.missing_lexicons?.length) lines.push("Lexicon missing or unavailable: " + analysis.missing_lexicons.join(", "));
       if (uncertain.length) lines.push("Uncertain words (not corrected): " + uncertain.join(", "));
-      else lines.push(payload.sanskrit?.note || "");
+      else if (analysis.note) lines.push(analysis.note);
+      if (analysis.attribution_line) lines.push(analysis.attribution_line);
       if (payload.queries?.length) lines.push("", "Queries sent to the research engine:", ...payload.queries.map((query) => "• " + query));
       for (const result of payload.research?.results || []) {
         lines.push("", "Query: " + result.query, result.answer || "(no answer text)");
       }
       if (payload.research && payload.research.ran === false) lines.push("", "Research engine is not configured on this server, so the queries were not run.");
       output.textContent = lines.filter((line) => line !== undefined).join("\n");
-      status.textContent = "Done. Unmatched Sanskrit words are marked uncertain.";
+      status.textContent = analysis.lexicon_loaded
+        ? `Done. ${analysis.recognised_count ?? 0} of ${analysis.total_count ?? 0} words recognised.`
+        : "OCR complete. Lexicon unavailable; words were not marked uncertain.";
     } catch (error) {
       console.error(error);
       status.textContent = "The upload could not be read.";

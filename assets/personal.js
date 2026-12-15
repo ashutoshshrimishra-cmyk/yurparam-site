@@ -306,3 +306,153 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
+
+/* chat-attach v9: small Calibri prompt in the chat box, Skip only when a file is attached */
+(function () {
+  "use strict";
+  var armed = false, idx = 0;
+  function $(id) { return document.getElementById(id); }
+  function tpls() { return [].slice.call(document.querySelectorAll("#uploadTemplates button")); }
+  function setVal(el, v) {
+    var p = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(p, "value").set.call(el, v);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  function grow(ta) { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 170) + "px"; }
+  function apply(i) {
+    var list = tpls(), ta = $("drawerChatInput"), pr = $("uploadPrompt");
+    if (!list.length || !ta) return;
+    idx = Math.max(0, Math.min(i, list.length - 1));
+    list[idx].click();
+    setTimeout(function () {
+      if (pr) setVal(ta, pr.value);
+      grow(ta); ta.scrollTop = 0;
+      var s = $("anv-skip");
+      if (s) { s.textContent = "Skip " + (idx + 1) + "/" + list.length;
+               s.disabled = idx >= list.length - 1; }
+    }, 140);
+  }
+  function show(on) {
+    armed = on;
+    var s = $("anv-skip"), ta = $("drawerChatInput");
+    if (s) s.hidden = !on;
+    var host = ta && (ta.closest("form") || ta.parentElement);
+    if (host) host.classList.toggle("anv-armed", on);
+    if (!on) {
+      var f = $("uploadFile"); if (f) { try { f.value = ""; } catch (e) {} }
+      if (ta) { setVal(ta, ""); grow(ta); }
+    }
+  }
+  function running(on) {
+    var ta = $("drawerChatInput");
+    var host = ta && (ta.closest("form") || ta.parentElement);
+    if (host) host.classList.toggle("anv-running", on);
+    var send = $("drawerSendButton");
+    if (send) send.setAttribute("aria-label", on ? "Stop" : "Send question");
+    if (on) {
+      clearTimeout(running.t);
+      running.t = setTimeout(function () { running(false); }, 120000);
+      var r = $("uploadRun");
+      if (r) {
+        clearInterval(running.i);
+        running.i = setInterval(function () {
+          if (!r.disabled) { clearInterval(running.i); running(false); }
+        }, 700);
+      }
+    } else {
+      clearTimeout(running.t); clearInterval(running.i);
+    }
+  }
+  function stopNow() {
+    running(false);
+    var out = $("uploadOutput"); if (out) out.classList.remove("anv-show-out");
+  }
+  function onFile() {
+    var f = $("uploadFile");
+    if (!f || !f.files || !f.files.length) return;
+    show(true); apply(0);
+  }
+  function wire() {
+    var nav = $("uploadOpen"); if (nav) nav.style.display = "none";
+    ["anv-bar", "anv-wiz", "anv-cancel"].forEach(function (id) { var e = $(id); if (e) e.remove(); });
+    var ta = $("drawerChatInput"); if (!ta) return;
+    var host = ta.closest("form") || ta.parentElement;
+    if (!host || !host.parentElement) return;
+    var panel = $("uploadPanel");
+    if (panel) {
+      panel.hidden = false;
+      panel.classList.add("anv-in-chat", "anv-off");
+      if (panel.parentElement !== document.body) document.body.appendChild(panel);
+    }
+    var sug = $("drawerSuggestions");
+    if (sug) {
+      var vis = [].slice.call(sug.querySelectorAll("button")).some(function (x) {
+        return x.offsetParent !== null && !x.hidden;
+      });
+      sug.style.display = vis ? "" : "none";
+    }
+    var f = $("uploadFile");
+    if (f && !f.dataset.anv) {
+      f.dataset.anv = "1";
+      f.addEventListener("change", function () { setTimeout(onFile, 300); });
+    }
+    if (!host.dataset.anvSub) {
+      host.dataset.anvSub = "1";
+      var fire = function (e) {
+        if (!armed) return;
+        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+        var pr = $("uploadPrompt"), r = $("uploadRun"), t = $("drawerChatInput");
+        if (pr && t) setVal(pr, t.value);
+        if (r) r.click();
+        var out = $("uploadOutput"); if (out) out.classList.add("anv-show-out");
+        show(false);
+        running(true);
+      };
+      host.addEventListener("submit", fire, true);
+      host.addEventListener("click", function (e) {
+        if (!armed || !e.target.closest) return;
+        if (e.target.closest(".anv-send")) fire(e);
+      }, true);
+      host.addEventListener("keydown", function (e) {
+        if (!armed) return;
+        if (e.key === "Enter" && !e.shiftKey) fire(e);
+      }, true);
+    }
+    host.classList.add("anv-composer");
+    if (!$("anv-skip")) {
+      var sk = document.createElement("button");
+      sk.type = "button"; sk.id = "anv-skip"; sk.textContent = "Skip"; sk.hidden = true;
+      sk.title = "Next prompt";
+      sk.addEventListener("click", function () { apply(idx + 1); });
+      host.appendChild(sk);
+    }
+    if (!armed) { var s2 = $("anv-skip"); if (s2) s2.hidden = true; }
+    if ($("anv-clip")) return;
+    var row = document.createElement("div"); row.className = "anv-row";
+    var b2 = document.createElement("button");
+    b2.id = "anv-clip"; b2.type = "button"; b2.title = "Attach a PDF";
+    b2.setAttribute("aria-label", "Attach a PDF");
+    b2.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5 12.6 19.9a5 5 0 0 1-7.1-7.1l8.5-8.5a3.5 3.5 0 0 1 4.9 5L10.3 17.8a2 2 0 0 1-2.8-2.8l7.8-7.8"/></svg>';
+    b2.addEventListener("click", function () { var x = $("uploadFile"); if (x) x.click(); });
+    row.appendChild(b2);
+    var send = host.querySelector("button[type=submit]");
+    if (!send) { var all = host.querySelectorAll("button"); send = all.length ? all[all.length - 1] : null; }
+    if (send && send !== b2) {
+      send.classList.add("anv-send");
+      send.removeAttribute("hidden");
+      if (!send.dataset.anvStop) {
+        send.dataset.anvStop = "1";
+        send.addEventListener("click", function (ev) {
+          if (!host.classList.contains("anv-running")) return;
+          ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+          stopNow();
+        }, true);
+      }
+      row.appendChild(send);
+    }
+    host.appendChild(row);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);
+  else wire();
+  new MutationObserver(wire).observe(document.body, { childList: true, subtree: true });
+})();

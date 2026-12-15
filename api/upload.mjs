@@ -1,15 +1,19 @@
 // Upload & Research. PDF only, magic-byte checked, 4 MB max.
-// Gemini reads the file with the user's template. A rule-based Sanskrit check
-// then flags unmatched words. It does not silently correct them.
+// Gemini reads the file with the user's template. Vidyut analyzes Sanskrit words;
+// this flow never silently corrects OCR text.
 // Queries are sent to the research engine when AYURPARAM_RAG_API_URL is set.
 
 import { readRagConfig } from "./chat.mjs";
-import { analyseSanskrit, queriesFromTranscript } from "./sanskrit_check.mjs";
+import { analyseSanskrit, analyseSanskritWithVidyut, queriesFromTranscript } from "./sanskrit_check.mjs";
 import { TEMPLATES, mergeKeywords, templateById } from "./upload_templates.mjs";
 
 export const MAX_PDF_BYTES = 4 * 1024 * 1024;
 export const MAX_BODY_BYTES = Math.floor(4.5 * 1024 * 1024);
-const GEMINI_MODEL = "gemini-2.0-flash";
+export const DEFAULT_GEMINI_MODEL = "gemini-3.6-flash";
+
+export function readGeminiModel(env = process.env) {
+  return String(env.GEMINI_MODEL || "").trim() || DEFAULT_GEMINI_MODEL;
+}
 
 export function isPdf(bytes) {
   return bytes.length >= 5
@@ -49,7 +53,8 @@ export function parseMultipart(buffer, contentType) {
   return parts;
 }
 
-export async function callGemini({ pdf, prompt, apiKey, fetchImpl, model = GEMINI_MODEL }) {
+export async function callGemini({ pdf, prompt, apiKey, fetchImpl, model = readGeminiModel(), logger = console }) {
+  logger.info?.(`OCR Gemini model used: ${model}`);
   const response = await fetchImpl(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
@@ -66,6 +71,20 @@ export async function callGemini({ pdf, prompt, apiKey, fetchImpl, model = GEMIN
     }
   );
   if (!response.ok) {
+    const body = await response.text();
+    let message = body;
+    try {
+      const payload = JSON.parse(body);
+      message = payload?.error?.message || body;
+    } catch {
+      // Some upstream error responses are not JSON.
+    }
+    if (response.status === 404 || /\bmodels?\b.{0,100}\bnot found\b|\bmodel\b.{0,100}\bdoes not exist\b/i.test(message)) {
+      const error = new Error(`Gemini model "${model}" was not found or is unavailable. Set GEMINI_MODEL to an available model.`);
+      error.statusCode = 502;
+      error.code = "GEMINI_MODEL_NOT_FOUND";
+      throw error;
+    }
     const error = new Error("The OCR service could not read that PDF.");
     error.statusCode = 502;
     throw error;
@@ -101,7 +120,8 @@ async function researchQueries(queries, env, fetchImpl) {
 export function createUploadHandler({
   fetchImpl = globalThis.fetch,
   env = process.env,
-  dictionary = []
+  dictionary,
+  logger = console
 } = {}) {
   return async function handler(req, res) {
     if (req.method === "GET") {
@@ -152,22 +172,53 @@ export function createUploadHandler({
       res.status(503).json({ error: "OCR is not configured. Set GEMINI_API_KEY on the server. The key is not stored in the repository." });
       return;
     }
+    const model = readGeminiModel(env);
+    let transcript;
     try {
-      const transcript = await callGemini({ pdf: file.body, prompt, apiKey, fetchImpl });
-      const sanskrit = analyseSanskrit(transcript, dictionary);
-      const queries = queriesFromTranscript(transcript, sanskrit);
-      const research = await researchQueries(queries, env, fetchImpl);
-      res.status(200).json({
-        template_id: templateId || null,
-        transcript,
-        sanskrit,
-        queries,
-        research,
-        note: "OCR text is the model's transcript. Unmatched Sanskrit words are marked uncertain and were not corrected."
-      });
+      transcript = await callGemini({ pdf: file.body, prompt, apiKey, fetchImpl, model, logger });
     } catch (error) {
-      res.status(error.statusCode || 502).json({ error: error.statusCode ? error.message : "The OCR service could not read that PDF." });
+      if (error.code === "GEMINI_MODEL_NOT_FOUND") {
+        logger.error?.(error.message);
+        res.status(502).json({ error: error.message });
+        return;
+      }
+      res.status(error.statusCode || 502).json({
+        error: error.statusCode ? error.message : "The OCR service could not read that PDF."
+      });
+      return;
     }
+
+    let sanskrit;
+    try {
+      sanskrit = dictionary === undefined
+        ? await analyseSanskritWithVidyut(transcript, { env })
+        : analyseSanskrit(transcript, dictionary);
+    } catch (error) {
+      const message = `Sanskrit checker failed: ${error.message}`;
+      logger.error?.(message);
+      res.status(502).json({ error: message });
+      return;
+    }
+
+    const queries = queriesFromTranscript(transcript, sanskrit);
+    let research;
+    try {
+      research = await researchQueries(queries, env, fetchImpl);
+    } catch (error) {
+      const message = `Research lookup failed: ${error.message}`;
+      logger.error?.(message);
+      res.status(502).json({ error: message });
+      return;
+    }
+
+    res.status(200).json({
+      template_id: templateId || null,
+      transcript,
+      sanskrit,
+      queries,
+      research,
+      note: `OCR text is the model's transcript. ${sanskrit.note}`
+    });
   };
 }
 

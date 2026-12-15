@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { createUploadHandler, isPdf, parseMultipart, MAX_PDF_BYTES } from "../../api/upload.mjs";
-import { analyseSanskrit, dandaSuggestion, queriesFromTranscript } from "../../api/sanskrit_check.mjs";
+import { createUploadHandler, isPdf, parseMultipart, MAX_PDF_BYTES, DEFAULT_GEMINI_MODEL, readGeminiModel } from "../../api/upload.mjs";
+import { analyseSanskrit, analyseSanskritWithVidyut, dandaSuggestion, queriesFromTranscript } from "../../api/sanskrit_check.mjs";
 import { TEMPLATES, mergeKeywords } from "../../api/upload_templates.mjs";
 
 function pdf(extra = " synthetic test pdf") {
@@ -12,6 +12,7 @@ function pdf(extra = " synthetic test pdf") {
 function form(fields, boundary = "----anvesha") {
   const chunks = [];
   for (const field of fields) {
+    
     chunks.push(Buffer.from(`--${boundary}\r\n`));
     const name = `Content-Disposition: form-data; name="${field.name}"`;
     const file = field.filename ? `; filename="${field.filename}"` : "";
@@ -35,9 +36,10 @@ function fakeRes() {
 }
 
 const dictionary = [
-  { word: "वायु", source_id: "cologne_mw", iast: "vāyu" },
+  { word: "वायु", source_id: "vidyut", iast: "vāyu", lemma: "वायु" },
   { word: "गुप्त", source_id: "ayurjnanam_iitk", iast: "should-not-load" }
 ];
+const silentLogger = { info() {}, error() {} };
 
 describe("upload templates", () => {
   it("has five editable English templates and a keyword slot", () => {
@@ -63,6 +65,27 @@ describe("sanskrit check", () => {
     assert.equal(result.words.find((item) => item.word === "वायु").status, "matched");
     assert.equal(result.words.some((item) => item.iast === "should-not-load"), false);
     assert.ok(result.refused_sources.length >= 1);
+    assert.equal(result.recognised_count, 1);
+    assert.equal(result.total_count, 2);
+  });
+
+  it("reports unavailable lexicons without marking every word uncertain", () => {
+    const result = analyseSanskrit("वायु अज्ञातम्");
+    assert.equal(result.recognised_count, 0);
+    assert.equal(result.total_count, 2);
+    assert.equal(result.uncertain_count, 0);
+    assert.ok(result.missing_lexicons.includes("Vidyut"));
+    assert.ok(result.words.every((item) => item.status === "unavailable"));
+  });
+
+  it("runs the Vidyut checker and preserves per-occurrence counts when data is missing", async () => {
+    const result = await analyseSanskritWithVidyut("वायु वायु", {
+      env: { VIDYUT_DATA: "/definitely/missing/vidyut-data" }
+    });
+    assert.equal(result.total_count, 2);
+    assert.equal(result.recognised_count, 0);
+    assert.equal(result.uncertain_count, 0);
+    assert.ok(result.missing_lexicons.includes("Vidyut"));
   });
 
   it("reads queries from the transcript and does not invent a sixth", () => {
@@ -109,6 +132,7 @@ describe("upload handler", () => {
     await createUploadHandler({
       fetchImpl,
       dictionary,
+      logger: silentLogger,
       env: { GEMINI_API_KEY: "TEST-KEY", AYURPARAM_RAG_API_URL: "https://example-rag.hf.space" }
     })({ method: "POST", headers: { "content-type": packed.type }, body: packed.body }, res);
     assert.equal(res.statusCode, 200);
@@ -118,6 +142,44 @@ describe("upload handler", () => {
     assert.match(calls[1].options.body, /vayu in Ashtanga Hridaya/);
     assert.equal(calls[0].options.headers["x-goog-api-key"], "TEST-KEY");
     assert.ok(!JSON.stringify(res.payload).includes("TEST-KEY"));
+  });
+
+  it("reads the model from GEMINI_MODEL and names a missing model in the response", async () => {
+    const logs = [];
+    const calls = [];
+    const fetchImpl = async (url) => {
+      calls.push(String(url));
+      return {
+        ok: false,
+        status: calls.length === 1 ? 404 : 400,
+        text: async () => JSON.stringify({ error: { message: "models/test-ocr-model not found" } })
+      };
+    };
+    const packed = form([
+      { name: "file", filename: "page.pdf", body: pdf() },
+      { name: "template_id", body: "t1" },
+      { name: "prompt", body: TEMPLATES[0].text }
+    ]);
+    const res = fakeRes();
+    const handler = createUploadHandler({
+      fetchImpl,
+      logger: { info: (message) => logs.push(message), error: (message) => logs.push(message) },
+      env: { GEMINI_API_KEY: "TEST-KEY", GEMINI_MODEL: "test-ocr-model" }
+    });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const response = fakeRes();
+      await handler({ method: "POST", headers: { "content-type": packed.type }, body: packed.body }, response);
+      assert.equal(response.statusCode, 502);
+      assert.match(response.payload.error, /test-ocr-model/);
+    }
+    assert.ok(calls[0].includes("/models/test-ocr-model:generateContent"));
+    assert.ok(calls[1].includes("/models/test-ocr-model:generateContent"));
+    assert.ok(logs.some((message) => message.includes("test-ocr-model")));
+  });
+
+  it("uses the configured default model when GEMINI_MODEL is empty", () => {
+    assert.equal(readGeminiModel({}), DEFAULT_GEMINI_MODEL);
+    assert.equal(readGeminiModel({ GEMINI_MODEL: "  custom-model  " }), "custom-model");
   });
 });
 
