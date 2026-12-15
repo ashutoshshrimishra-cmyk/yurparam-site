@@ -15,6 +15,8 @@ const files = new Map([
   ["/explore.html", { path: explorePagePath, type: "text/html; charset=utf-8" }],
   ["/chat", { path: pagePath, type: "text/html; charset=utf-8" }],
   ["/chat.html", { path: pagePath, type: "text/html; charset=utf-8" }],
+  ["/assets/personal.js", { path: path.join(assetsPath, "personal.js"), type: "text/javascript; charset=utf-8" }],
+  ["/assets/personal.css", { path: path.join(assetsPath, "personal.css"), type: "text/css; charset=utf-8" }],
   ["/assets/9028195-clean.jpg", { path: path.join(assetsPath, "9028195-clean.jpg"), type: "image/jpeg" }],
   ["/assets/9028195.jpg", { path: path.join(assetsPath, "9028195.jpg"), type: "image/jpeg" }],
   ["/assets/image.png", { path: path.join(assetsPath, "image.png"), type: "image/png" }],
