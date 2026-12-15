@@ -133,7 +133,25 @@ export function createUploadHandler({
       res.status(405).json({ error: "Method not allowed" });
       return;
     }
-    const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.from(req.body || "");
+    let raw;
+    if (Buffer.isBuffer(req.body)) {
+      raw = req.body;
+    } else if (typeof req.on === "function" && req.readable !== false && (req.body === undefined || req.body === null || typeof req.body === "object")) {
+      const chunks = [];
+      let size = 0;
+      try {
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size > MAX_BODY_BYTES + 1024) break;
+          chunks.push(Buffer.from(chunk));
+        }
+      } catch {
+        chunks.length = 0;
+      }
+      raw = Buffer.concat(chunks);
+    } else {
+      raw = Buffer.from(req.body || "");
+    }
     if (raw.length > MAX_BODY_BYTES) {
       res.status(413).json({ error: "The upload is larger than 4.5 MB." });
       return;
@@ -223,3 +241,5 @@ export function createUploadHandler({
 }
 
 export default createUploadHandler();
+
+export const config = { api: { bodyParser: false } };
