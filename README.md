@@ -372,6 +372,15 @@ The Explorer searches PubMed, Europe PMC, OpenAlex and Crossref live (`POST /lit
 - **Load limit:** at most 4 different searches run at once (`run.max_running_jobs`); more get HTTP 429 and the page retries. Results are cached for an hour.
 - **Deploying only this feature:** copy `literature_*.py`, `literature_*.json`, `research_gaps.py` and `rag_space/app.py` next to the existing `rag/` files. They use only `text_normalize`, `evidence` and `keyword_mapping`, so the existing index keeps working; copying the whole branch-head `rag/` needs the rebuilt index (the n-gram folding id changed, `/search` would answer 503 `index_not_ready`).
 
+### 10.9 Grounded answers (AyurParam writes from the retrieved sources)
+
+Normal questions can get an answer written by AyurParam, **only from the sources the search found**, instead of just a list. It is **off by default**: nothing changes until you switch it on. Design and rules: `docs/RESEARCH_API.md` ("Grounded answer"), decisions D-91 to D-95.
+
+- **Flow:** question → RAG `/search` → the displayed modern sources → AyurParam (research Space) writes → `rag/claim_check.py` keeps only sentences that cite a displayed source and pass the checks → the page shows the label, the answer and the sources.
+- **`mode` in the response:** `grounded_answer` (label + checked answer) or `retrieval_only` (today's output). Nothing retrieved, an emergency question, a model error or timeout (for example the ZeroGPU quota is used up), or no sentence surviving the check all give `retrieval_only`; the model is not called when there are no sources.
+- **To switch it on:** (1) start the research Space (`app_research.py`); (2) on the RAG host set `ANVESHA_GENERATOR_SPACE_URL=https://<space-host>.hf.space` and `HF_TOKEN`, and in `rag/generator_config.json` set `"enabled": true, "provider": "gradio_space"`, then restart the API (`/health` shows `generator`); (3) on Vercel set `AYURPARAM_GROUNDED_ANSWER=1` (optional `AYURPARAM_GROUNDED_TIMEOUT_MS`, default 25000 on top of the retrieval timeout) and redeploy. To switch it off again, remove any one of the three.
+- **What "checked" means:** a deterministic word-level check (citation, numbers, identifiers, design words, negation and direction against the best-matching source sentence). Its thresholds are uncalibrated and it is not an accuracy measure. It does not catch every wrong sentence; for example a sentence that is mostly supported but adds one wrong clause can pass.
+
 ## 11. Infrastructure limits
 
 **ZeroGPU and `data: null`.** ZeroGPU gives each signed-in account — or, for anonymous calls, each IP address — a small daily GPU quota. With a token in the proxy every request spends that account's quota; without one, every visitor arrives from Vercel's IP and shares one anonymous quota. Gradio hides the real error on its API, so only `data: null` is visible (the Space launches with `show_error=True`; each call reserves 30 s of GPU, `@spaces.GPU(duration=30)`).

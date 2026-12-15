@@ -65,22 +65,153 @@ DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789"
 UNITS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
                                     "fifteen sixteen seventeen eighteen nineteen".split())}
 TENS = {w: 10 * i for i, w in enumerate("_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()) if w != "_"}
-NUMBER_WORD_RE = re.compile(
-    rf"\b(?:({'|'.join(TENS)})(?:[-\s]({'|'.join(list(UNITS)[1:10])}))?|({'|'.join(UNITS)}))(?:\s+(hundred))?\b", re.IGNORECASE)
+SCALES = {"hundred": 100, "thousand": 1000}
+_NUMBER_WORD = "|".join(sorted([*UNITS, *TENS, *SCALES], key=len, reverse=True))
+# A run of number words: "twenty-eight", "one hundred and twenty", "two thousand five hundred".
+NUMBER_WORD_RE = re.compile(rf"\b(?:{_NUMBER_WORD})(?:(?:[-\s]+|\s+and\s+)(?:{_NUMBER_WORD}))*\b", re.IGNORECASE)
+# "one" is usually a pronoun here ("no one", "one of the trials"): not a count.
+PRONOUN_ONE_BEFORE_RE = re.compile(r"\b(?:no|any|every|each|the|this|that|which|whichever|some|every)\s+$", re.IGNORECASE)
+PRONOUN_ONE_AFTER_RE = re.compile(
+    r"^\s+(?:of|another|or|can|may|might|should|must|would|could|will|is|was|who|that|which|has|had)\b", re.IGNORECASE)
+
+
+def _read_number_words(words: Sequence[str]) -> list[int]:
+    """Words of one run → numbers. A sequence that is not one number ("five ten") stays two."""
+    numbers: list[int] = []
+    total = current = 0
+    last: str | None = None   # "u" 1-9, "t" 10-19, "d" tens, "h" hundred, "k" thousand, "z" zero
+    open_number = False
+
+    def close() -> None:
+        nonlocal total, current, last, open_number
+        if open_number:
+            numbers.append(total + current)
+        total = current = 0
+        last, open_number = None, False
+
+    for position, word in enumerate(words):
+        if word == "and":
+            nxt = words[position + 1] if position + 1 < len(words) else ""
+            if last in {"h", "k"} and nxt in UNITS | TENS:
+                continue
+            close()
+            continue
+        if word in SCALES:
+            if last == ("h" if word == "hundred" else "k"):   # "hundred hundred", "thousand thousand": two numbers
+                close()
+            if word == "hundred":
+                current = (current or 1) * 100
+                last = "h"
+            else:
+                total += (current or 1) * 1000
+                current = 0
+                last = "k"
+            open_number = True
+            continue
+        value = UNITS.get(word, TENS.get(word))
+        kind = "z" if word == "zero" else "d" if word in TENS else "u" if value is not None and value < 10 else "t"
+        valid = (
+            last is None
+            or (last == "d" and kind == "u" and value != 0)
+            or (last in {"h", "k"} and kind in {"u", "t", "d"} and value != 0)
+        )
+        if not valid:
+            close()
+        current += value
+        last = kind
+        open_number = True
+    close()
+    return numbers
 
 
 def number_words_to_digits(text: str) -> str:
-    """English number words in source text → digits ("Twenty-eight studies" → "28 studies").
+    """English number words → digits ("Twenty-eight studies" → "28 studies", "one hundred and twenty" → "120").
 
-    Applied to source text only, so a claim written with digits in any language can be
-    compared with a source that spells the number out.
+    Used on source text and on claims, so "Forty adults" and "40 adults" compare equal. "one" as a
+    pronoun ("no one", "one of the") is left alone.
     """
     def value(match: re.Match[str]) -> str:
-        tens, unit, single, hundred = (g.casefold() if g else None for g in match.groups())
-        number = TENS[tens] + (UNITS[unit] if unit else 0) if tens else UNITS[single]
-        return str(number * 100 if hundred else number)
+        words = re.findall(r"[a-z]+", match.group(0).casefold())
+        if words == ["one"] and (PRONOUN_ONE_BEFORE_RE.search(match.string[:match.start()])
+                                 or PRONOUN_ONE_AFTER_RE.match(match.string[match.end():])):
+            return match.group(0)
+        return " ".join(str(number) for number in _read_number_words(words))
 
     return NUMBER_WORD_RE.sub(value, text or "")
+
+
+# --- polarity: "improved" against "did not improve" -------------------------------------------------
+POLARITY_TOKEN_RE = re.compile(r"[\w\u0900-\u097F]+|[,:()\[\]]")
+CONTRACTION_RE = re.compile(r"\b(\w+)n['’]t\b", re.IGNORECASE)
+
+
+def _sentence_polarity(sentence: str, polarity: Mapping[str, Any], stopwords: set[str]) -> tuple[set[str], set[str]]:
+    """(positive stems, negated stems) of one sentence.
+
+    A negation cue negates the next content word, and one more after a qualifier ("no significant
+    difference" negates both). Punctuation, "but", "however", … end the scope. Stems are the first six
+    letters, as in the lexical support check.
+    """
+    cues, qualifiers = set(polarity["cues"]), set(polarity["qualifiers"])
+    breaks, skip = set(polarity["breaks"]), set(polarity["skip_words"])
+    tokens = POLARITY_TOKEN_RE.findall(CONTRACTION_RE.sub(r"\1 not", _fold(sentence)))
+    positive: set[str] = set()
+    negated: set[str] = set()
+    left = 0
+    for index, token in enumerate(tokens):
+        if not token[0].isalnum():
+            left = 0
+        elif token in breaks:
+            left = 0
+        elif token in cues:
+            following = tokens[index + 1] if index + 1 < len(tokens) else ""
+            left = 0 if following == "only" else 1   # "not only X but also Y" is not a negation
+        elif len(token) > 2 and token not in stopwords and token not in skip and not token.isdigit():
+            if left:
+                negated.add(token[:6])
+                if token not in qualifiers:
+                    left -= 1
+            else:
+                positive.add(token[:6])
+    return positive, negated
+
+
+def polarity_conflict(claim: str, source_text: str, rules: Mapping[str, Any], stopwords: set[str]) -> tuple[str, str] | None:
+    """(reason, evidence) when the claim says the opposite of the source sentence it matches best, else None.
+
+    Deterministic and uncalibrated. Checks negation (claim positive where the source is negated, or the
+    reverse) and direction words (increase / decrease, higher / lower, …). Nothing else: other antonyms and
+    scope beyond the marked words are not covered.
+    """
+    polarity = rules.get("polarity")
+    if not polarity:
+        return None
+    claim_pos, claim_neg = _sentence_polarity(claim, polarity, stopwords)
+    claim_stems = claim_pos | claim_neg
+    if not claim_stems:
+        return None
+    rows = []
+    for sentence in SENTENCE_RE.split(source_text or ""):
+        if sentence.strip():
+            pos, neg = _sentence_polarity(sentence, polarity, stopwords)
+            rows.append((len(claim_stems & (pos | neg)), pos, neg))
+    if not rows:
+        return None
+    best = max(row[0] for row in rows)
+    if best < int(polarity["min_overlap_words"]) or best / len(claim_stems) < float(polarity["min_overlap_share"]):
+        return None   # no source sentence is close enough to compare polarity
+    tied = [row for row in rows if row[0] == best]
+    flips = [(claim_pos & neg) - pos | (claim_neg & pos) - neg for _, pos, neg in tied]
+    if all(flips):
+        return "negation_contradicts_cited_source", ", ".join(sorted(set().union(*flips)))[:120]
+    for first, second in polarity["direction_pairs"]:
+        for a, b in ((first, second), (second, first)):
+            if any(stem.startswith(a) for stem in claim_stems) and not any(stem.startswith(b) for stem in claim_stems):
+                if all(any((pos | neg) and stem.startswith(b) for stem in pos | neg)
+                       and not any(stem.startswith(a) for stem in pos | neg) for _, pos, neg in tied):
+                    return "direction_reversed", f"{a}* in the claim, {b}* in the source"
+    return None
+
 
 
 def absence_check(body: str, source_text: str, config: Mapping[str, Any],
@@ -245,8 +376,8 @@ def verify_claims(
                         reason = "study_design_not_in_metadata"
                         break
         if not reason and not abstain and absence != "verified":
-            folded_claim_words = set(WORD_RE.findall(_fold(body)))
-            source_word_set = set(WORD_RE.findall(folded_source))
+            folded_claim_words = set(WORD_RE.findall(CONTRACTION_RE.sub(r"\1 not", _fold(body))))
+            source_word_set = set(WORD_RE.findall(CONTRACTION_RE.sub(r"\1 not", folded_source)))
             if ({"not", "no", "never"} & folded_claim_words) and not ({"not", "no", "never"} & source_word_set):
                 reason = "negation_not_in_cited_source"
             claim_pair = re.search(r"\b(\w+)\s+reduced\b.*?compared with\s+(\w+)", body, re.IGNORECASE)
@@ -254,6 +385,19 @@ def verify_claims(
             if (claim_pair and source_pair
                     and tuple(g.casefold() for g in claim_pair.groups()) == tuple(g.casefold() for g in source_pair.groups())[::-1]):
                 reason = "comparison_reversed"
+            if not reason:
+                cross_claim = deva_ratio(body) >= float(rules.get("cross_language_min_deva_ratio", 0.5)) or claim_language in {"hi", "hinglish"}
+                polarity = rules.get("polarity") or {}
+                if cross_claim:
+                    # Hindi against an English source: a Hindi "not" needs some negation in the cited source.
+                    hindi_cues = set(polarity.get("hindi_negation_cues", []))
+                    cited_cues = set(polarity.get("cues", []))
+                    if hindi_cues & set(WORD_RE.findall(body)) and not cited_cues & set(WORD_RE.findall(folded_source)):
+                        reason = "negation_not_in_cited_source"
+                else:
+                    conflict = polarity_conflict(body, source_text, rules, stopwords)
+                    if conflict:
+                        reason, evidence = conflict
         support = None
         method = "lexical"
         if not reason and abstain:
@@ -263,7 +407,7 @@ def verify_claims(
             method = f"absence_verified:{absence_detail}"
             support = 1.0
         elif not reason:
-            words = _content_words(body, stopwords)
+            words = _content_words(number_words_to_digits(body), stopwords)   # "Forty" and "40" are the same word here
             if len(words) < int(rules["min_content_words"]):
                 reason = "too_short_to_verify"
             else:

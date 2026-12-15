@@ -8,7 +8,9 @@ import {
   extractQuestion,
   parseGradioEvents,
   readChatConfig,
-  readRagConfig
+  readGroundedConfig,
+  readRagConfig,
+  sanitizeResearch
 } from "../../api/chat.mjs";
 
 function fakeResponse() {
@@ -299,8 +301,8 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     assert.equal(calls[0].url, "https://example-rag.hf.space/search");
     assert.deepEqual(JSON.parse(calls[0].options.body), { question: "Brahma Muhurta" });
     assert.equal(calls[0].options.headers.Authorization, "Bearer TEST-RAG-TOKEN");
-    assert.deepEqual(Object.keys(res.payload), ["answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "withheld_records", "search_log", "mode", "emergency"]);
-    assert.equal(res.payload.mode, "research");
+    assert.deepEqual(Object.keys(res.payload), ["mode", "answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "withheld_records", "search_log", "emergency"]);
+    assert.equal(res.payload.mode, "retrieval_only");
     assert.equal(res.payload.emergency, null);
     assert.equal(res.payload.gap_candidates[0].status, "candidate");          // "verified" from upstream is not trusted
     assert.equal(res.payload.gap_candidates[0].coverage, undefined);
@@ -338,7 +340,7 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     const body = { answer: "", sources: [], classical_refs: [], findings: [], gaps: ["No modern study was retrieved for this question."] };
     const res = await call(createChatHandler({ fetchImpl: ragFetch({ body }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger }),
       { method: "POST", body: { data: ["xyz unknown"] } });
-    assert.deepEqual(res.payload, { ...body, gap_candidates: [], concept_bridges: [], withheld_records: null, search_log: null, mode: "research", emergency: null });
+    assert.deepEqual(res.payload, { ...body, gap_candidates: [], concept_bridges: [], withheld_records: null, search_log: null, mode: "retrieval_only", emergency: null });
   });
 
   it("maps upstream errors to fixed messages", async () => {
@@ -358,8 +360,155 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
 
   it("returns 504 on a research API timeout", async () => {
     const hanging = (_url, { signal }) => new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
-    const res = await call(createChatHandler({ fetchImpl: hanging, connectGradio: fakeGradio(), logger: silentLogger,
-      env: { ...RAG_ENV, AYURPARAM_RAG_TIMEOUT_MS: "30" } }), { method: "POST", body: { data: ["Brahma Muhurta"] } });
-    assert.equal(res.statusCode, 504);
+    // AbortSignal.timeout() does not keep the event loop alive, so without a timer the test runner sees a pending promise and cancels the file.
+    const keepAlive = setInterval(() => {}, 20);
+    try {
+      const res = await call(createChatHandler({ fetchImpl: hanging, connectGradio: fakeGradio(), logger: silentLogger,
+        env: { ...RAG_ENV, AYURPARAM_RAG_TIMEOUT_MS: "30" } }), { method: "POST", body: { data: ["Brahma Muhurta"] } });
+      assert.equal(res.statusCode, 504);
+    } finally {
+      clearInterval(keepAlive);
+    }
+  });
+});
+
+// --- grounded answers (AyurParam writes from the retrieved sources; every sentence checked upstream) ---------
+
+const GROUNDED_ENV = { ...RAG_ENV, AYURPARAM_GROUNDED_ANSWER: "1" };
+const SENTENCE = "TEST early waking reduced fatigue scores compared with placebo [1].";
+const GROUNDED_BODY = {
+  ...RAG_BODY,
+  mode: "grounded_answer",
+  answer: SENTENCE,
+  retrieval_answer: RAG_BODY.answer,
+  answer_label: "AyurParam wrote this answer only from the sources listed below; every sentence was checked against its source.",
+  grounded_claims: [{ text: SENTENCE, sources: [1] }]
+};
+
+function sequence(...steps) {
+  const calls = [];
+  const fetchImpl = async (url, options = {}) => {
+    calls.push({ url, options, body: JSON.parse(options.body) });
+    const step = steps[Math.min(calls.length - 1, steps.length - 1)];
+    if (step instanceof Error) throw step;
+    return new Response(typeof step.body === "string" ? step.body : JSON.stringify(step.body), { status: step.status ?? 200 });
+  };
+  return { calls, fetchImpl };
+}
+
+const ask = (fetchImpl, env = GROUNDED_ENV, question = "Brahma Muhurta") =>
+  call(createChatHandler({ fetchImpl, connectGradio: fakeGradio(), env, logger: silentLogger }), { method: "POST", body: { data: [question] } });
+
+describe("grounded answers through the proxy", () => {
+  it("is off unless AYURPARAM_GROUNDED_ANSWER is set: the request is exactly what it was", async () => {
+    const { calls, fetchImpl } = sequence({ body: RAG_BODY });
+    const res = await ask(fetchImpl, RAG_ENV);
+    assert.deepEqual(calls[0].body, { question: "Brahma Muhurta" });
+    assert.equal(res.payload.mode, "retrieval_only");
+    assert.deepEqual(readGroundedConfig(RAG_ENV, { timeoutMs: 20_000 }), { enabled: false, extraMs: 0 });
+  });
+
+  it("asks for generation when switched on and shows a grounded answer with its label and sources", async () => {
+    const { calls, fetchImpl } = sequence({ body: GROUNDED_BODY });
+    const res = await ask(fetchImpl);
+    assert.deepEqual(calls[0].body, { question: "Brahma Muhurta", generate: true });
+    assert.equal(calls.length, 1);
+    assert.equal(res.payload.mode, "grounded_answer");
+    assert.equal(res.payload.answer, SENTENCE);
+    assert.match(res.payload.answer_label, /^AyurParam wrote this answer only from the sources listed below/);
+    assert.deepEqual(res.payload.grounded_claims, [{ text: SENTENCE, sources: [1] }]);
+    assert.equal(res.payload.sources.length, 1);
+    assert.equal(res.payload.retrieval_answer, undefined);
+  });
+
+  it("retrieval_only responses keep today's fields and answer", async () => {
+    const { fetchImpl } = sequence({ body: { ...RAG_BODY, mode: "retrieval_only" } });
+    const res = await ask(fetchImpl);
+    assert.equal(res.payload.mode, "retrieval_only");
+    assert.equal(res.payload.answer, RAG_BODY.answer);
+    assert.equal(res.payload.answer_label, undefined);
+    assert.equal(res.payload.grounded_claims, undefined);
+  });
+
+  it("no sources: the answer stays empty and the mode is retrieval_only", async () => {
+    const body = { answer: "", sources: [], classical_refs: [], findings: [], gaps: ["No modern study was retrieved for this question."], mode: "retrieval_only" };
+    const res = await ask(sequence({ body }).fetchImpl);
+    assert.equal(res.payload.mode, "retrieval_only");
+    assert.equal(res.payload.answer, "");
+  });
+
+  it("falls back to a retrieval-only request when the grounded call fails", async () => {
+    for (const first of [
+      Object.assign(new Error("slow"), { name: "TimeoutError" }),
+      { status: 503, body: "INTERNAL" },
+      { body: "not json" },
+      { body: { sources: [] } },
+      { body: { ...GROUNDED_BODY, grounded_claims: [], retrieval_answer: undefined } }   // says grounded, nothing usable, no retrieval line
+    ]) {
+      const { calls, fetchImpl } = sequence(first, { body: RAG_BODY });
+      const res = await ask(fetchImpl);
+      assert.equal(res.statusCode, 200);
+      assert.deepEqual(calls.map((c) => c.body), [{ question: "Brahma Muhurta", generate: true }, { question: "Brahma Muhurta" }]);
+      assert.equal(res.payload.mode, "retrieval_only");
+      assert.equal(res.payload.answer, RAG_BODY.answer);
+    }
+  });
+
+  it("still fails with the fixed message when the fallback fails too", async () => {
+    const res = await ask(sequence({ status: 503, body: "INTERNAL" }).fetchImpl);
+    assert.equal(res.statusCode, 502);
+    assert.deepEqual(Object.keys(res.payload), ["error"]);
+  });
+
+  it("does not retry a rejected question", async () => {
+    const { calls, fetchImpl } = sequence({ status: 400, body: { error: "empty" } });
+    const res = await ask(fetchImpl);
+    assert.equal(res.statusCode, 400);
+    assert.equal(calls.length, 1);
+  });
+
+  it("never shows a grounded label for text it cannot tie to the displayed sources", () => {
+    const base = { ...GROUNDED_BODY };
+    const downgraded = [
+      { ...base, grounded_claims: [{ text: SENTENCE, sources: [2] }] },                     // cites a source that is not displayed
+      { ...base, grounded_claims: [{ text: SENTENCE, sources: [] }] },                      // no citation
+      { ...base, grounded_claims: [{ text: SENTENCE, sources: [1] }, { text: "", sources: [1] }] },
+      { ...base, answer: `${SENTENCE} Extra unchecked sentence.` },                         // answer is not exactly the checked sentences
+      { ...base, answer_label: "" },
+      { ...base, grounded_claims: [] },
+      { ...base, grounded_claims: "x" }
+    ];
+    for (const payload of downgraded) {
+      const out = sanitizeResearch(payload);
+      assert.equal(out.mode, "retrieval_only");
+      assert.equal(out.answer, RAG_BODY.answer);
+      assert.equal(out.answer_label, undefined);
+      assert.equal(out.grounded_claims, undefined);
+    }
+  });
+
+  it("does not pass unknown fields or internal metadata of a grounded response", () => {
+    const out = sanitizeResearch({ ...GROUNDED_BODY, generation: { detail: "secret" }, meta: { ...RAG_BODY.meta, generation: { detail: "secret" } },
+      grounded_claims: [{ text: SENTENCE, sources: [1], internal: "secret" }] });
+    assert.equal(out.mode, "grounded_answer");
+    assert.ok(!JSON.stringify(out).includes("secret"));
+  });
+
+  it("an upstream cannot make a retrieval response look grounded", () => {
+    assert.equal(sanitizeResearch({ ...RAG_BODY, mode: "something_else" }).mode, "retrieval_only");
+    assert.equal(sanitizeResearch({ ...RAG_BODY, answer_label: "AyurParam wrote this", grounded_claims: [{ text: "x [1]", sources: [1] }] }).mode, "retrieval_only");
+  });
+
+  it("limits the extra wait and ignores bad values", () => {
+    assert.deepEqual(readGroundedConfig(GROUNDED_ENV, { timeoutMs: 20_000 }), { enabled: true, extraMs: 25_000 });
+    assert.deepEqual(readGroundedConfig({ ...GROUNDED_ENV, AYURPARAM_GROUNDED_TIMEOUT_MS: "soon" }, { timeoutMs: 20_000 }), { enabled: true, extraMs: 25_000 });
+    assert.deepEqual(readGroundedConfig({ ...GROUNDED_ENV, AYURPARAM_GROUNDED_TIMEOUT_MS: "90000" }, { timeoutMs: 20_000 }), { enabled: true, extraMs: 35_000 });
+    assert.deepEqual(readGroundedConfig(GROUNDED_ENV, { timeoutMs: 54_500 }), { enabled: false, extraMs: 0 });
+    assert.deepEqual(readGroundedConfig(GROUNDED_ENV, null), { enabled: false, extraMs: 0 });
+  });
+
+  it("greetings and keyboard mash are fixed text with mode retrieval_only, and call nobody", async () => {
+    const res = await ask(async () => { throw new Error("fetch must not be called"); }, GROUNDED_ENV, "hello");
+    assert.equal(res.payload.mode, "retrieval_only");
   });
 });

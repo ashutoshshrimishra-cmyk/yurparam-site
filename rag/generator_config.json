@@ -6,7 +6,8 @@
   "providers_available": [
     "none",
     "local_peft",
-    "openai_compatible"
+    "openai_compatible",
+    "gradio_space"
   ],
   "adapter": {
     "hf_repo_id": "ashutoshshrimishra/ayurparam-research-adapters",
@@ -40,6 +41,12 @@
     "base_url_env": "ANVESHA_GENERATOR_URL",
     "api_key_env": "ANVESHA_GENERATOR_KEY",
     "model": "ayurparam-research-v2"
+  },
+  "gradio_space": {
+    "base_url_env": "ANVESHA_GENERATOR_SPACE_URL",
+    "token_env": "HF_TOKEN",
+    "api_name": "research",
+    "note": "The research Space (app_research.py: Gradio endpoint 'research', question + sources, its own system prompt). Set ANVESHA_GENERATOR_SPACE_URL to the Space host, for example https://<owner>-<space>.hf.space. HF_TOKEN is sent only to *.hf.space. A used-up ZeroGPU quota makes every call fail and the site stays retrieval-only. Needs generation.prompt_layout = v2_single_user."
   },
   "generation": {
     "context_limit_tokens": 2048,

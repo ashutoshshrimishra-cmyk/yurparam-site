@@ -320,6 +320,7 @@
   function formatChatPayload(payload) {
     const parts = [];
     if (payload.mode === "model") parts.push(MODEL_LABEL);
+    if (payload.mode === "grounded_answer" && typeof payload.answer_label === "string" && payload.answer_label.trim()) parts.push(payload.answer_label.trim());
     if (typeof payload.answer === "string" && payload.answer.trim()) parts.push(payload.answer.trim());
     if (Array.isArray(payload.findings) && payload.findings.length) {
       parts.push("Findings:\n" + payload.findings.map((item) => `[${item.source}] ${item.text}`).join("\n"));

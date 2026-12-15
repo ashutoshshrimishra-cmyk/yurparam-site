@@ -4,6 +4,10 @@
 export const DEFAULT_CHAT_API_URL = "https://25f3001314-ayurparam-api.hf.space/gradio_api/call/chat";
 export const DEFAULT_CHAT_TIMEOUT_MS = 55_000;
 export const DEFAULT_RAG_TIMEOUT_MS = 20_000;
+// Grounded answers (opt-in): extra time on top of the retrieval timeout for the model, and the most one request may take
+// in total (the Vercel function limit is 60 s).
+export const DEFAULT_GROUNDED_EXTRA_MS = 25_000;
+export const MAX_RESEARCH_TOTAL_MS = 55_000;
 export const MAX_QUESTION_CHARS = 600;
 export const MAX_BODY_BYTES = 64 * 1024;
 
@@ -110,6 +114,18 @@ export function readRagConfig(env = process.env) {
   return { searchUrl: `${url.origin}${url.pathname.replace(/\/+$/, "")}/search`, timeoutMs, token };
 }
 
+// Opt-in switch for grounded answers. Off unless AYURPARAM_GROUNDED_ANSWER is 1/true/on: then the question is sent
+// with {"generate": true} and the RAG API (which has its own switch) may let AyurParam write an answer from the
+// retrieved sources. Bad values never break the site: they fall back to the default.
+export function readGroundedConfig(env = process.env, rag = null) {
+  const enabled = /^(1|true|on|yes)$/i.test((env.AYURPARAM_GROUNDED_ANSWER || "").trim());
+  if (!enabled || !rag) return { enabled: false, extraMs: 0 };
+  const raw = Number((env.AYURPARAM_GROUNDED_TIMEOUT_MS || "").trim());
+  const wanted = Number.isInteger(raw) && raw > 0 ? raw : DEFAULT_GROUNDED_EXTRA_MS;
+  const extraMs = Math.min(wanted, MAX_RESEARCH_TOTAL_MS - rag.timeoutMs);
+  return extraMs >= 1000 ? { enabled: true, extraMs } : { enabled: false, extraMs: 0 };
+}
+
 const text = (value, max) => (typeof value === "string" ? value.slice(0, max) : null);
 const int = (value) => (Number.isInteger(value) ? value : null);
 const httpsUrl = (value) => {
@@ -128,9 +144,7 @@ export function sanitizeResearch(payload) {
   if (!payload || typeof payload !== "object" || typeof payload.answer !== "string") {
     throw new UpstreamError("Research API returned no answer field");
   }
-  return {
-    answer: payload.answer.slice(0, 4000),
-    sources: list(payload.sources, 12)
+  const sources = list(payload.sources, 12)
       .filter((item) => item && typeof item === "object")
       .map((item) => ({
         number: int(item.number),
@@ -144,7 +158,15 @@ export function sanitizeResearch(payload) {
         retracted: item.retracted === true,
         preprint: item.preprint === true,
         abstract_only: item.abstract_only === true
-      })),
+      }));
+  const grounded = groundedAnswer(payload, sources.length);
+  return {
+    // "grounded_answer" only when the RAG API says so AND the sentences are consistent with the displayed sources;
+    // anything else is "retrieval_only", with the fixed retrieval line as the answer.
+    mode: grounded ? "grounded_answer" : "retrieval_only",
+    answer: grounded ? grounded.answer : retrievalAnswer(payload),
+    ...(grounded ? { answer_label: grounded.label, grounded_claims: grounded.claims } : {}),
+    sources,
     classical_refs: list(payload.classical_refs, 12)
       .filter((item) => item && typeof item === "object")
       .map((item) => ({
@@ -178,9 +200,31 @@ export function sanitizeResearch(payload) {
       })),
     withheld_records: withheldRecords(payload.withheld_records),
     search_log: searchLog(payload.meta?.search_log),
-    mode: "research",
     emergency: emergencyFlag(payload.emergency)
   };
+}
+
+// The fixed retrieval line. When upstream claims a grounded answer, that line travels separately; if it is missing,
+// the response is not usable (the caller then asks again without generation).
+function retrievalAnswer(payload) {
+  if (payload.mode !== "grounded_answer") return payload.answer.slice(0, 4000);
+  if (typeof payload.retrieval_answer !== "string") throw new UpstreamError("Research API grounded answer has no retrieval line");
+  return payload.retrieval_answer.slice(0, 4000);
+}
+
+// A grounded answer is shown only if every sentence cites displayed sources and the answer is exactly those sentences.
+function groundedAnswer(payload, sourceCount) {
+  if (payload.mode !== "grounded_answer") return null;
+  const raw = list(payload.grounded_claims, 12);
+  const claims = raw
+    .filter((claim) => claim && typeof claim === "object" && typeof claim.text === "string" && claim.text.trim()
+      && Array.isArray(claim.sources) && claim.sources.length > 0
+      && claim.sources.every((n) => Number.isInteger(n) && n >= 1 && n <= sourceCount))
+    .map((claim) => ({ text: claim.text.slice(0, 700), sources: claim.sources.slice(0, 6) }));
+  const label = text(payload.answer_label, 300);
+  if (!claims.length || claims.length !== raw.length || !label || !label.trim()) return null;
+  if (payload.answer !== claims.map((claim) => claim.text).join(" ")) return null;
+  return { answer: payload.answer.slice(0, 4000), label, claims };
 }
 
 function emergencyFlag(value) {
@@ -236,14 +280,14 @@ function searchLog(log) {
   };
 }
 
-async function askResearch(question, rag, fetchImpl) {
+async function askResearch(question, rag, fetchImpl, { generate = false, timeoutMs = rag.timeoutMs } = {}) {
   const headers = { "Content-Type": "application/json" };
   if (rag.token) headers.Authorization = `Bearer ${rag.token}`;
   const response = await fetchImpl(rag.searchUrl, {
     method: "POST",
     headers,
-    body: JSON.stringify({ question }),
-    signal: AbortSignal.timeout(rag.timeoutMs)
+    body: JSON.stringify(generate ? { question, generate: true } : { question }),
+    signal: AbortSignal.timeout(timeoutMs)
   });
   if (response.status === 400) return { rejected: true };
   if (!response.ok) throw new UpstreamError(`Research API returned HTTP ${response.status}`);
@@ -288,6 +332,22 @@ export function parseGradioEvents(text) {
   throw new UpstreamError(`Gradio returned no answer (error event: ${errorDetail ?? "none"})`);
 }
 
+// Grounded answers are asked for first (when switched on). If that call fails for any reason (timeout, error, a
+// response that cannot be trusted), the same question is asked again without generation, so the user still gets the
+// retrieval-only result and the site does not break because of the model.
+async function askResearchWithFallback(question, rag, grounded, fetchImpl, logger) {
+  if (!grounded.enabled) return askResearch(question, rag, fetchImpl);
+  const started = Date.now();
+  try {
+    return await askResearch(question, rag, fetchImpl, { generate: true, timeoutMs: rag.timeoutMs + grounded.extraMs });
+  } catch (error) {
+    const left = MAX_RESEARCH_TOTAL_MS - (Date.now() - started);
+    if (left < 3000) throw error;
+    logger.warn?.("AyurParam grounded answer failed, using retrieval only:", error?.message ?? String(error));
+    return askResearch(question, rag, fetchImpl, { timeoutMs: Math.min(rag.timeoutMs, left) });
+  }
+}
+
 function isTimeout(error) {
   return error?.name === "TimeoutError" || error?.name === "AbortError";
 }
@@ -328,7 +388,7 @@ export function createChatHandler({
       send(res, 500, { error: "The chat service is not configured." });
       return;
     }
-    const mode = rag ? "research" : "model";
+    const mode = rag ? "retrieval_only" : "model";   // greetings and gibberish replies are fixed strings, no model text
     if (!rag) {
       if (typeof logger.warn === "function") {
         logger.warn("AYURPARAM_RAG_API_URL is not set; /api/chat is using the ungrounded AyurParam model (not checked against sources).");
@@ -344,7 +404,7 @@ export function createChatHandler({
     }
     if (rag) {
       try {
-        const result = await askResearch(question, rag, fetchImpl);
+        const result = await askResearchWithFallback(question, rag, readGroundedConfig(env, rag), fetchImpl, logger);
         if (result.rejected) {
           send(res, 400, { error: "Please rephrase the question." });
           return;
