@@ -1,0 +1,33 @@
+#anv-backdrop{position:fixed;inset:0;background:rgba(8,40,36,.38);z-index:8990;opacity:0;pointer-events:none;transition:opacity .2s}
+#anv-backdrop.anv-open{opacity:1;pointer-events:auto}
+#anv-panel{position:fixed;top:0;right:0;bottom:0;width:min(470px,100vw);background:#fbfcf8;color:#12302b;z-index:9000;display:flex;flex-direction:column;transform:translateX(104%);transition:transform .25s ease;box-shadow:-14px 0 34px rgba(8,40,36,.2);font-size:15.5px;line-height:1.5}
+#anv-panel.anv-open{transform:none}
+#anv-panel .anv-head{display:flex;justify-content:space-between;align-items:flex-start;padding:20px 22px 14px;border-bottom:1px solid #dbe7e2}
+#anv-panel .anv-title{margin:0;font-size:22px;font-weight:700}
+#anv-panel .anv-who{margin-top:2px;font-size:13.5px;color:#4f6b64}
+#anv-panel .anv-x{border:0;background:none;font-size:30px;line-height:1;cursor:pointer;color:#12302b;padding:0 4px}
+#anv-panel .anv-body{flex:1;overflow-y:auto;padding:6px 22px 28px}
+#anv-panel .anv-sec{padding:16px 0;border-bottom:1px solid #e3ece8}
+#anv-panel h3{margin:0 0 10px;font-size:17px}
+#anv-panel h4{margin:14px 0 8px;font-size:14px;color:#4f6b64;font-weight:600}
+#anv-panel .anv-in{display:block;width:100%;box-sizing:border-box;border:1px solid #c5d9d2;border-radius:10px;padding:10px 12px;font:inherit;background:#fff;color:inherit;margin:0 0 10px}
+#anv-panel textarea.anv-in{resize:vertical}
+#anv-panel .anv-btn{background:#0b6b5d;color:#fff;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer}
+#anv-panel .anv-btn.anv-sm{padding:7px 14px}
+#anv-panel .anv-link{background:none;border:0;color:#0b6b5d;font:inherit;font-size:13.5px;cursor:pointer;padding:0;text-decoration:underline}
+#anv-panel .anv-note{margin:8px 0 0;font-size:13.5px;color:#4f6b64}
+#anv-panel .anv-err{margin:0 0 8px;color:#a33a2a;font-size:13.5px;min-height:0}
+#anv-panel .anv-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+#anv-panel .anv-cw{display:inline-flex;border:1px solid #bcd6cf;border-radius:999px;background:#fff;overflow:hidden}
+#anv-panel .anv-cw button{border:0;background:none;font:inherit;font-size:14px;color:#12302b;padding:6px 12px;cursor:pointer}
+#anv-panel .anv-cw button+button{border-left:1px solid #dbe7e2;padding:6px 10px;color:#0b6b5d}
+#anv-panel .anv-item{padding:12px 0;border-top:1px solid #e3ece8}
+#anv-panel .anv-item:first-of-type{border-top:0}
+#anv-panel .anv-tag{font-size:12.5px;color:#0b6b5d;font-weight:600}
+#anv-panel .anv-it{display:block;font-size:16px}
+#anv-panel .anv-a{display:block;font-size:13.5px;color:#0b6b5d;word-break:break-all;margin:2px 0 4px}
+#anv-panel summary{cursor:pointer;font-size:14px;color:#4f6b64}
+#anv-panel details p{margin:6px 0 8px;white-space:pre-wrap}
+#anv-panel .anv-row{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid #e3ece8}
+#anv-panel .anv-row button.anv-link{text-align:left;text-decoration:none;font-size:15px;color:#12302b}
+#anv-panel .anv-row span{font-size:12.5px;color:#4f6b64;white-space:nowrap}
