@@ -188,6 +188,42 @@ def _cwords(v):
     return set(re.findall(r"[a-z]{4,}", (v or "").casefold()))
 
 
+def question_display_terms(question: str, expansions: Sequence[Mapping[str, Any]], generic: set[str]) -> set[str]:
+    """Content words that may justify showing a record. Uncalibrated.
+
+    Generic words such as "ayurveda" never count on their own. Only an approved
+    expansion (or an approved spelling alias) adds a concept term. A candidate
+    alias with approved/message_approved false adds nothing.
+    """
+    terms = _cwords(question) - STOPW - generic
+    for item in expansions:
+        if item.get("status") != "approved":
+            continue
+        terms |= (_cwords(str(item.get("expansion") or "")) | _cwords(str(item.get("query_term") or ""))) - STOPW - generic
+    for row in load_spelling_candidates().get("aliases") or []:
+        if row.get("approved") is not True or row.get("message_approved") is not True:
+            continue
+        if _cwords(str(row.get("term") or "")) & _cwords(question):
+            terms |= _cwords(str(row.get("alias") or "")) - generic
+    return terms
+
+
+def load_spelling_candidates(path: Path | None = None) -> dict[str, Any]:
+    file = path or Path(__file__).with_name("spelling_candidates.json")
+    if not file.is_file():
+        return {"approved": False, "message_approved": False, "aliases": []}
+    return json.loads(file.read_text(encoding="utf-8"))
+
+
+def passes_display_gate(card: Mapping[str, Any], terms: set[str]) -> bool:
+    """Whole-word overlap only. A stray prefix inside another word does not count."""
+    if not terms:
+        return False
+    citation = card.get("citation") or {}
+    blob = " ".join(str(part or "") for part in (card.get("title"), card.get("text"), citation.get("title")))
+    return bool(terms & _cwords(blob))
+
+
 def extract_finding(text: str, config: Mapping[str, Any], question: str = "") -> str | None:
     """First verbatim result sentence that is about the question, not about another paper."""
     rules = config["findings"]
@@ -271,6 +307,22 @@ def build_response(
     # Records hidden from this audience by licence still count for tiers and gap checks.
     hidden_all = _withheld_cards(pipeline, use_expanded, modern_all)
     hidden_cards = et.usable(question, hidden_all, config)
+    gate_cfg = config.get("display_gate") or {}
+    generic = {w.casefold() for w in gate_cfg.get("generic_words") or ["ayurveda", "ayurvedic"]}
+    display_terms = question_display_terms(question, expansions, generic)
+
+    def apply_gate(cards: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        kept, blocked = [], []
+        for card in cards:
+            (kept if passes_display_gate(card, display_terms) else blocked).append(card)
+        return kept, blocked
+
+    modern_cards, modern_blocked = apply_gate(modern_cards)
+    classical_cards, classical_blocked = apply_gate(classical_cards)
+    hidden_cards, _hidden_blocked = apply_gate(hidden_cards)
+    for card in modern_blocked + classical_blocked:
+        _decide(screening, card, "excluded", "below_display_gate")
+    gate_hid_all = bool(modern_blocked or classical_blocked) and not modern_cards and not classical_cards
     tiers = et.tiers_for(question, {"modern": modern_cards + hidden_cards, "classical": classical_cards}, config)
     sources: list[dict[str, Any]] = []
     findings: list[dict[str, Any]] = []
@@ -338,6 +390,8 @@ def build_response(
     not_displayed = len(undisplayed)
     if pipeline.get("route") == "emergency":
         pass
+    elif gate_hid_all:
+        gaps.append(gaps_text["below_display_gate"])
     else:
         strong = set(config["strong_study_types"])
         on_all = _modern_gap_keys(all_modern, strong)

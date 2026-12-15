@@ -20,6 +20,7 @@
   "gaps": {
     "no_modern": "No modern study was retrieved for this question.",
     "filtered_coverage": "Modern records were retrieved, but none covered the question well enough to display.",
+    "below_display_gate": "Retrieved records did not match the question closely enough to display.",
     "no_strong_design": "None of the retrieved studies is labelled as a randomized controlled trial, systematic review or meta-analysis in its metadata.",
     "abstract_only": "Only abstracts were available for the retrieved studies; full texts were not checked.",
     "classical_withheld": "{n} classical passage(s) matched but are not cleared for public display (licence review pending).",
@@ -43,6 +44,11 @@
     "fields": ["title", "journal", "year", "pmid", "doi", "url"],
     "label": "{n} records not displayed (licence review)",
     "answer_text": "{label}; for these only the title, journal, year and link are listed, not the abstract."
+  },
+  "display_gate": {
+    "note": "Uncalibrated. A record is shown only when a whole content word of the question, or an approved concept term, occurs in it. The word ayurveda alone is not enough. This is not an accuracy measure.",
+    "calibrated": false,
+    "generic_words": ["ayurveda", "ayurvedic"]
   },
   "answer_template": "Retrieved {studies} and {passages}; see the sources below. This is a retrieval result, not a generated summary.",
   "answer_finding_template": "First reported result, quoted from [{n}]: \"{text}\"",
