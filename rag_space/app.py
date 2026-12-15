@@ -12,9 +12,11 @@ At start-up the private index dataset is downloaded with the Space secret HF_TOK
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -28,7 +30,10 @@ sys.path.insert(0, str(RAG_DIR))
 
 import concept_mapping as cm  # noqa: E402
 import lexicon as lx  # noqa: E402
+import literature_search as ls  # noqa: E402
+import literature_vocab as lv  # noqa: E402
 import query_rules as qr  # noqa: E402
+import research_gaps as rg  # noqa: E402
 import research_api as ra  # noqa: E402
 import unified_index as ui  # noqa: E402
 
@@ -41,6 +46,9 @@ INDEX_DIR = Path(os.environ.get("ANVESHA_INDEX_DIR", "/tmp/anvesha_index"))
 LEXICON_DIR = Path(os.environ.get("ANVESHA_LEXICON_DIR", "/tmp/anvesha_lexicon"))
 CONCEPT_MAPPINGS = os.environ.get("ANVESHA_CONCEPT_MAPPINGS") or None   # reviewer log, outside the repo
 AUDIENCE = "public"
+# Optional owner keyword mapping for the literature search. Off by default: docs/DECISIONS.md D-78 keeps the owner file out of the
+# public Space. Set it only for a local or private run, with the file outside the repository.
+KEYWORD_MAPPING = os.environ.get("ANVESHA_KEYWORD_MAPPING") or None
 
 STATE: dict[str, Any] = {"ready": False, "error": None}
 
@@ -91,6 +99,40 @@ def start() -> None:
         LOGGER.exception("start-up failed")
 
 
+LITERATURE: dict[str, Any] = {"searcher": None}
+LITERATURE_LOCK = threading.Lock()
+
+
+def literature_searcher() -> ls.LiteratureSearcher:
+    """Created on first use, so the literature search works even while the index is still loading."""
+    with LITERATURE_LOCK:
+        if LITERATURE["searcher"] is not None and (STATE["ready"] == LITERATURE.get("with_index")):
+            return LITERATURE["searcher"]
+        vocabulary = lv.Vocabulary.builtin()
+        if KEYWORD_MAPPING:
+            vocabulary = lv.Vocabulary.from_keyword_mapping(Path(KEYWORD_MAPPING).read_text(encoding="utf-8"), vocabulary)
+            LOGGER.warning("literature search uses an owner keyword mapping from ANVESHA_KEYWORD_MAPPING (D-78: local or private runs only)")
+        semantic = None
+        expansions = None
+        if STATE["ready"]:
+            embedder = getattr(STATE["index"], "embedder", None)
+            semantic = ls.EmbedderScorer(embedder) if embedder is not None else None
+
+            def expansions(question: str) -> list[dict[str, Any]]:
+                try:
+                    analysed = qr.analyse_query(question, STATE["lexicon"], STATE["query_config"], AUDIENCE)
+                except qr.QueryRejected:
+                    return []
+                return analysed.get("expansions") or []
+
+        searcher = ls.LiteratureSearcher(vocabulary=vocabulary, semantic=semantic, lexicon_expansions=expansions)
+        previous = LITERATURE["searcher"]
+        if previous is not None:   # keep running and cached jobs of the first searcher reachable; new questions use the new one
+            searcher.jobs.update(previous.jobs)
+        LITERATURE["searcher"], LITERATURE["with_index"] = searcher, STATE["ready"]
+        return searcher
+
+
 app = FastAPI(title="Anvesha Research API", version="1.0", docs_url=None, redoc_url=None)
 
 
@@ -101,6 +143,11 @@ def _startup() -> None:
 
 class SearchRequest(BaseModel):
     question: str
+
+
+class LiteratureRequest(BaseModel):
+    question: str
+    wait_s: float | None = None   # how long this call may wait for the databases; the search itself keeps running
 
 
 @app.get("/health")
@@ -131,3 +178,29 @@ async def search(request: SearchRequest) -> JSONResponse:
     except qr.QueryRejected as rejected:
         return JSONResponse(rejected.to_dict(), status_code=400)
     return JSONResponse(body)
+
+
+@app.post("/literature")
+async def literature(request: LiteratureRequest) -> JSONResponse:
+    """Multi-database literature search with coverage assessment and, only when coverage is adequate, gap analysis.
+
+    The first answer comes within the run deadline. While some databases are still searching, ``pending`` is true and the same
+    request can be repeated to refresh. No abstract text is returned.
+    """
+    try:
+        config = STATE.get("query_config") or qr.load_query_config()
+        text = qr.validate_query(request.question, config)
+        if STATE["ready"]:
+            analysed = qr.analyse_query(text, STATE["lexicon"], STATE["query_config"], AUDIENCE)
+            if analysed["route"] == "emergency":   # emergency handling stays with /search; no literature is fetched for it
+                return JSONResponse({"skipped": "emergency_route"})
+    except qr.QueryRejected as rejected:
+        return JSONResponse(rejected.to_dict(), status_code=400)
+    searcher = literature_searcher()
+    try:
+        snapshot = await asyncio.to_thread(searcher.search, text, True, request.wait_s)
+    except ls.LiteratureBusy:
+        return JSONResponse({"error": "literature_busy", "retry_after_s": 30}, status_code=429)
+    payload = ls.public_payload(snapshot, searcher.config)
+    payload["gap_analysis"] = rg.analyse(snapshot, searcher.config)
+    return JSONResponse(payload)
