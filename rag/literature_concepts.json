@@ -1,0 +1,74 @@
+{
+  "schema_version": "1.0",
+  "status": "proposed",
+  "note": "Public-safe starter vocabulary for the live literature search. Every entry is an engineer proposal, NOT reviewed by an Ayurveda expert (Dr. Apurva); it is used for search recall and for sorting results, and the UI shows it as 'proposed'. It is not the owner keyword mapping (data/owner, OWNER-PROVIDED, local only, D-78). Add or correct entries only through the reviewer flow. Formulation names are search strings, not claims about use or effect.",
+  "caveat_wording": {
+    "partial": "Modern studies found by these terms are only partly comparable to the classical practice (proposed label, not reviewed by an expert).",
+    "direct": "Close match at practice level (proposed label, not reviewed by an expert)."
+  },
+  "concepts": [
+    {
+      "key": "Nasya",
+      "names": ["Nasya", "Nasya Karma"],
+      "gloss": "Nasal therapy",
+      "keywords": ["Marsha Nasya", "Pratimarsha Nasya", "nasal instillation of medicated oil"],
+      "contemporary_terms": ["intranasal administration", "nasal drug delivery", "intranasal therapy", "nose-to-brain delivery"],
+      "formulations": ["Anu Taila", "Shadbindu Taila", "Ksheerabala Taila"],
+      "label": "partial"
+    },
+    {
+      "key": "Virechana",
+      "names": ["Virechana", "Virechana Karma"],
+      "gloss": "Therapeutic purgation",
+      "keywords": ["Mridu Virechana", "Nitya Virechana"],
+      "contemporary_terms": ["therapeutic purgation", "purgative therapy"],
+      "formulations": [],
+      "label": "partial"
+    },
+    {
+      "key": "Vamana",
+      "names": ["Vamana", "Vamana Karma"],
+      "gloss": "Therapeutic emesis",
+      "keywords": [],
+      "contemporary_terms": ["therapeutic emesis"],
+      "formulations": [],
+      "label": "partial"
+    },
+    {
+      "key": "Basti",
+      "names": ["Basti", "Basti Karma"],
+      "gloss": "Medicated enema therapy",
+      "keywords": ["Anuvasana Basti", "Niruha Basti", "Asthapana Basti"],
+      "contemporary_terms": ["medicated enema", "retention enema"],
+      "formulations": [],
+      "label": "partial"
+    },
+    {
+      "key": "Panchakarma",
+      "names": ["Panchakarma", "Pancakarma"],
+      "gloss": "Five-procedure detoxification programme",
+      "keywords": ["Shodhana", "Purvakarma"],
+      "contemporary_terms": [],
+      "formulations": [],
+      "label": "partial"
+    },
+    {
+      "key": "Abhyanga",
+      "names": ["Abhyanga"],
+      "gloss": "Oil massage",
+      "keywords": ["Ayurvedic oil massage"],
+      "contemporary_terms": ["massage therapy"],
+      "formulations": [],
+      "label": "partial"
+    },
+    {
+      "key": "Shirodhara",
+      "names": ["Shirodhara", "Shiro Dhara"],
+      "gloss": "Continuous oil pouring on the forehead",
+      "keywords": [],
+      "contemporary_terms": [],
+      "formulations": [],
+      "label": "partial"
+    }
+  ]
+}
