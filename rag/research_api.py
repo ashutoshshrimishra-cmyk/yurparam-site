@@ -200,7 +200,7 @@ def extract_finding(text: str, config: Mapping[str, Any], question: str = "") ->
             continue
         if not result.search(clean) or skip.search(clean):
             continue
-        if re.search(r"\[\s*\d+\s*\]", clean):
+        if re.search(r"[\[(]\s*\d+\s*[\])]", clean):
             continue
         if terms and not (terms & _cwords(clean)):
             continue
