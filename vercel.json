@@ -27,6 +27,10 @@
       }
     },
     {
+      "src": "/api/upload",
+      "dest": "/api/upload.mjs"
+    },
+    {
       "src": "/api/chat",
       "dest": "/api/chat.mjs"
     },

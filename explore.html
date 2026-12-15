@@ -41,6 +41,10 @@
   <div class="app-shell">
     <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
       <nav class="primary-nav">
+        <button class="nav-item" id="uploadOpen" type="button" aria-controls="uploadPanel" aria-expanded="false">
+          <svg><use href="#icon-pothi"></use></svg>
+          <span>Upload &amp; Research</span>
+        </button>
         <button class="nav-item nav-item--prominent nav-item--ask" id="askTrigger" type="button" aria-controls="askStrip" aria-expanded="false">
           <svg><use href="#icon-message"></use></svg>
           <span>Ask a Question</span>
@@ -260,6 +264,23 @@
           <article class="live-placeholder"><span class="reference-type reference-type--blue">Live</span><h2>References appear here</h2><p>Ask a question to list the classical passages and modern records that were used.</p></article></div>
         </section>
 
+        <section class="upload-panel" id="uploadPanel" hidden>
+          <h2>Upload &amp; Research</h2>
+          <p class="upload-note">PDF only, up to 4 MB. Sanskrit words that the grammar tools cannot match are marked uncertain and are not corrected. Not medical advice.</p>
+          <label class="upload-file" for="uploadFile">Choose a PDF
+            <input id="uploadFile" type="file" accept="application/pdf,.pdf">
+          </label>
+          <p id="uploadStatus" class="upload-status" role="status"></p>
+          <div id="uploadTemplates" class="upload-templates" hidden></div>
+          <div id="uploadEditor" hidden>
+            <label for="uploadKeywords">Keywords <span>(example: Ashtanga Hridaya, sutrasthana, shloka)</span></label>
+            <input id="uploadKeywords" type="text" maxlength="300" placeholder="Ashtanga Hridaya, sutrasthana, shloka">
+            <label for="uploadPrompt">Template, fully editable</label>
+            <textarea id="uploadPrompt" rows="12"></textarea>
+            <button id="uploadRun" type="button">Run OCR and research</button>
+          </div>
+          <pre id="uploadOutput" class="upload-output"></pre>
+        </section>
         <footer class="page-footer">
           <p>Educational prototype. Results are retrieved live and shown with their sources. Not medical advice.</p>
         </footer>
@@ -397,6 +418,7 @@
   <script src="assets/cards-live.js?v=3"></script>
   <script src="assets/live-panels.js?v=4"></script>
   <script src="assets/filters.js?v=1"></script>
+  <script src="assets/upload-research.js?v=1"></script>
     <script src="assets/explore.js" defer=""></script>
 
 

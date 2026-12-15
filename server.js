@@ -4,6 +4,7 @@ const path = require("node:path");
 
 const port = Number(process.env.PORT) || 5173;
 const maxApiBodyBytes = 64 * 1024;
+const maxUploadBytes = Math.floor(4.5 * 1024 * 1024);
 const pagePath = path.join(__dirname, "index.html");
 const explorePagePath = path.join(__dirname, "explore.html");
 const assetsPath = path.join(__dirname, "assets");
@@ -21,7 +22,8 @@ const files = new Map([
   ["/assets/explore.js", { path: path.join(assetsPath, "explore.js"), type: "text/javascript; charset=utf-8" }],
   ["/assets/cards-live.js", { path: path.join(assetsPath, "cards-live.js"), type: "text/javascript; charset=utf-8" }],
   ["/assets/live-panels.js", { path: path.join(assetsPath, "live-panels.js"), type: "text/javascript; charset=utf-8" }],
-  ["/assets/filters.js", { path: path.join(assetsPath, "filters.js"), type: "text/javascript; charset=utf-8" }]
+  ["/assets/filters.js", { path: path.join(assetsPath, "filters.js"), type: "text/javascript; charset=utf-8" }],
+  ["/assets/upload-research.js", { path: path.join(assetsPath, "upload-research.js"), type: "text/javascript; charset=utf-8" }]
 ]);
 
 function sendJson(response, statusCode, payload) {
@@ -99,8 +101,59 @@ async function handleChatApi(request, response) {
   }
 }
 
+async function handleUploadApi(request, response) {
+  if (request.method === "GET") {
+    const { default: uploadHandler } = await import("./api/upload.mjs");
+    const adapted = adapt(response);
+    await uploadHandler({ method: "GET", headers: {}, body: Buffer.alloc(0) }, adapted);
+    return;
+  }
+  if (request.method !== "POST") {
+    response.setHeader("Allow", "GET, POST");
+    sendJson(response, 405, { error: "Method not allowed" });
+    return;
+  }
+  const chunks = [];
+  let received = 0;
+  for await (const chunk of request) {
+    received += chunk.length;
+    if (received > maxUploadBytes) {
+      sendJson(response, 413, { error: "The upload is larger than 4.5 MB." });
+      return;
+    }
+    chunks.push(chunk);
+  }
+  const { default: uploadHandler } = await import("./api/upload.mjs");
+  await uploadHandler({
+    method: "POST",
+    headers: { "content-type": request.headers["content-type"] || "" },
+    body: Buffer.concat(chunks)
+  }, adapt(response));
+}
+
+function adapt(response) {
+  return {
+    setHeader(name, value) {
+      response.setHeader(name, value);
+      return this;
+    },
+    status(statusCode) {
+      response.statusCode = statusCode;
+      return this;
+    },
+    json(payload) {
+      sendJson(response, response.statusCode || 200, payload);
+    }
+  };
+}
+
 function handleRequest(request, response) {
   const pathname = new URL(request.url, "http://localhost").pathname;
+
+  if (pathname === "/api/upload") {
+    void handleUploadApi(request, response);
+    return;
+  }
 
   if (pathname === "/api/chat") {
     void handleChatApi(request, response);
