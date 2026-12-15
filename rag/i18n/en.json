@@ -44,5 +44,6 @@
   "concept.label.partial": "Partial correspondence (reviewer-approved)",
   "concept.label.distinct": "Distinct concepts (reviewer-approved)",
   "concept.label.conflicting": "Conflicting descriptions (reviewer-approved)",
-  "concept.label.unclear": "Relationship unclear"
+  "concept.label.unclear": "Relationship unclear",
+  "answer.grounded_label": "AyurParam wrote this answer only from the sources listed below; every sentence was checked against its source."
 }

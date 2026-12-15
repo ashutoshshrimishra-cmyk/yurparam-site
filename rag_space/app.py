@@ -2,12 +2,15 @@
 
 Endpoints:
     GET  /health  → index and lexicon status (no secrets)
-    POST /search  {"question": "..."} → {answer, sources, classical_refs, findings, gaps, meta}
+    POST /search  {"question": "...", "generate": false} → {mode, answer, sources, classical_refs, findings, gaps, meta}
 
 At start-up the private index dataset is downloaded with the Space secret HF_TOKEN
 (never logged), validated against rag/index_config.json, and opened with UnifiedIndex
 (hybrid words + character n-grams + e5 dense, RRF per collection). Audience is fixed to
-"public": only cleared + redistributable items are returned. No language model is used.
+"public": only cleared + redistributable items are returned. No language model is used unless the generator
+is switched on in rag/generator_config.json AND the request sets "generate": true; then the model writes an
+answer from the displayed sources only, every sentence is checked by claim_check, and any problem falls back to
+the retrieval-only response (``mode``: "retrieval_only" or "grounded_answer").
 """
 
 from __future__ import annotations
@@ -29,6 +32,7 @@ RAG_DIR = Path(os.environ.get("ANVESHA_RAG_DIR", Path(__file__).resolve().parent
 sys.path.insert(0, str(RAG_DIR))
 
 import concept_mapping as cm  # noqa: E402
+import generator as gen  # noqa: E402
 import lexicon as lx  # noqa: E402
 import literature_search as ls  # noqa: E402
 import literature_vocab as lv  # noqa: E402
@@ -50,7 +54,7 @@ AUDIENCE = "public"
 # public Space. Set it only for a local or private run, with the file outside the repository.
 KEYWORD_MAPPING = os.environ.get("ANVESHA_KEYWORD_MAPPING") or None
 
-STATE: dict[str, Any] = {"ready": False, "error": None}
+STATE: dict[str, Any] = {"ready": False, "error": None, "generator": None, "generator_config": None, "generator_status": "not started"}
 
 
 def download_index() -> Path:
@@ -74,8 +78,22 @@ def load_lexicon(query_config: dict[str, Any]) -> tuple[Any, str]:
         return lx.Lexicon([], query_config["lexicon"]), f"unavailable: {type(error).__name__}"
 
 
+def start_generator() -> None:
+    """Optional answer writer. Disabled by default; a provider that cannot start leaves the site retrieval-only."""
+    try:
+        config = gen.load_generator_config()
+        generator, reason = gen.safe_make_generator(config)
+        STATE["generator_config"], STATE["generator"] = config, generator
+        STATE["generator_status"] = (f"on ({generator.describe().get('provider')})" if generator is not None
+                                     else (f"off: {reason}" if reason else "off (disabled in generator_config.json)"))
+    except Exception as error:  # noqa: BLE001 - never stop the API because of the optional generator
+        STATE["generator"], STATE["generator_status"] = None, f"off: {type(error).__name__}"
+    LOGGER.info("generator %s", STATE["generator_status"])
+
+
 def start() -> None:
     started = time.perf_counter()
+    start_generator()
     try:
         index_dir = download_index()
         config = ui.load_config()
@@ -143,6 +161,7 @@ def _startup() -> None:
 
 class SearchRequest(BaseModel):
     question: str
+    generate: bool = False   # ask for a grounded answer; ignored (retrieval-only) unless the generator is on
 
 
 class LiteratureRequest(BaseModel):
@@ -162,6 +181,7 @@ def health() -> dict[str, Any]:
         "lexicon": STATE.get("lexicon_status"),
         "classical_lanes": STATE.get("lanes"),
         "mode": "retrieval_only",
+        "generator": STATE.get("generator_status"),
     }
 
 
@@ -174,6 +194,7 @@ async def search(request: SearchRequest) -> JSONResponse:
             request.question, index=STATE["index"], lexicon=STATE["lexicon"], query_config=STATE["query_config"],
             citation_index=STATE["citation_index"], audience=AUDIENCE,
             index_info=STATE.get("index_info"), concept_mappings=STATE.get("concept_mappings", []),
+            generate=request.generate, generator=STATE.get("generator"), generator_config=STATE.get("generator_config"),
         )
     except qr.QueryRejected as rejected:
         return JSONResponse(rejected.to_dict(), status_code=400)

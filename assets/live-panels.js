@@ -312,10 +312,16 @@
     if (!refs.length) g.appendChild(card(tagOf(g), "Nothing to show", "No classical passage was retrieved that can be displayed publicly."));
   }
 
+  /* Grounded answer: the fixed label comes first, then only the sentences that were checked against their sources. */
+  function leadText(d) {
+    var a = str(d.answer).trim(), label = str(d.answer_label).trim();
+    return d.mode === "grounded_answer" && label && a ? label + " " + a : a;
+  }
+
   function renderResearch(q, d) {
     var sources = arr(d.sources).filter(Boolean), held = withheldCount(d), tt = tierText(d.meta);
     setText("resTitle", q);
-    setText("resLead", str(d.answer).trim() || NO_MODERN);
+    setText("resLead", leadText(d) || NO_MODERN);
     var g = byId("resGrid");
     if (!g) return;
     clear(g);
@@ -469,7 +475,7 @@
       studies.appendChild(li);
     }
     var lead = q1("#research-view .summary-copy p");
-    if (lead) lead.textContent = a || (has ? NO_MODERN : NO_DATA);
+    if (lead) lead.textContent = leadText(d) || (has ? NO_MODERN : NO_DATA);
     setText("takeawayText", a ? firstSentence(a)
       : (has ? "No summary sentence was generated for this question; see the passages and records listed." : NO_DATA));
     var gl = q1("#research-gap ul");

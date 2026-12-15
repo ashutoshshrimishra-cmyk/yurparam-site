@@ -13,8 +13,10 @@ import asyncio
 import json
 import os
 import threading
+import time
 from pathlib import Path
 from typing import Any, Callable, Mapping, Protocol, Sequence
+from urllib.parse import urlparse
 
 import requests
 
@@ -223,6 +225,75 @@ class OpenAICompatibleGenerator:
         return str(response.json()["choices"][0]["message"]["content"])
 
 
+class GradioSpaceGenerator:
+    """The research Space (``app_research.py``, Gradio, ZeroGPU): endpoint ``research(question, sources)``.
+
+    The Space adds its own training system prompt, so only the question and the numbered source block are
+    sent; the layout must be ``v2_single_user``. Any error, including an exhausted ZeroGPU quota (an
+    ``error`` event or ``data: null``), raises, and the caller falls back to retrieval-only. The Hugging
+    Face token is read from the environment and sent only to ``*.hf.space``.
+    """
+
+    def __init__(self, config: Mapping[str, Any]) -> None:
+        settings = config["gradio_space"]
+        if str(config["generation"].get("prompt_layout")) != "v2_single_user":
+            raise GeneratorUnavailable("gradio_space needs generation.prompt_layout = v2_single_user")
+        self.base_url = os.environ.get(settings["base_url_env"], "").strip().rstrip("/")
+        if not self.base_url:
+            raise GeneratorUnavailable(f"generator Space URL not set ({settings['base_url_env']})")
+        parsed = urlparse(self.base_url)
+        local = parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}
+        if not (local or (parsed.scheme == "https" and parsed.hostname)):
+            raise GeneratorUnavailable("generator Space URL must be https (or local)")
+        self.token = os.environ.get(settings["token_env"], "").strip() if (parsed.hostname or "").endswith(".hf.space") else ""
+        self.api_name = str(settings["api_name"]).strip("/")
+        self.timeout = float(config["generation"]["timeout_ms"]) / 1000
+        self.system_prompt = None   # the Space owns its system prompt
+
+    def describe(self) -> dict[str, Any]:
+        return {"provider": "gradio_space", "api_name": self.api_name, "configured": True}
+
+    def count_tokens(self, text: str) -> int:
+        return len(text) // 3 + 1   # conservative, no tokenizer here
+
+    def render(self, messages: Sequence[Mapping[str, str]]) -> str:
+        if len(messages) != 1 or messages[0].get("role") != "user":
+            raise GeneratorUnavailable("gradio_space expects one user message (v2_single_user)")
+        return str(messages[0]["content"])
+
+    def generate(self, prompt: str, max_new_tokens: int, temperature: float) -> str:
+        head, separator, question = prompt.rpartition("\n\nQuestion: ")
+        _, marker, sources = head.partition("Sources:\n")
+        if not (separator and marker):
+            raise GeneratorUnavailable("prompt is not in the v2_single_user layout")
+        deadline = time.monotonic() + self.timeout
+        headers = {"Content-Type": "application/json"}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+        url = f"{self.base_url}/gradio_api/call/{self.api_name}"
+        started = requests.post(url, json={"data": [question.strip(), sources.strip()]}, headers=headers, timeout=self.timeout)
+        started.raise_for_status()
+        event_id = started.json().get("event_id")
+        if not isinstance(event_id, str) or not event_id:
+            raise GeneratorUnavailable("Space returned no event id")
+        event = None
+        with requests.get(f"{url}/{event_id}", headers=headers, stream=True, timeout=max(1.0, deadline - time.monotonic())) as stream:
+            stream.raise_for_status()
+            for raw in stream.iter_lines(decode_unicode=True):
+                if time.monotonic() > deadline:
+                    raise TimeoutError("generator Space did not finish in time")
+                if raw.startswith("event:"):
+                    event = raw[6:].strip()
+                elif raw.startswith("data:") and event == "complete":
+                    value = json.loads(raw[5:].strip())
+                    if isinstance(value, list) and value and isinstance(value[0], str) and value[0].strip():
+                        return value[0].strip()
+                    raise GeneratorUnavailable("Space returned no text")
+                elif raw.startswith("data:") and event == "error":
+                    raise GeneratorUnavailable("Space reported an error (for example, ZeroGPU quota used up)")
+        raise GeneratorUnavailable("Space stream ended without an answer")
+
+
 def make_generator(config: Mapping[str, Any]) -> Generator | None:
     """None when disabled. A provider that cannot start raises GeneratorUnavailable."""
     if not config.get("enabled") or config.get("provider") == "none":
@@ -231,6 +302,8 @@ def make_generator(config: Mapping[str, Any]) -> Generator | None:
         return LocalPeftGenerator(config)
     if config["provider"] == "openai_compatible":
         return OpenAICompatibleGenerator(config)
+    if config["provider"] == "gradio_space":
+        return GradioSpaceGenerator(config)
     raise ValueError(f"Unknown generator provider {config['provider']!r}")
 
 

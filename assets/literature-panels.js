@@ -589,7 +589,8 @@
     try { base.apply(this, arguments); } catch (e) { if (W.console && console.error) console.error("literature-panels: base fillCards failed", e); }
     var d = payload && typeof payload === "object" ? payload : {};
     var q = str(question).trim();
-    if (!q || d.mode !== "research" || (d.emergency && d.emergency.is_emergency)) return;
+    // Research-backed responses: "retrieval_only" and "grounded_answer" (older proxies sent "research"). Not the clinical model mode.
+    if (!q || ["retrieval_only", "grounded_answer", "research"].indexOf(d.mode) < 0 || (d.emergency && d.emergency.is_emergency)) return;
     paint(function () { start(q); });
   };
 })();

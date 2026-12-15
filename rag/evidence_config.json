@@ -354,6 +354,105 @@
           "present_in_source": []
         }
       }
+    },
+    "polarity": {
+      "note": "Deterministic and UNCALIBRATED. A claim is compared with the source sentence that shares the most content words with it. A negation cue marks the next content word (two, after a qualifier such as 'significant') as negated. A claim word that is positive in the claim but only negated in that source sentence, or the reverse, drops the claim (negation_contradicts_cited_source). A direction word whose opposite is in that source sentence drops it (direction_reversed). Other antonyms, scope beyond the marked words and Hindi claims against English sources are NOT checked.",
+      "cues": [
+        "not",
+        "no",
+        "never",
+        "without",
+        "cannot",
+        "neither",
+        "none",
+        "nothing",
+        "nobody",
+        "non",
+        "nonsignificant",
+        "insignificant",
+        "unable",
+        "fail",
+        "fails",
+        "failed",
+        "lack",
+        "lacked",
+        "lacking",
+        "absent",
+        "absence"
+      ],
+      "qualifiers": [
+        "significant",
+        "significantly",
+        "statistically",
+        "clinically",
+        "meaningful",
+        "meaningfully",
+        "substantial",
+        "substantially",
+        "marked",
+        "markedly",
+        "evidence"
+      ],
+      "breaks": [
+        "but",
+        "however",
+        "although",
+        "though",
+        "whereas",
+        "while",
+        "yet",
+        "except",
+        "unless"
+      ],
+      "skip_words": [
+        "did",
+        "does",
+        "do",
+        "will",
+        "would",
+        "should",
+        "must",
+        "shall",
+        "any",
+        "only"
+      ],
+      "min_overlap_words": 2,
+      "min_overlap_share": 0.4,
+      "direction_pairs": [
+        [
+          "increa",
+          "decrea"
+        ],
+        [
+          "increa",
+          "reduc"
+        ],
+        [
+          "improv",
+          "worsen"
+        ],
+        [
+          "higher",
+          "lower"
+        ],
+        [
+          "greate",
+          "lower"
+        ],
+        [
+          "elevat",
+          "lower"
+        ],
+        [
+          "benefi",
+          "harm"
+        ]
+      ],
+      "hindi_negation_cues": [
+        "नहीं",
+        "नही",
+        "बिना"
+      ]
     }
   }
 }

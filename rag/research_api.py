@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """M2 Research API core: question → {answer, sources, classical_refs, findings, gaps}.
 
-Retrieval-only. No model writes any field:
+Retrieval-only unless a generator is switched on and the caller asks for it (``mode``, below).
+In ``retrieval_only`` mode no model writes any field:
 
 * ``sources``: modern cards that passed the arbiter for the audience; ``study_type`` comes
   from ``evidence.card_evidence`` (Europe PMC publication type), never from a model.
@@ -13,12 +14,19 @@ Retrieval-only. No model writes any field:
   passages withheld by licence, …).
 * ``answer``: one fixed-template sentence built from the above, or "" if nothing was found.
 
+``mode`` is ``"retrieval_only"`` (everything above) or ``"grounded_answer"``: the generator wrote ``answer``
+from the displayed modern sources only, and only sentences that ``claim_check.verify_claims`` kept stay
+(``grounded_claims``, each with the source numbers it cites). ``retrieval_answer`` then holds the fixed
+template line. Nothing found, an emergency route, no generator, a timeout, any error or no verified
+sentence all give ``retrieval_only`` exactly as before; the model is not called when there are no sources.
+
 Licence lanes for classical sources are re-read from ``classical_sources.json`` at start-up,
 so an index built when a source was ``cleared`` cannot show it after the lane changed.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from datetime import datetime, timezone
@@ -34,6 +42,7 @@ import gap_engine as ge
 import study_extraction as se
 from citations import ClassicalCitationIndex
 from claim_check import split_claims
+from generator import summarise
 
 RAG_DIR = Path(__file__).resolve().parent
 DEFAULT_CONFIG = RAG_DIR / "research_api_config.json"
@@ -280,7 +289,9 @@ def build_response(
     config: Mapping[str, Any] | None = None,
     index_info: Mapping[str, Any] | None = None,
     concept_mappings: Sequence[Mapping[str, Any]] = (),
+    displayed_cards: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    """``displayed_cards``, if given, is filled with the cards behind ``sources`` (same order, [n] = n-th card)."""
     config = config or load_config()
     index_info = dict(index_info or {})
     limits = config["limits"]
@@ -385,6 +396,8 @@ def build_response(
     gaps_text = config["gaps"]
     gaps: list[str] = []
     displayed = modern_cards[: int(limits["max_sources"])]
+    if displayed_cards is not None:
+        displayed_cards.extend(displayed)
     undisplayed = modern_cards[int(limits["max_sources"]):] + hidden_cards
     all_modern = displayed + undisplayed
     not_displayed = len(undisplayed)
@@ -480,6 +493,7 @@ def build_response(
     if withheld_records and pipeline.get("route") != "emergency":
         answer = f"{answer} {review_cfg['answer_text'].format(label=withheld_records['label'])}".strip()
     return {
+        "mode": "retrieval_only",
         "answer": answer,
         "sources": sources,
         "classical_refs": classical_refs,
@@ -498,6 +512,7 @@ def build_response(
             "audience": pipeline.get("audience"),
             "mode": "retrieval_only",
             "generated_by": "rules and verbatim source text; no language model",
+            "generation": {"requested": False, "outcome": "not_requested"},
             "request_id": pipeline.get("request_id"),
             "partial": bool(pipeline.get("partial")),
             "expanded_results_used": use_expanded,
@@ -517,6 +532,82 @@ def build_response(
     }
 
 
+def _label(language: str | None) -> str:
+    """Fixed wording above a grounded answer, English or Hindi (Devanagari); Hinglish questions get English."""
+    name = "hi" if language == "hi" else "en"
+    return str(json.loads((RAG_DIR / "i18n" / f"{name}.json").read_text(encoding="utf-8"))["answer.grounded_label"])
+
+
+def _clean_sentence(text: str) -> str:
+    """A claim split at ';' ends with the semicolon; show it as a sentence."""
+    value = text.strip()
+    return value[:-1].rstrip() + "." if value.endswith(";") else value
+
+
+def _fallback(response: dict[str, Any], outcome: str, **detail: Any) -> dict[str, Any]:
+    response["mode"] = "retrieval_only"
+    response["meta"]["generation"] = {"requested": True, "outcome": outcome, **detail}
+    return response
+
+
+async def add_grounded_answer(
+    question: str,
+    response: dict[str, Any],
+    cards: Sequence[Mapping[str, Any]],
+    *,
+    generator: Any | None,
+    generator_config: Mapping[str, Any] | None,
+    claim_language: str | None = None,
+    semantic_support: Any | None = None,
+) -> dict[str, Any]:
+    """Let the generator write ``answer`` from the displayed sources only; keep it only if sentences survive the check.
+
+    Never raises and never makes the response worse than retrieval-only: any problem returns the response
+    exactly as ``build_response`` made it, with ``mode`` ``retrieval_only`` and the outcome in ``meta.generation``.
+    """
+    try:
+        if generator is None or generator_config is None:
+            return _fallback(response, "generator_disabled")
+        if (response.get("meta") or {}).get("route") == "emergency":
+            return _fallback(response, "emergency_route")
+        if not cards:
+            return _fallback(response, "no_sources")   # nothing retrieved: the model is not called
+        prepared = [{**card, "evidence": card.get("evidence") or ev.card_evidence(card)} for card in cards]
+        budget = float(generator_config["generation"]["timeout_ms"]) / 1000 + 5
+        summary = await asyncio.wait_for(
+            summarise(question, prepared, generator, generator_config, claim_language=claim_language, semantic_support=semantic_support),
+            budget,
+        )
+        if not summary.get("enabled"):
+            return _fallback(response, "generator_disabled")
+        claims = summary.get("claims") or []
+        if summary.get("mode") != "summary" or not claims:
+            reasons = sorted({str(item.get("reason")) for item in summary.get("dropped") or []})
+            outcome = "nothing_verified" if summary.get("dropped") else "model_failed"
+            return _fallback(response, outcome, detail=str(summary.get("reason") or ""), dropped_reasons=reasons)
+        if all(item.get("support_method") == "abstain" for item in claims):
+            return _fallback(response, "model_abstained")   # "not enough evidence": keep the retrieval output, it lists what was found
+        grounded = [{"text": _clean_sentence(item["text"]), "sources": list(item.get("cited") or [])} for item in claims]
+        response["retrieval_answer"] = response["answer"]
+        response["answer"] = " ".join(item["text"] for item in grounded)
+        response["answer_label"] = _label(claim_language)
+        response["grounded_claims"] = grounded
+        response["mode"] = "grounded_answer"
+        response["meta"]["mode"] = "grounded_answer"
+        response["meta"]["generated_by"] = ("AyurParam model, from the displayed sources only; each sentence kept only after "
+                                            "claim_check.verify_claims (deterministic, lexical, thresholds uncalibrated)")
+        response["meta"]["generation"] = {
+            "requested": True, "outcome": "grounded", "sentences_kept": len(grounded), "sentences_dropped": len(summary.get("dropped") or []),
+            "dropped_reasons": sorted({str(item.get("reason")) for item in summary.get("dropped") or []}),
+            "generator": summary.get("generator"), "verifier": summary.get("verifier"),
+        }
+        return response
+    except asyncio.TimeoutError:
+        return _fallback(response, "model_failed", detail="timeout")
+    except Exception as error:  # noqa: BLE001 - the site must never break because of the model
+        return _fallback(response, "model_failed", detail=type(error).__name__)
+
+
 async def answer_question(
     question: str,
     *,
@@ -528,14 +619,30 @@ async def answer_question(
     config: Mapping[str, Any] | None = None,
     index_info: Mapping[str, Any] | None = None,
     concept_mappings: Sequence[Mapping[str, Any]] = (),
+    generate: bool = False,
+    generator: Any | None = None,
+    generator_config: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Raises query_rules.QueryRejected for invalid input (the caller maps it to HTTP 400)."""
+    """Raises query_rules.QueryRejected for invalid input (the caller maps it to HTTP 400).
+
+    ``generate`` is the caller's request for a grounded answer; without it, or without a working
+    generator, the result is the retrieval-only response.
+    """
     import query_rules as qr
 
     pipeline = await ag.run_pipeline(question, lexicon=lexicon, index=index, config=query_config, audience=audience)
     if "error" in pipeline and "results" not in pipeline:
         raise qr.QueryRejected(str(pipeline["error"]), str(pipeline.get("message") or "invalid query"))
-    return build_response(question, pipeline, citation_index, config, index_info, concept_mappings)
+    displayed: list[dict[str, Any]] = []
+    response = build_response(question, pipeline, citation_index, config, index_info, concept_mappings, displayed_cards=displayed)
+    if not generate:
+        return response
+    return await add_grounded_answer(
+        question, response, [] if pipeline.get("route") == "emergency" else displayed,
+        generator=generator, generator_config=generator_config,
+        claim_language=((pipeline.get("explain") or {}).get("language") or {}).get("language"),
+        semantic_support=ag.semantic_support_from(index),
+    )
 
 
 def empty_lexicon(query_config: Mapping[str, Any]) -> Any:
