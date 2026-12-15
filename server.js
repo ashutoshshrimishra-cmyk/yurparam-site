@@ -24,6 +24,8 @@ const files = new Map([
   ["/assets/explore.js", { path: path.join(assetsPath, "explore.js"), type: "text/javascript; charset=utf-8" }],
   ["/assets/cards-live.js", { path: path.join(assetsPath, "cards-live.js"), type: "text/javascript; charset=utf-8" }],
   ["/assets/live-panels.js", { path: path.join(assetsPath, "live-panels.js"), type: "text/javascript; charset=utf-8" }],
+  ["/assets/literature-panels.js", { path: path.join(assetsPath, "literature-panels.js"), type: "text/javascript; charset=utf-8" }],
+  ["/assets/literature.css", { path: path.join(assetsPath, "literature.css"), type: "text/css; charset=utf-8" }],
   ["/assets/filters.js", { path: path.join(assetsPath, "filters.js"), type: "text/javascript; charset=utf-8" }],
   ["/assets/upload-research.js", { path: path.join(assetsPath, "upload-research.js"), type: "text/javascript; charset=utf-8" }]
 ]);
@@ -69,7 +71,7 @@ function readJsonBody(request) {
   });
 }
 
-async function handleChatApi(request, response) {
+async function handleChatApi(request, response, modulePath = "./api/chat.mjs") {
   if (request.method !== "POST") {
     response.setHeader("Allow", "POST");
     sendJson(response, 405, { error: "Method not allowed" });
@@ -79,7 +81,7 @@ async function handleChatApi(request, response) {
   try {
     // The body cap is enforced here while streaming; question rules live in api/chat.mjs.
     const body = await readJsonBody(request);
-    const { default: chatHandler } = await import("./api/chat.mjs");
+    const { default: chatHandler } = await import(modulePath);
     const adaptedResponse = {
       setHeader(name, value) {
         response.setHeader(name, value);
@@ -159,6 +161,11 @@ function handleRequest(request, response) {
 
   if (pathname === "/api/chat") {
     void handleChatApi(request, response);
+    return;
+  }
+
+  if (pathname === "/api/literature") {
+    void handleChatApi(request, response, "./api/literature.mjs");
     return;
   }
 
