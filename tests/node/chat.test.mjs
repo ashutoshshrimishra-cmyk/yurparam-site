@@ -4,8 +4,15 @@ import { describe, it } from "node:test";
 import {
   DEFAULT_CHAT_API_URL,
   MAX_BODY_BYTES,
+  PDF_CONTEXT_CLOSE,
+  PDF_CONTEXT_OPEN,
+  PDF_QUESTION_MARKER,
+  buildPdfAnswerPrompt,
+  buildPdfRetrievalQuery,
   createChatHandler,
+  extractChatInput,
   extractQuestion,
+  NO_RAG_FALLBACK_PREFIX,
   parseGradioEvents,
   readChatConfig,
   readGroundedConfig,
@@ -32,7 +39,7 @@ function fakeResponse() {
   return res;
 }
 
-const silentLogger = { error() {}, warn() {} };
+const silentLogger = { error() {}, warn() {}, info() {} };
 
 // Stand-in for @gradio/client: records connect() and predict() calls. TEST DATA only.
 function fakeGradio({ answer = "Dinacharya is a daily routine.", calls = [], predict } = {}) {
@@ -101,6 +108,14 @@ describe("extractQuestion", () => {
 
   it("allows exactly 600 characters", () => {
     assert.equal(extractQuestion({ data: ["a".repeat(600)] }).length, 600);
+  });
+
+  it("extracts a bounded PDF context separately from the user's question", () => {
+    const body = `${PDF_CONTEXT_OPEN}\nवात दोषः\n${PDF_CONTEXT_CLOSE}\n${PDF_QUESTION_MARKER}\nExplain this simply`;
+    assert.deepEqual(extractChatInput({ data: [body], pdf_search_terms: ["vāta", "sūtrasthāna", "वात", "term123"] }), {
+      question: "Explain this simply", pdfContext: "वात दोषः", pdfSearchTerms: ["vāta", "sūtrasthāna"]
+    });
+    assert.throws(() => extractChatInput({ data: [`${PDF_CONTEXT_OPEN}\nmissing markers`] }), { statusCode: 400 });
   });
 
   it("rejects invalid JSON strings with 400", () => {
@@ -314,6 +329,131 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     assert.deepEqual(res.payload.findings, [{ text: "TEST finding.", source: 1 }]);
     assert.equal(res.payload.classical_refs[0].reference, "T 1.1");
     assert.ok(!JSON.stringify(res.payload).includes("TEST-RAG-TOKEN") && !JSON.stringify(res.payload).includes("secret-internal"));
+  });
+
+  it("retrieves evidence for a PDF question and asks AyurParam to explain it simply", async () => {
+    const fetchCalls = [];
+    const modelCalls = [];
+    const context = "वातः शरीरस्य गतिं नियच्छति। This scanned verse describes vata.";
+    const body = `${PDF_CONTEXT_OPEN}\n${context}\n${PDF_CONTEXT_CLOSE}\n${PDF_QUESTION_MARKER}\nExplain the verse simply`;
+    const handler = createChatHandler({
+      fetchImpl: ragFetch({ calls: fetchCalls }),
+      connectGradio: fakeGradio({ calls: modelCalls, answer: "A simple explanation [C1]." }),
+      env: RAG_ENV,
+      logger: silentLogger
+    });
+    const res = await call(handler, { method: "POST", body: { data: [body], pdf_search_terms: ["vāta", "sūtra", "Caraka"] } });
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.payload.mode, "pdf_rag_model");
+    assert.equal(res.payload.answer, "A simple explanation [C1].");
+    const ragQuestion = JSON.parse(fetchCalls[0].options.body).question;
+    assert.equal(ragQuestion, "verse simply vāta sūtra Caraka");
+    assert.ok(!ragQuestion.includes("वातः"));
+    assert.ok(!ragQuestion.includes("This scanned verse describes vata"));
+    assert.equal(res.payload.search_log, null);
+    const prompt = modelCalls.find((entry) => entry.kind === "predict").payload.message;
+    assert.match(prompt, /OCR text/);
+    assert.match(prompt, /TEST finding/);
+    assert.match(prompt, /TEST verse/);
+    assert.match(prompt, /Explain the verse simply/);
+    assert.match(prompt, /Do not diagnose/);
+  });
+
+  it("does not answer PDF questions from the model when RAG is not configured", async () => {
+    const modelCalls = [];
+    const body = `${PDF_CONTEXT_OPEN}\nवातः\n${PDF_CONTEXT_CLOSE}\n${PDF_QUESTION_MARKER}\nExplain this`;
+    const res = await call(createChatHandler({
+      fetchImpl: noFetch,
+      connectGradio: fakeGradio({ calls: modelCalls }),
+      env: {},
+      logger: silentLogger
+    }), { method: "POST", body: { data: [body] } });
+    assert.equal(res.statusCode, 503);
+    assert.match(res.payload.error, /require the research database/);
+    assert.equal(modelCalls.length, 0);
+  });
+
+  it("retries with the first three IAST terms, then discloses an AyurParam-only fallback", async () => {
+    const fetchCalls = [];
+    const modelCalls = [];
+    const logs = [];
+    const emptyBody = { answer: "", sources: [], classical_refs: [], findings: [], gaps: ["No relevant source was retrieved."] };
+    const responses = [emptyBody, emptyBody];
+    const context = "Visible PDF text: dīrghañjīvitīya.";
+    const body = `${PDF_CONTEXT_OPEN}\n${context}\n${PDF_CONTEXT_CLOSE}\n${PDF_QUESTION_MARKER}\nSummarise this PDF and explain the Ayurvedic terms in it.`;
+    const res = await call(createChatHandler({
+      fetchImpl: async (url, options) => {
+        fetchCalls.push({ url, options });
+        return new Response(JSON.stringify(responses.shift()));
+      },
+      connectGradio: fakeGradio({ calls: modelCalls, answer: "A simplified account of the visible text." }),
+      env: RAG_ENV,
+      logger: { ...silentLogger, info: (message) => logs.push(message) }
+    }), {
+      method: "POST",
+      body: { data: [body], pdf_search_terms: ["dīrghañjīvitīya", "Caraka", "sūtrasthāna", "Bharadvāja", "Indra", "āyus"] }
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.payload.mode, "pdf_model_no_sources");
+    assert.ok(res.payload.answer.startsWith(NO_RAG_FALLBACK_PREFIX));
+    assert.match(res.payload.answer, /A simplified account/);
+    assert.equal(res.payload.search_log, null);
+    assert.equal(fetchCalls.length, 2);
+    assert.equal(JSON.parse(fetchCalls[0].options.body).question, "dīrghañjīvitīya Caraka sūtrasthāna Bharadvāja Indra āyus");
+    assert.equal(JSON.parse(fetchCalls[1].options.body).question, "dīrghañjīvitīya Caraka sūtrasthāna");
+    assert.equal(logs.length, 1);
+    assert.equal(logs[0], "Final PDF RAG query: dīrghañjīvitīya Caraka sūtrasthāna");
+    const prompt = modelCalls.find((entry) => entry.kind === "predict").payload.message;
+    assert.match(prompt, /Visible PDF text/);
+    assert.doesNotMatch(prompt, /retrieved database evidence|TEST finding/);
+  });
+
+  it("retries with three IAST terms and uses AyurParam with evidence when the retry succeeds", async () => {
+    const fetchCalls = [];
+    const emptyBody = { answer: "", sources: [], classical_refs: [], findings: [], gaps: [] };
+    const responses = [emptyBody, RAG_BODY];
+    const modelCalls = [];
+    const body = `${PDF_CONTEXT_OPEN}\nPDF text\n${PDF_CONTEXT_CLOSE}\n${PDF_QUESTION_MARKER}\nExplain this`;
+    const res = await call(createChatHandler({
+      fetchImpl: async (url, options) => {
+        fetchCalls.push({ url, options });
+        return new Response(JSON.stringify(responses.shift()));
+      },
+      connectGradio: fakeGradio({ calls: modelCalls, answer: "Grounded [C1]." }),
+      env: RAG_ENV,
+      logger: silentLogger
+    }), { method: "POST", body: { data: [body], pdf_search_terms: ["Caraka", "sūtrasthāna", "Bharadvāja", "Indra"] } });
+    assert.equal(res.statusCode, 200);
+    assert.equal(fetchCalls.length, 2);
+    assert.equal(JSON.parse(fetchCalls[1].options.body).question, "Caraka sūtrasthāna Bharadvāja");
+    assert.equal(res.payload.mode, "pdf_rag_model");
+    assert.equal(res.payload.answer, "Grounded [C1].");
+    assert.equal(modelCalls.filter((entry) => entry.kind === "predict").length, 1);
+  });
+
+  it("builds a bounded RAG query from question words and separate IAST terms only", () => {
+    const query = buildPdfRetrievalQuery("Explain this verse", ["vāta", "sūtrasthāna", "Caraka"]);
+    assert.equal(query, "verse vāta sūtrasthāna Caraka");
+    assert.ok(query.length <= 300);
+    assert.ok(query.split(/\s+/).length <= 40);
+    assert.equal(
+      buildPdfRetrievalQuery("Summarise this PDF and explain the Ayurvedic terms in it.", ["dīrghañjīvitīya", "Caraka"]),
+      "dīrghañjīvitīya Caraka"
+    );
+    assert.throws(() => buildPdfRetrievalQuery("x".repeat(301), []), { statusCode: 400 });
+  });
+
+  it("builds a grounded prompt from retrieved findings and classical passages", () => {
+    const prompt = buildPdfAnswerPrompt("Explain this verse", "रामः", {
+      sources: [{ number: 1, title: "Test paper" }],
+      findings: [{ source: 1, text: "A retrieved finding." }],
+      classical_refs: [{ work: "Test text", reference: "1.1", text: "A classical passage." }],
+      gaps: []
+    });
+    assert.match(prompt, /\[M1\].*A retrieved finding/);
+    assert.match(prompt, /\[C1\].*A classical passage/);
+    assert.match(prompt, /OCR text \(reference only/);
   });
 
   it("drops unsafe URLs and odd types instead of passing them on", async () => {

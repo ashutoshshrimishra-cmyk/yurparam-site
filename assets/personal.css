@@ -54,3 +54,8 @@
 #anv-skip[hidden]{display:none !important}
 .upload-panel.anv-off{position:fixed !important;left:-10000px !important;top:0 !important;width:1px !important;height:1px !important;margin:0 !important;padding:0 !important;border:0 !important;overflow:hidden !important}
 .upload-panel.anv-off #uploadOutput.anv-show-out{position:fixed;left:auto;right:16px;bottom:130px;width:min(420px,88vw);max-height:40vh;overflow:auto;padding:12px;border:1px solid #d7e3de;border-radius:12px;background:#fbfcf8;font-family:Calibri,Candara,"Segoe UI",system-ui,sans-serif;font-size:12px;white-space:pre-wrap;z-index:50;box-shadow:none}
+
+/* attached-PDF chip */
+#anv-pdfchip{display:flex;align-items:center;gap:6px;margin:0 10px 4px;padding:4px 8px;border-radius:9px;background:#eef4f1;color:#3a5c54;font-family:Calibri,Candara,"Segoe UI",system-ui,sans-serif;font-size:11.5px}
+#anv-pdfname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#anv-pdfchip button{border:0;background:none;color:#3a5c54;font-size:15px;line-height:1;cursor:pointer;padding:0 2px}

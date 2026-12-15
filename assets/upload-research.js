@@ -59,10 +59,22 @@
     templateList.hidden = false;
   });
 
-  runButton?.addEventListener("click", async () => {
+  function anvBusy(on) {
+  var e = document.getElementById("anvBusy");
+  if (!e) {
+    var st = document.createElement("style");
+    st.textContent = "@keyframes anvspin{to{transform:rotate(360deg)}}#anvBusy{position:fixed;right:16px;bottom:80px;z-index:99999;background:#0f6b5c;color:#fff;padding:10px 14px;border-radius:12px;font:13px system-ui;display:none;align-items:center;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,.25)}#anvBusy i{width:16px;height:16px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:anvspin .8s linear infinite}";
+    document.head.appendChild(st);
+    e = document.createElement("div"); e.id = "anvBusy";
+    e.innerHTML = "<i></i><span>Reading the PDF…</span>";
+    document.body.appendChild(e);
+  }
+  e.style.display = on ? "flex" : "none";
+}
+runButton?.addEventListener("click", async () => {
     const file = fileInput.files?.[0];
     if (!file || !promptBox.value.trim()) return;
-    runButton.disabled = true;
+    runButton.disabled = true; anvBusy(true);
     status.textContent = "Reading the PDF…";
     output.textContent = "";
     const body = new FormData();
@@ -70,42 +82,29 @@
     body.set("template_id", selected);
     body.set("prompt", promptBox.value);
     body.set("keywords", keywords.value);
+    const done = (detail) => document.dispatchEvent(new CustomEvent("anv-ocr", { detail }));
     try {
       const response = await fetch("/api/upload", { method: "POST", body });
-      const payload = await response.json();
+      let payload = {};
+      try { const raw = await response.text(); payload = raw ? JSON.parse(raw) : {}; } catch (e) { payload = {}; }
       if (!response.ok) {
-        status.textContent = payload.error || "The upload could not be read."; output.textContent = status.textContent;
+        const msg = payload.error || ("Server error " + response.status + (response.status >= 502 && response.status <= 504 ? " (timed out; the PDF may be too slow to read)" : ""));
+        status.textContent = msg;
+        done({ ok: false, error: msg });
         return;
       }
-      const uncertain = (payload.sanskrit?.words || []).filter((item) => item.status === "uncertain").map((item) => item.word);
-      const analysis = payload.sanskrit || {};
-      const lines = [
-        payload.transcript || "",
-        "",
-        `${analysis.recognised_count ?? 0} of ${analysis.total_count ?? 0} words recognised.`
-      ];
-      const missing = (analysis.source_status || [])
-        .filter((source) => source.status !== "loaded")
-        .map((source) => source.detail ? `${source.name} (${source.detail})` : source.name);
-      if (missing.length) lines.push("Lexicon missing or unavailable: " + missing.join("; "));
-      else if (analysis.missing_lexicons?.length) lines.push("Lexicon missing or unavailable: " + analysis.missing_lexicons.join(", "));
-      if (uncertain.length) lines.push("Uncertain words (not corrected): " + uncertain.join(", "));
-      else if (analysis.note) lines.push(analysis.note);
-      if (analysis.attribution_line) lines.push(analysis.attribution_line);
-      if (payload.queries?.length) lines.push("", "Queries sent to the research engine:", ...payload.queries.map((query) => "• " + query));
-      for (const result of payload.research?.results || []) {
-        lines.push("", "Query: " + result.query, result.answer || "(no answer text)");
-      }
-      if (payload.research && payload.research.ran === false) lines.push("", "Research engine is not configured on this server, so the queries were not run.");
-      output.textContent = lines.filter((line) => line !== undefined).join("\n");
-      status.textContent = analysis.lexicon_loaded
-        ? `Done. ${analysis.recognised_count ?? 0} of ${analysis.total_count ?? 0} words recognised.`
-        : "OCR complete. Lexicon unavailable; words were not marked uncertain.";
+      status.textContent = "";
+      done({
+        ok: true,
+        text: String(payload.transcript || ""),
+        searchTerms: Array.isArray(payload.search_terms) ? payload.search_terms : []
+      });
     } catch (error) {
       console.error(error);
-      status.textContent = "The upload could not be read."; output.textContent = status.textContent;
+      status.textContent = "The PDF could not be read.";
+      done({ ok: false, error: status.textContent });
     } finally {
-      runButton.disabled = false;
+      runButton.disabled = false; anvBusy(false);
     }
   });
 })();

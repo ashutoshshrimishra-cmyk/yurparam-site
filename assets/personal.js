@@ -402,11 +402,9 @@
       var fire = function (e) {
         if (!armed) return;
         e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-        var pr = $("uploadPrompt"), r = $("uploadRun"), t = $("drawerChatInput");
-        if (pr && t) setVal(pr, t.value);
+        var r = $("uploadRun"), t = $("drawerChatInput");
+        window.__anvUserQ = t ? t.value.trim() : "";
         if (r) r.click();
-        var out = $("uploadOutput");
-        if (out) out.classList.add("anv-show-out");
         show(false); running(true);
       };
       host.addEventListener("submit", fire, true);
@@ -457,4 +455,113 @@
   else wire();
   var _anvObs = function () { if (document.body) new MutationObserver(wire).observe(document.body, { childList: true, subtree: true }); };
   if (document.body) _anvObs(); else document.addEventListener("DOMContentLoaded", _anvObs);
+})();
+
+
+/* Attach OCR context and separate IAST terms to the one PDF chat request. */
+(function () {
+  var realFetch = window.fetch;
+  function wrap(ctx, q) {
+    return "[[ANVESHA_PDF_CONTEXT]]\n" + ctx + "\n[[/ANVESHA_PDF_CONTEXT]]\n[[ANVESHA_USER_QUESTION]]\n" + q;
+  }
+  window.fetch = function (url, opts) {
+    try {
+      var u = typeof url === "string" ? url : ((url && url.url) || "");
+      if (Array.isArray(window.__anvSearchTerms) && u.indexOf("/api/chat") !== -1 && opts && typeof opts.body === "string") {
+        var b = JSON.parse(opts.body);
+        if (Array.isArray(b.data) && typeof b.data[0] === "string" && b.data[0].indexOf("[[ANVESHA_PDF_CONTEXT]]") === 0) {
+          b.pdf_search_terms = window.__anvSearchTerms;
+          opts = Object.assign({}, opts, { body: JSON.stringify(b) });
+        }
+        window.__anvSearchTerms = null;
+      }
+    } catch (e) { window.__anvSearchTerms = null; }
+    return realFetch.call(this, url, opts);
+  };
+  function toast(msg) {
+    var e = document.getElementById("anvToast");
+    if (!e) {
+      e = document.createElement("div"); e.id = "anvToast";
+      e.style.cssText = "position:fixed;right:16px;bottom:80px;z-index:99999;max-width:300px;background:#7a1f1f;color:#fff;padding:10px 14px;border-radius:12px;font:13px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.25)";
+      document.body.appendChild(e);
+    }
+    e.textContent = msg; e.style.display = "block";
+    clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = "none"; }, 7000);
+  }
+  document.addEventListener("anv-ocr", function (ev) {
+    var d = ev.detail || {}, ta = document.getElementById("drawerChatInput");
+    var q = window.__anvUserQ || ""; window.__anvUserQ = ""; if (q.length > 400 || /scanned PDF|Transcribe|OCR|Perform OCR/i.test(q)) q = "";
+    if (!d.ok) { window.__anvCtx = null; window.__anvSearchTerms = null; toast(d.error || "The PDF could not be read."); return; }
+    if (!String(d.text || "").trim()) { window.__anvCtx = null; window.__anvSearchTerms = null; toast("No text was found in this PDF."); return; }
+    if (!ta) return;
+    window.__anvCtx = d.text.replace(/\n*QUERIES:[\s\S]*$/i, "").trim().slice(0, 3000);
+    window.__anvSearchTerms = Array.isArray(d.searchTerms) ? d.searchTerms.slice(0, 8) : [];
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(
+      ta, q || "Summarise this PDF and explain the Ayurvedic terms in it.");
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    var form = ta.closest("form"), send = document.getElementById("drawerSendButton");
+    setTimeout(function () {
+      if (form && form.requestSubmit) form.requestSubmit(); else if (send) send.click();
+    }, 150);
+  });
+})();
+
+
+/* PDF paath sirf us sawal ke saath jaata hai jo explore.js bhejta hai, ek hi baar */
+window.__anvTake = function (q) {
+  var c = window.__anvCtx;
+  if (!c) return q;
+  return "[[ANVESHA_PDF_CONTEXT]]\n" + c + "\n[[/ANVESHA_PDF_CONTEXT]]\n[[ANVESHA_USER_QUESTION]]\n" + q;
+};
+
+
+/* the attached PDF stays in memory until it is dropped, so follow-up questions use it */
+(function () {
+  "use strict";
+  function chip() {
+    var ta = document.getElementById("drawerChatInput");
+    var host = ta && (ta.closest("form") || ta.parentElement);
+    if (!host || !host.parentElement) return null;
+    var c = document.getElementById("anv-pdfchip");
+    if (!c) {
+      c = document.createElement("div");
+      c.id = "anv-pdfchip";
+      c.innerHTML = '<span id="anv-pdfname"></span>';
+      var x = document.createElement("button");
+      x.type = "button"; x.textContent = "\u00d7"; x.title = "Forget this PDF";
+      x.addEventListener("click", function () {
+        window.__anvCtx = null; window.__anvSearchTerms = [];
+        c.remove();
+        var f = document.getElementById("uploadFile");
+        if (f) { try { f.value = ""; } catch (e) {} }
+      });
+      c.appendChild(x);
+      host.parentElement.insertBefore(c, host);
+    }
+    return c;
+  }
+  document.addEventListener("anv-ocr", function (ev) {
+    var d = ev.detail || {};
+    if (!d.ok) return;
+    setTimeout(function () {
+      if (!window.__anvCtx) return;
+      var c = chip(); if (!c) return;
+      var f = document.getElementById("uploadFile");
+      var name = (f && f.files && f.files[0] && f.files[0].name) || "PDF";
+      var n = document.getElementById("anv-pdfname");
+      if (n) n.textContent = "\ud83d\udcc4 " + name + " \u00b7 attached";
+    }, 400);
+  });
+})();
+
+
+/* anv-chip-hide: the chip shows until the first question goes out, then it goes away */
+(function () {
+  "use strict";
+  var orig = window.__anvTake;
+  window.__anvTake = function (q) {
+    var c = document.getElementById("anv-pdfchip");
+    if (c) c.remove();
+    return typeof orig === "function" ? orig(q) : q;
+  };
 })();

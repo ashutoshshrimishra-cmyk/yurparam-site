@@ -124,6 +124,13 @@ Browser ── Vercel: explore.html (/), index.html (/chat), api/*.mjs
               └─ model mode (fallback) ─────────────────────▶ HF Space 25f3001314/ayurparam-api ─▶ AyurParam (ZeroGPU)
 ```
 
+PDF chat uses a separate grounded path: Gemini transcribes the uploaded PDF using
+the selected Sanskrit-aware OCR instructions, Vidyut analyzes Sanskrit words, the
+user's question plus Sanskrit terms are retrieved from the configured RAG database,
+and AyurParam simplifies an answer using only the returned evidence. If RAG is not
+configured or unavailable, PDF questions fail clearly rather than falling back to
+an ungrounded model answer. The RAG service itself remains retrieval-only.
+
 | Part | Runs on | Name | Needs a secret |
 |---|---|---|---|
 | Website + proxy functions | **Vercel** | `yurparam-site.vercel.app` | Vercel environment variables |
@@ -190,13 +197,13 @@ Environment variables (dashboard → Settings → Environment Variables, or `npx
 
 | Variable | Purpose |
 |---|---|
-| `AYURPARAM_RAG_API_URL` | **https** URL of the RAG API. Set → research mode; empty → fallback to the model Space |
+| `AYURPARAM_RAG_API_URL` | **https** URL of the RAG API. Required for PDF-grounded answers; set → research mode for regular chat |
 | `AYURPARAM_RAG_TOKEN` | read token; sent only when the URL ends in `.hf.space` |
 | `AYURPARAM_RAG_TIMEOUT_MS` | optional, default 20000 (use 60000 on a slow host) |
 | `AYURPARAM_LITERATURE_WAIT_MS`, `AYURPARAM_LITERATURE_TIMEOUT_MS` | optional; how long one `/api/literature` call waits for the databases (default 8000, at most 25000) and its hard timeout (default wait + 15000). The page repeats the call while the search is still running |
 | `AYURPARAM_CHAT_API_URL`, `AYURPARAM_CHAT_TIMEOUT_MS` | optional; default is the `25f3001314/ayurparam-api` Gradio endpoint, 55000 ms |
 | `HF_TOKEN` | optional; for the chat Space, sent only to `*.hf.space` |
-| `GEMINI_API_KEY` | OCR for PDF uploads (`/api/upload`) |
+| `GEMINI_API_KEY` | Gemini OCR for PDF uploads (`/api/upload`) |
 | `GEMINI_MODEL` | optional; model used for that OCR |
 
 The Sanskrit checker (`api/sanskrit_check.mjs`, `tools/sanskrit_check.py`) uses Vidyut and its data on the EC2 host; setup and source notices belong in `rag/lexicon-data/README.md`, and the lexicon data is excluded from Vercel.
