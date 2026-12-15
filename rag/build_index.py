@@ -625,7 +625,7 @@ def record_to_paper(
         pmcid=pmcid,
         doi=doi,
         title=title,
-        journal=clean_whitespace(record.get("journalTitle")) or None,
+        journal=clean_whitespace(record.get("journalTitle") or ((record.get("journalInfo") or {}).get("journal") or {}).get("title")) or None,
         year=safe_int(record.get("pubYear")),
         author_string=clean_whitespace(record.get("authorString")) or None,
         is_open_access=oa_flag,
