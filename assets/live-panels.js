@@ -10,7 +10,7 @@
   var WAIT = "Appears after you ask a question";
   var NO_CLASSICAL = "No classical passage is cleared for public display for this question yet.";
   var NO_MODERN = "No modern study was retrieved for this question.";
-  var NO_GAP = "No gap candidate was generated for this question.";
+  var NO_GAP = "No gap candidate came from the local index for this question. The literature-based gap analysis covers the wider search.";
   var NO_FINDING = "No reported result sentence was found in the retrieved sources.";
   var NO_DATA = "No research data was returned for this question. The research service may be starting up; please try again.";
   var TIER = {
@@ -388,7 +388,7 @@
       }).filter(Boolean);
       if (parts.length) g.appendChild(card(h, "Search log (summary)", parts.join(" \u00b7 ")));
     }
-    if (!g.children.length) g.appendChild(card(h, "No gap candidates", NO_GAP));
+    if (!g.children.length) g.appendChild(card(h, "No gap candidates from the local index", NO_GAP));
   }
 
   function renderTakeaways(q, d) {
