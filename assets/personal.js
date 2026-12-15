@@ -455,5 +455,6 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);
   else wire();
-  new MutationObserver(wire).observe(document.body, { childList: true, subtree: true });
+  var _anvObs = function () { if (document.body) new MutationObserver(wire).observe(document.body, { childList: true, subtree: true }); };
+  if (document.body) _anvObs(); else document.addEventListener("DOMContentLoaded", _anvObs);
 })();
