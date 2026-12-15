@@ -68,3 +68,4 @@ m1_work_500/
 m1_index_500/
 m1_index_500.building/
 rag/lexicon-data/
+.env.local
