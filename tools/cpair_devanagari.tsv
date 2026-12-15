@@ -1,0 +1,23 @@
+# OCR confusion pairs for printed Devanagari, CPair format: wrong<TAB>right
+# Seeded from measured Tesseract errors on printed Sanskrit verse.
+# Each suggestion is verified against the dictionary before it is shown.
+सत्र	स्त्र
+हस्	ह्रस्
+हृस्	ह्रस्
+तत्व	तत्त्व
+जञ	ज्ञ
+कष	क्ष
+दव	द्व
+द्वय	द्व्य
+दय	द्य
+शव	श्व
+तव	त्व
+रध	र्ध
+नत	न्त
+थ्र	र्ध
+शह	शद्द
+शहु	शद्द्वि
+ङ्कि	ाङ्गं
+उल्क	उत्क
+चार्थ	चार्ध
+हु	द्दु
