@@ -70,7 +70,7 @@ window.fillCards = function (question, answer, payload) {
       const li = document.createElement("li");
       const strong = document.createElement("strong");
       const label = [s.journal, s.year].filter(Boolean).join(" \u00b7 ");
-      strong.textContent = label || ("Source " + (s.number || ""));
+      strong.textContent = label || "Year not stated";
       const span = document.createElement("span");
       span.textContent = String(s.title || "");
       li.append(strong, span);
