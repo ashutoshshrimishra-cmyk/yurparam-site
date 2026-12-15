@@ -22,6 +22,7 @@ import argparse
 import hashlib
 import json
 import logging
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -150,11 +151,54 @@ def make_embedder(embedding: Mapping[str, Any]) -> Embedder | None:
 # --- text folding for character n-grams -------------------------------------------------
 
 
-def fold_for_ngrams(text: str) -> str:
-    """Casefold and drop diacritics on Latin letters only (IAST 'jīvitīya' → 'jivitiya').
+# Identifier of the folding below. It is written to index_config.json and into every index
+# manifest (lexical.ngram_folding); validate_manifest() refuses an index whose value differs
+# from the config. Change the rules => change this string (and the config) => rebuild the index.
+NGRAM_FOLDING_ID = "latin-diacritics-removed-casefolded-romanised-v2"
 
-    Devanagari vowel signs and viramas are combining marks too, but removing them would
-    destroy the word, so marks after non-Latin letters are kept.
+_LATIN_RUN_RE = re.compile(r"[a-z]+")
+# Combining marks that IAST puts under r/l for the vocalic vowels ṛ ṝ ḷ ḹ (dot below, or the
+# ring-below variant r̥).
+_VOCALIC_MARKS = {"\u0323", "\u0325"}
+
+# Applied in this order, inside each run of Latin letters only, AFTER diacritics are gone.
+# Both sides use it (index build and query), so an IAST spelling and a Hinglish/English
+# spelling of the same word end up as the same trigrams.
+ROMANISATION_RULES = (
+    # "sh" is how Hinglish/English write ś and ṣ ("dosha", "ashwagandha"). The diacritic step
+    # already turned ś and ṣ into plain "s", so "sh" must become "s" to meet them.
+    ("sh", "s"),
+    # "w" is the usual Hinglish spelling of the Sanskrit "v" ("ashwagandha" = "aśvagandhā").
+    ("w", "v"),
+    # Doubled vowels are how long ā ī ū are typed without diacritics ("vaata", "sheeta",
+    # "moola"); the diacritic step turned ā ī ū into short a i u. "ee" = ī, "oo" = ū.
+    ("aa", "a"),
+    ("ii", "i"),
+    ("ee", "i"),
+    ("oo", "u"),
+    ("uu", "u"),
+)
+
+
+def _romanise_run(match: re.Match[str]) -> str:
+    value = match.group(0)
+    for old, new in ROMANISATION_RULES:
+        value = value.replace(old, new)
+    return value
+
+
+def fold_for_ngrams(text: str) -> str:
+    """Fold Latin text so IAST and everyday romanisations meet (character n-gram channel).
+
+    1. Casefold; drop diacritics on Latin letters only (IAST 'jīvitīya' → 'jivitiya').
+       The vocalic ṛ ṝ ḷ ḹ become "ri"/"li" first, the way people type them ('prakṛti' →
+       'prakriti'); a bare 'r' would not match the usual spelling.
+    2. Apply ROMANISATION_RULES inside each run of Latin letters ('doṣa', 'dosa' and 'dosha'
+       all become 'dosa'; 'aśvagandhā' and 'ashwagandha' both become 'asvagandha').
+
+    Devanagari is left exactly as it is: its vowel signs and viramas are combining marks too,
+    but removing them would destroy the word, so marks after non-Latin letters are kept, and
+    the rules never touch non-Latin characters.
     """
     out: list[str] = []
     base_is_latin = False
@@ -162,10 +206,12 @@ def fold_for_ngrams(text: str) -> str:
         if unicodedata.combining(character):
             if not base_is_latin:
                 out.append(character)
+            elif character in _VOCALIC_MARKS and out and out[-1] in ("r", "l"):
+                out.append("i")
             continue
         base_is_latin = "LATIN" in unicodedata.name(character, "")
         out.append(character)
-    return unicodedata.normalize("NFC", "".join(out))
+    return _LATIN_RUN_RE.sub(_romanise_run, unicodedata.normalize("NFC", "".join(out)))
 
 
 def make_ngram_query(query: str) -> str | None:

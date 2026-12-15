@@ -146,6 +146,17 @@ def test_lexical_only_mode_loads_without_any_model(lexical_index, lexical_config
         index.close()
 
 
+def test_romanised_query_reaches_iast_text_through_ngrams(lexical_index, lexical_config):
+    # R5: "jeevitamanv" (ee for ī) is folded like the indexed "jīvitamanvicchan" ("jivitamanv").
+    index = u.open_unified_index(lexical_index, lexical_config)
+    try:
+        hits = index.search("classical", "jeevitamanv", top_k=3)
+        assert hits[0].chunk["reference"]["internal_reference"] == "Ca.1.1.3"
+        assert "ngrams" in hits[0].matched_by
+    finally:
+        index.close()
+
+
 def test_classical_chunk_keeps_reference_and_licence(lexical_index, lexical_config):
     index = u.open_unified_index(lexical_index, lexical_config)
     try:
