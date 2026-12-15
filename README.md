@@ -1,152 +1,399 @@
-hf download 25f3001314/ayurparam-api --repo-type space --local-dir ayur-space# AyurParam
+# AyurParam / ANVESHA
 
-A chatbot for learning basic Ayurveda concepts and classical Sanskrit/Ayurvedic terminology.
+A chatbot and research explorer for learning basic Ayurveda concepts and classical Sanskrit/Ayurvedic terminology.
 
 Built by **Team Kayakalp** (Ashutosh Shri Mishra, Shravani Gawade) as a proposal submission for **Techfest 2026-27's AyushTech Innovate: National Open Ayurveda AI Challenge** (IIT Bombay, Ministry of Ayush, AIIA).
 
 > This README was written with AI assistance (Claude) based on this project's own test results and the model publisher's own published paper, as an honest, evidence-backed account of the project — not marketing copy.
 
+## Contents
+
+1. [Status](#1-status) · 2. [Live links](#2-live-links) · 3. [Scope](#3-scope) · 4. [Model and evidence](#4-model-and-evidence)
+5. [Repository map](#5-repository-map) · 6. [Research papers and sources](#6-research-papers-and-sources) · 7. [Fine-tuning](#7-fine-tuning)
+8. [Where everything runs](#8-where-everything-runs) · 9. [Hugging Face tokens](#9-hugging-face-tokens)
+10. [Deploy step by step](#10-deploy-step-by-step) · 11. [Infrastructure limits](#11-infrastructure-limits) · 12. [Troubleshooting](#12-troubleshooting)
+13. [Local development](#13-local-development-and-tests) · 14. [Team](#14-team) · 15. [Disclaimer](#15-disclaimer)
+
 ---
 
-## 1. Status: Proposal-stage research prototype
+## 1. Status
 
-This is **not a finished product** and it is **not a medical tool**. It is an early prototype built to demonstrate, with evidence, where an off-the-shelf Ayurveda LLM is and isn't reliable today, and what a responsible next step (source-grounded retrieval) looks like.
+A **proposal-stage research prototype**. It is **not a finished product** and **not a medical tool**. It shows, with evidence, where an off-the-shelf Ayurveda LLM is and isn't reliable today, and what a responsible next step (source-grounded retrieval) looks like.
 
 ## 2. Live links
 
 | What | Link |
 |---|---|
-| Chatbot (frontend) | https://yurparam-site.vercel.app |
-| Model backend (Hugging Face Space) | https://huggingface.co/spaces/25f3001314/ayurparam-api |
+| Website — research explorer at `/`, chatbot at `/chat` | https://yurparam-site.vercel.app |
+| Model backend (Hugging Face Space, Gradio, ZeroGPU) | https://huggingface.co/spaces/25f3001314/ayurparam-api |
 | Base model | https://huggingface.co/bharatgenai/AyurParam |
 | Research paper | https://arxiv.org/abs/2511.02374 |
+| Source code | https://github.com/ashutoshshrimishra-cmyk/yurparam-site |
 
-## 3. What this chatbot is for
+## 3. Scope
 
-- Basic-level curiosity about Ayurveda concepts (Dosha, Dhatu, Agni, Panchamahabhuta, etc.)
-- Learners interested in Sanskrit / classical Ayurvedic vocabulary and terminology
-- Students and researchers wanting a general, non-prescriptive introduction to Ayurveda as a subject
-- A reference starting point for further reading — not a source of final answers
+**For:** basic curiosity about Ayurveda concepts (Dosha, Dhatu, Agni, Panchamahabhuta); learners of Sanskrit/classical vocabulary; students and researchers wanting a non-prescriptive introduction; a starting point for further reading, not a source of final answers.
 
-## 4. What this chatbot is explicitly NOT for (today)
+**Not for (today):** practitioner-facing or clinical use; diagnosis, treatment planning, remedy or medication guidance; accuracy claims on Panchakarma, procedural or disease-specific questions; replacing a qualified practitioner or doctor. This limit is based on the publisher's own benchmark and our own testing (Section 4).
 
-- **It cannot currently be used as a practitioner-facing or clinical bot.** It must not be used by or for a practitioner, patient, or anyone making a real health decision.
-- No diagnosis, treatment planning, or remedy/medication guidance of any kind
-- No accuracy claim on Panchakarma, procedural, or disease-specific questions
-- No use as a substitute for a qualified Ayurveda practitioner or doctor
+## 4. Model and evidence
 
-This limitation is not a guess — it is based on both the model publisher's own benchmark and our own independent testing (Section 6).
+- **Base model:** [`bharatgenai/AyurParam`](https://huggingface.co/bharatgenai/AyurParam), 2.9B parameters, fine-tuned from Param-1-2.9B-Instruct ([arXiv:2507.13390](https://arxiv.org/abs/2507.13390)) by the BharatGen Team on digitized classical texts (Charaka, Sushruta, Ashtanga Hridaya), clinical guidance and about 4.75M generated English + Hindi question–answer pairs (SFT on H100s).
+- **Paper:** "AyurParam: A State-of-the-Art Bilingual Language Model for Ayurveda" — Sravan Gorugantu, Mohd Nauman, Vijay Devane, Shyam Pawar, Viraj Thakur, Kundeshwar Pundalik, Piyush Sawarkar, Rohit Saluja, Maunendra Desarkar, Ganesh Ramakrishnan. Submitted 4 Nov 2025; v2 posted 8 Oct 2026 (author order as listed by arXiv for v2). 📄 https://arxiv.org/abs/2511.02374v2
 
-## 5. Model details
-
-- **Base model:** [`bharatgenai/AyurParam`](https://huggingface.co/bharatgenai/AyurParam) — 2.9B parameters
-- **Fine-tuned from:** Param-1-2.9B-Instruct ([arXiv:2507.13390](https://arxiv.org/abs/2507.13390))
-- **Training data:** A curated Ayurveda dataset built from digitized classical texts (e.g. Charaka Samhita, Sushruta Samhita, Ashtanga Hridaya), clinical guidance, and roughly 4.75M generated question–answer pairs, bilingual (English + Hindi), fine-tuned using supervised fine-tuning (SFT) on an H100 GPU cluster.
-- **Publisher:** BharatGen Team
-
-### Research paper
-
-**"AyurParam: A State-of-the-Art Bilingual Language Model for Ayurveda"** — Sravan Gorugantu, Mohd Nauman, Vijay Devane, Shyam Pawar, Viraj Thakur, Kundeshwar Pundalik, Piyush Sawarkar, Rohit Saluja, Maunendra Desarkar, Ganesh Ramakrishnan (BharatGen Team). Submitted 4 Nov 2025; version 2 posted 8 Oct 2026. Author order is as listed by arXiv for v2; v1 listed Mohd Nauman first.
-📄 https://arxiv.org/abs/2511.02374v2
-
-## 6. Benchmark: the publisher's own numbers
-
-AyurParam-2.9B was evaluated on **BhashaBench-Ayur (BBA)**, the publisher's own 14,963-question Ayurveda exam benchmark spanning 15+ subject domains (9,348 English + 5,615 Hindi questions).
+**Publisher's benchmark** — BhashaBench-Ayur, 14,963 questions (9,348 English + 5,615 Hindi):
 
 | Split | Accuracy |
 |---|---|
-| Overall (BBA) | 39.97% |
-| English | 41.12% |
-| Hindi | 38.04% |
-| Easy questions | 43.93% |
-| Hard questions | 31.21% |
+| Overall | 39.97% |
+| English / Hindi | 41.12% / 38.04% |
+| Easy / Hard | 43.93% / 31.21% |
 
-State-of-the-art for its size class (beats Llama-3.2-3B-Instruct and Qwen2.5-3B-Instruct in the same parameter range) — but still wrong on roughly 6 of every 10 structured questions.
+Best in its size class, but still wrong on about 6 of every 10 structured questions. The authors' own limitations: no safety mechanism against harmful medical advice; not clinically validated; ignores patient history and contraindications; training texts predate 2024; inherits cultural biases of classical sources; Hindi lags English.
 
-**Authors' own stated limitations:**
-- No explicit safety mechanisms against inappropriate or harmful medical advice
-- Responses are knowledge-grounded but not clinically validated
-- Does not account for patient history, contraindications, or individual health context
-- Training texts digitized before 2024; limited exposure to recent research
-- Classical source texts carry their own cultural biases, which the model may reflect
-- A measurable **Hindi-vs-English performance gap** — Hindi queries lag English queries (this is exactly what shows up as the language-non-compliance behavior described below; it is a known, published limitation of the base model, not a bug introduced by this frontend)
+**Our independent test:** 251 live questions, **150 (59.8%) flagged** as likely off-topic, hallucinated or self-contradicting. Failure patterns: (1) ignores "answer only in Hindi"; (2) repetition collapse on short prompts such as "hii"; (3) invents and answers its own follow-up questions; (4) training-data leakage (once claimed to be "an AI developed by OpenAI"); (5) confident fabrication despite a "say don't know" instruction; (6) no topic restriction (answers unrelated requests). Classical-terminology questions are the most reliable, Panchakarma/procedural the least. The Hindi gap is a property of the model, not of this frontend; it can only be partly mitigated here (re-prompting, language detection and retry). Full evidence: [Honest Positioning & Safety Evidence document](https://claude.ai/artifact/YU18Xuz9yQ4gAggQdxrG77).
 
-## 7. Our own independent testing
+**Planned fix:** ground answers in retrieval over classical texts and literature, so every statement traces to a cited passage. This is the retrieval-only research API described in Section 8–10.
 
-251 live questions were put to the deployed AyurParam chatbot; **150 (59.8%) were flagged** as likely off-topic, hallucinated, or self-contradicting.
+---
 
-**Documented failure patterns:**
-
-1. **Language non-compliance** — explicit "answer only in Hindi" instructions were ignored; answers came back in English. (Matches the publisher's own documented Hindi/English accuracy gap — see Section 6.)
-2. **Repetition collapse** — short/ambiguous prompts ("hii", "kya") caused the model to loop on a single token until output was cut off
-3. **Self-generated fake Q&A** — the model invented and answered its own follow-up questions the user never asked
-4. **Training-data leakage** — on confusing prompts, the model recited memorized, unrelated content from its training mix (once even claiming to be "an AI developed by OpenAI"; another time replying with unrelated Bollywood-film trivia to a one-word prompt)
-5. **Confident fabrication** — on a correctly-scoped, on-topic question, the model invented precise-sounding but unverifiable specifics, with no uncertainty flagged, despite being explicitly instructed to say "don't know" when unsure
-6. **No topic/domain restriction** — the chatbot answered fully unrelated requests (e.g. writing a story, generating scraping code) with no refusal or redirection back to Ayurveda
-
-Reliability varies a lot by topic — classical-text/terminology questions are the most reliable; Panchakarma/procedural questions are the least.
-
-Full breakdown, charts, test code, and screenshot evidence: see the project's **[Honest Positioning & Safety Evidence document](https://claude.ai/artifact/YU18Xuz9yQ4gAggQdxrG77)**.
-
-## 8. Why the Hindi/English issue specifically happens
-
-This is not something this frontend introduced. The base model's own publisher reports a measurable accuracy gap between English (41.12%) and Hindi (38.04%) on identical benchmark questions — the model is simply less reliable in Hindi than in English at the weight level. On top of that, our own testing found the model sometimes ignores an explicit "reply only in Hindi" instruction entirely and answers in English regardless of what was asked. Until the model is grounded in retrieval (Section 9) or further fine-tuned specifically for instruction-following in Hindi, this cannot be fully fixed from the frontend side — it can only be partially mitigated (e.g., re-prompting, output-language detection and retry).
-
-## 9. Planned fix: RAG grounding
-
-The next step is to ground AyurParam's answers in retrieval over classical texts (Charaka Samhita, Sushruta Samhita, Ashtanga Hridaya) instead of relying on the model's unaided recall, so every answer can be traced back to a cited passage. This directly matches the AyushTech Innovate challenge's requirement for source-grounded, hallucination-free solutions with documented safety-verification protocols.
-
-## 10. Deployment architecture and known infrastructure limits
-
-### How the pieces connect
+## 5. Repository map
 
 ```
-Browser  ->  Vercel (static index.html)
-         ->  Vercel serverless proxy (/api/chat)
-         ->  Hugging Face Space (Gradio app, ZeroGPU)  ->  AyurParam model
+yurparam-site/
+├── index.html            chatbot page, served at /chat
+├── explore.html          research explorer, the default page (/)
+├── assets/               explore.js, cards-live.js, live-panels.js, filters.js, personal.*, CSS, images
+├── api/                  Vercel serverless functions: chat.mjs (proxy), upload.mjs, upload_templates.mjs, sanskrit_check.mjs
+├── server.js             local static server + /api/chat adapter (npm run dev)
+├── vercel.json           routes and builds        .vercelignore  keeps private folders out of the deploy
+├── rag/                  the RAG pipeline (see below)
+├── rag_space/            FastAPI app (app.py), Dockerfile, requirements.txt for the research API
+├── tools/                deploy_rag_space.py, upload_rag_index.py, demo_fetch.py, keyword_mapping_outputs.py, ...
+├── training/             research_v3_colab.py (adapter training/eval), space_check.py, tests/
+├── anvesha_modules/      review helpers: mapping_guard, reviewer_agreement, study_design_tiers.md, ...
+├── tests/node/           Node tests for the proxy, server and upload
+└── docs/                 specs and logs: RESEARCH_API.md, ARCHITECTURE_CURRENT.md, ANVESHA_HANDOFF.md,
+                          DECISIONS.md, PROGRESS.md, TRAINING_V3.md, classical-source licence reviews, ...
 ```
 
-- **Frontend:** a single `index.html` served by Vercel.
-- **Proxy:** `api/chat.mjs` is a Vercel serverless function. It submits the question to the Space's Gradio API and waits for the answer in the same call, then returns `{ "answer": ... }`.
-- **Backend:** the Hugging Face Space `25f3001314/ayurparam-api` loads `bharatgenai/AyurParam` (about 10 GB of weights) and runs it on ZeroGPU, Hugging Face's shared free GPU pool.
-- **OCR upload:** `/api/upload` uses `GEMINI_API_KEY` and the optional `GEMINI_MODEL` environment variable. The Sanskrit checker uses Vidyut and its data on the EC2 host; setup and source notices are in [`rag/lexicon-data/README.md`](./rag/lexicon-data/README.md). The lexicon data is excluded from Vercel.
+### What is inside `rag/`
 
-### What went wrong during setup (and how each issue was fixed)
+| Group | Files |
+|---|---|
+| Building the index | `build_index.py` (Europe PMC + pinned arXiv paper), `classical_ingest.py` (licence-gated TEI texts), `unified_index.py` (classical + modern collections, hybrid words + character n-grams + dense, RRF), `index_config.json` |
+| Searching and the API core | `research_api.py` + `research_api_config.json`, `retriever.py`, `query_rules.py`, `lexicon.py`, `sanskrit_search.py`, `keyword_mapping.py`, `concept_mapping.py` |
+| Evidence and safety rules | `evidence.py`, `evidence_tiers.py`, `study_extraction.py`, `gap_engine.py`, `claim_check.py`, `citations.py`, `answer_guards.py`, `agents.py`, `*_config.json` |
+| Classical sources and licence lanes | `classical_sources.json` (13 sources, `licence_lane.status` each), `classical_display.json`, `pinned_sources.json`, `source_candidates.json`, `caraka_*`, `verse_review.py` |
+| Generator / adapter side | `generator.py`, `prompting.py`, `research_prompt.py`, `research_scorer.py`, `eval_abc.py`, `eval_retrieval.py`, `model_eval.json` |
+| Other | `i18n/` (en, hi), `tests/` (27 test files), `README.md`, `CLASSICAL_LIBRARY.md`, `kaggle_quickstart.md`, `requirements*.txt` |
+
+Generated data (indexes, downloaded corpora, vectors) is **never committed**; see Section 6.
+
+## 6. Research papers and sources
+
+| What | Count | Where |
+|---|---|---|
+| Modern literature, pilot corpus (Europe PMC) | **500 papers**: 109 with licence-gated full text, 391 abstract-only | raw records in a local `m1_work_500/` folder (`corpus.jsonl` + `checkpoint.json`) |
+| Modern literature, demo index | **676 papers** (pilot + demo topics) | built index |
+| Pinned official paper | 1 (arXiv 2511.02374, v2) | fetched at build time by `rag/pinned_sources.json` |
+| Classical texts | **13 sources**: 11 Suśruta Saktumiva 2 files, SARIT Aṣṭāṅgahṛdaya, SARIT Caraka; **25,434 passages** | registry `rag/classical_sources.json`; downloads under `classical_library/raw/` |
+| Full literature corpus | about **8,000 papers**: planned, **not built** | — |
+
+The index folders (`m1_index/`, `m1_index_500/`, `classical_library/`) are git-ignored and are shared only through the private dataset `ashutoshshrimishra/ayurparam-rag-index`. Chunk counts differ between builds (the docs record 4,026 and 5,771 modern chunks for the pilot and demo indexes, and 2,351 in the index last uploaded); **the number that is live is reported by `GET /health` → `index_chunks`**.
+
+Full text is indexed only for open-access papers with a PMCID and a CC0 / CC BY / CC BY-SA licence; non-commercial or no-derivative papers are indexed as abstract metadata only. Publisher PDFs are never downloaded.
+
+## 7. Fine-tuning
+
+- **The website's research mode uses no language model.** It is retrieval only. AyurParam itself is **not** fine-tuned here, and the current decision is not to fine-tune it now.
+- **What exists:** a small *research adapter* (QLoRA 4-bit, LoRA r=16) trained to answer a question **from numbered sources with citations** (or abstain). Training data is a private set of 1,000 train and 100 validation records (not in this repo). The v2 adapter lives in the private model repo `ashutoshshrimishra/ayurparam-research-adapters`. The v3 training/evaluation script is `training/research_v3_colab.py` (one T4 GPU, Colab or Kaggle); its design and metric are in [`docs/TRAINING_V3.md`](docs/TRAINING_V3.md). No v3 results are recorded in the repo.
+- **What the numbers mean:** the owner-reported v2 eval on 40 questions (strict 65%, basic 100%, invented IDs 0, findings 56%) is **not reproduced** here. The scorer (`rag/research_scorer.py`) measures answer format and faithfulness to the given sources — **not** scientific or medical accuracy. The doctor-reviewed target of 70% has not been measured.
+- **What it can do:** write a source-grounded answer with citations in English or Hindi from retrieved passages, and say when sources do not support a claim. **What it cannot do:** give dosing, diagnosis or treatment, or claim medical accuracy.
+
+---
+
+## 8. Where everything runs
+
+```
+Browser ── Vercel: explore.html (/), index.html (/chat), api/*.mjs
+              │
+              ├─ research mode (AYURPARAM_RAG_API_URL set) ──▶ RAG research API  ──▶ index (private HF dataset)
+              │                                                 FastAPI, retrieval only; AWS EC2 now, or private HF Space
+              └─ model mode (fallback) ─────────────────────▶ HF Space 25f3001314/ayurparam-api ─▶ AyurParam (ZeroGPU)
+```
+
+| Part | Runs on | Name | Needs a secret |
+|---|---|---|---|
+| Website + proxy functions | **Vercel** | `yurparam-site.vercel.app` | Vercel environment variables |
+| Model chat backend | **Hugging Face Space** (Gradio, ZeroGPU) | `25f3001314/ayurparam-api` | none for visitors |
+| RAG research API (`rag_space/app.py` + `rag/`) | **AWS EC2** (systemd service `anvesha`, port 7860) or private Space `ashutoshshrimishra/ayurparam-rag-api` | EC2 address / Space URL | HF read token to download the index |
+| Search index | **private HF dataset** | `ashutoshshrimishra/ayurparam-rag-index` | read (download) / write (upload) |
+| Code mirror for EC2 (`rag/`, `app.py`, `requirements.txt`) | **private HF dataset** | `ashutoshshrimishra/anvesha-code` | read / write |
+| Adapter training | **Colab / Kaggle** | `ashutoshshrimishra/ayurparam-research-adapters` | `HF_TOKEN` notebook secret |
+
+Two Hugging Face accounts are involved: `25f3001314` (older; the chat Space) and `ashutoshshrimishra` (newer; everything RAG). A token only works for repos its own account owns or has been given.
+
+Research-mode rules: the audience is fixed to `public`; only licence-cleared, redistributable items are returned; thresholds are *uncalibrated* and are not accuracy measures; records withheld for licence review are only counted, never shown as abstract text. API reference: [`docs/RESEARCH_API.md`](docs/RESEARCH_API.md).
+
+## 9. Hugging Face tokens
+
+A token is a password for the Hub. **Never** put one in Git, a README, chat, a screenshot or a command line.
+
+**Create**
+
+1. Log in at https://huggingface.co **as the account that owns the repo** (`ashutoshshrimishra` for the RAG dataset and code mirror; `25f3001314` for the chat Space).
+2. **Settings → Access Tokens → Create new token → Fine-grained**, and select only the repos it needs.
+3. **Read token** (runtime: EC2, Space, Vercel) — read access to the specific repos. **Write token** (uploads only) — write access to one repo; delete it afterwards.
+4. Name it after where it is used (for example `anvesha-ec2-read`), copy it once, and use a different token per place so one leak can be revoked alone.
+
+**Where it goes**
+
+| Place | How |
+|---|---|
+| Your terminal | `hf auth login`, then `hf auth whoami` |
+| EC2 | the `set +o history` method below; for a service that downloads at start-up, `Environment=HF_TOKEN=...` in the systemd unit |
+| Hugging Face Space | Space → Settings → Variables and secrets → secret `HF_TOKEN` |
+| Vercel | Settings → Environment Variables: `AYURPARAM_RAG_TOKEN` (and `HF_TOKEN` for the chat Space); sent only to `*.hf.space` hosts |
+| Colab / Kaggle | the notebook's Secrets panel, name `HF_TOKEN` |
+
+**Type a token on a server without leaving it in history.** A token typed on its own line runs as a command and is saved in `~/.bash_history`.
+
+```bash
+set +o history
+export HF_TOKEN='paste-the-token-here'
+set -o history
+```
+
+Afterwards: `unset HF_TOKEN; history -c`. Check it is set without printing it: `[ -n "$HF_TOKEN" ] && echo set || echo not set`.
+
+**If a token leaks:** revoke it at Settings → Access Tokens, create a new one, update every place above, clear shell history on the machines where it was typed, and restart the services that used it.
+
+---
+
+## 10. Deploy step by step
+
+Fresh setup order: **10.3 index → 10.4 or 10.5 RAG API → 10.1 website**. For updates, jump to the part you changed.
+
+### 10.1 Website on Vercel
+
+Deploys `index.html`, `explore.html`, `assets/` and `api/*.mjs`. `.vercelignore` keeps `rag/`, `tools/`, `training/`, `docs/` and data out.
+
+```bash
+npx vercel login
+npx vercel link            # once
+npx vercel --prod
+```
+
+Environment variables (dashboard → Settings → Environment Variables, or `npx vercel env add NAME production`):
+
+| Variable | Purpose |
+|---|---|
+| `AYURPARAM_RAG_API_URL` | **https** URL of the RAG API. Set → research mode; empty → fallback to the model Space |
+| `AYURPARAM_RAG_TOKEN` | read token; sent only when the URL ends in `.hf.space` |
+| `AYURPARAM_RAG_TIMEOUT_MS` | optional, default 20000 |
+| `AYURPARAM_CHAT_API_URL`, `AYURPARAM_CHAT_TIMEOUT_MS` | optional; default is the `25f3001314/ayurparam-api` Gradio endpoint, 55000 ms |
+| `HF_TOKEN` | optional; for the chat Space, sent only to `*.hf.space` |
+| `GEMINI_API_KEY` | OCR for PDF uploads (`/api/upload`) |
+| `GEMINI_MODEL` | optional; model used for that OCR |
+
+The Sanskrit checker (`api/sanskrit_check.mjs`, `tools/sanskrit_check.py`) uses Vidyut and its data on the EC2 host; setup and source notices belong in `rag/lexicon-data/README.md`, and the lexicon data is excluded from Vercel.
+
+Variables apply at deploy time: redeploy after changing one. The proxy **rejects `http://`** except for `localhost`; see 10.5 step 7 for EC2.
+
+### 10.2 Model Space (Gradio, ZeroGPU)
+
+Separate code, not in this repo. Pull, edit, push:
+
+```bash
+hf auth login                       # as 25f3001314
+hf download 25f3001314/ayurparam-api --repo-type space --local-dir ayur-space
+hf upload 25f3001314/ayurparam-api ayur-space . --repo-type space
+```
+
+### 10.3 Build and upload the index (private dataset)
+
+Build offline on Kaggle or a machine with enough memory ([`rag/README.md`](rag/README.md), [`rag/kaggle_quickstart.md`](rag/kaggle_quickstart.md)), then upload. The upload script verifies the manifest and checksums and **refuses to run if the dataset is public**.
+
+```bash
+hf auth login && hf auth whoami        # ashutoshshrimishra
+python3 tools/upload_rag_index.py --index-dir m1_index
+```
+
+### 10.4 RAG API on a private Hugging Face Space (CPU)
+
+```bash
+python3 tools/deploy_rag_space.py
+```
+
+Creates or updates the private Docker Space `ashutoshshrimishra/ayurparam-rag-api`, uploads `rag_space/` and the `rag/` modules it needs (no index, no data), and asks for the read token with a hidden prompt. The Space is `https` already. Put its URL in `AYURPARAM_RAG_API_URL` and a read token in `AYURPARAM_RAG_TOKEN` (10.1).
+
+### 10.5 RAG API on AWS EC2
+
+Runs today as the systemd service `anvesha` (`uvicorn app:app`, port 7860) under `/opt/anvesha` (`venv/`, `app/`). Layout: `/opt/anvesha/app/app.py` and `/opt/anvesha/app/rag/`.
+
+**1. Launch** (AWS Console → EC2 → Launch instance): Ubuntu Server 24.04 LTS; about 4 GB RAM (the service uses roughly 1–1.4 GB) and 20 GB+ disk; a key pair. Security group: SSH (22) from **your IP only**. Give the instance an **Elastic IP** so its address survives a stop/start.
+
+**2. Prepare**
+
+```bash
+sudo apt update && sudo apt install -y python3-venv python3-pip
+sudo mkdir -p /opt/anvesha && sudo chown ubuntu:ubuntu /opt/anvesha
+python3 -m venv /opt/anvesha/venv && /opt/anvesha/venv/bin/pip install -U huggingface_hub
+```
+
+**3. Download the code** from the private mirror (read token — Section 9):
+
+```bash
+set +o history; export HF_TOKEN='paste-the-read-token-here'; set -o history
+/opt/anvesha/venv/bin/hf download ashutoshshrimishra/anvesha-code --repo-type dataset --local-dir /opt/anvesha/app
+ls /opt/anvesha/app/rag | head          # the CLI can print "Downloaded" even after a 401, so check the files
+/opt/anvesha/venv/bin/pip install -r /opt/anvesha/app/requirements.txt
+unset HF_TOKEN
+```
+
+**4. Index.** At start-up `app.py` uses `ANVESHA_INDEX_DIR` if it holds `manifest.json`; otherwise it downloads `ANVESHA_INDEX_REPO` with `HF_TOKEN`. The default folder `/tmp/anvesha_index` is **wiped on reboot** — set it to a persistent folder such as `/opt/anvesha/index`.
+
+**5. Service** — `sudo nano /etc/systemd/system/anvesha.service` (an example; compare with `systemctl cat anvesha`):
+
+```ini
+[Unit]
+Description=ANVESHA research API
+After=network.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/opt/anvesha/app
+Environment=ANVESHA_RAG_DIR=/opt/anvesha/app/rag
+Environment=ANVESHA_INDEX_DIR=/opt/anvesha/index
+ExecStart=/opt/anvesha/venv/bin/uvicorn app:app --host 127.0.0.1 --port 7860
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`--host 127.0.0.1` keeps the port private once HTTPS (step 7) is in front. For a quick test without HTTPS use `0.0.0.0` and open port 7860 to your own IP only.
+
+**6. Start and verify**
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now anvesha
+sleep 25; systemctl is-active anvesha
+sudo journalctl -u anvesha -n 30 --no-pager | grep -E "ready|Traceback|startup complete"
+curl -s localhost:7860/health | python3 -m json.tool | head -40
+curl -s -X POST localhost:7860/search -H "Content-Type: application/json" -d '{"question":"Panchakarma benefits"}' | head -c 600
+```
+
+Healthy means `active`, a log line `ready in … s`, and `"ready": true, "error": null` in `/health`. A `faiss.swigfaiss_avx2` line is a normal faiss fallback, not an error.
+
+**7. HTTPS — Vercel only calls `https://` URLs, but the EC2 service speaks plain `http`.**
+This repo contains no domain or TLS configuration for EC2, so the connection must be set up (or confirmed) with one of these:
+
+| Option | What you need | Result |
+|---|---|---|
+| **A. Domain + Caddy (recommended)** | a domain name; a DNS **A record** for a name such as `api.yourdomain.com` pointing to the Elastic IP; security group open on 80 and 443 | permanent `https://api.yourdomain.com` with an automatic Let's Encrypt certificate |
+| B. Cloudflare Tunnel | free Cloudflare account; `cloudflared` on EC2 | `cloudflared tunnel --url http://localhost:7860` prints a random `https://….trycloudflare.com` URL — **changes on every restart, demo only**; a permanent tunnel needs a domain on Cloudflare |
+| C. AWS load balancer + ACM | a domain; an Application Load Balancer with a free ACM certificate | managed HTTPS, more setup and cost |
+| D. Move the API to a private HF Space | nothing new | `https` and token protection already included (10.4) |
+
+Option A in detail. A domain name is bought at any registrar (or Route 53); then add the A record there, wait until `nslookup api.yourdomain.com` shows the Elastic IP, and:
+
+```bash
+sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https curl
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-stable.list
+sudo apt update && sudo apt install -y caddy
+printf 'api.yourdomain.com {\n    reverse_proxy 127.0.0.1:7860\n}\n' | sudo tee /etc/caddy/Caddyfile
+sudo systemctl reload caddy
+curl -s https://api.yourdomain.com/health | head -c 200
+```
+
+Then set `AYURPARAM_RAG_API_URL=https://api.yourdomain.com` on Vercel and redeploy (10.1). `AYURPARAM_RAG_TOKEN` is only sent to `*.hf.space`, so **this endpoint has no login**: keep SSH restricted, and add access control at Caddy or the security group if the data must stay private.
+
+**Update the code on EC2**
+
+On your machine, upload the new `rag/` (10.6). Then on EC2:
+
+```bash
+cp -a /opt/anvesha/app/rag /opt/anvesha/rag.bak-$(date +%Y%m%d-%H%M)       # backup, outside the app folder
+set +o history; export HF_TOKEN='paste-the-read-token-here'; set -o history
+/opt/anvesha/venv/bin/hf download ashutoshshrimishra/anvesha-code --repo-type dataset --include "rag/*" --local-dir /opt/anvesha/app
+unset HF_TOKEN
+grep -c question_display_terms /opt/anvesha/app/rag/research_api.py         # example: proves a new function arrived
+sudo systemctl restart anvesha
+sleep 25; systemctl is-active anvesha; sudo journalctl -u anvesha -n 30 --no-pager | grep -E "ready|Traceback|startup complete"
+```
+
+Roll back after a `Traceback` (use the real backup name from `ls /opt/anvesha`):
+
+```bash
+sudo systemctl stop anvesha
+rm -rf /opt/anvesha/app/rag && cp -a /opt/anvesha/rag.bak-YYYYMMDD-HHMM /opt/anvesha/app/rag
+sudo systemctl start anvesha
+```
+
+Never run `cp -a <backup> /opt/anvesha/app/rag` while `rag/` still exists: it copies the backup *inside* it instead of replacing it.
+
+### 10.6 Upload `rag/` to the private code mirror
+
+Needs a **write** token for `ashutoshshrimishra` (delete it afterwards). Only tracked files under `rag/` are uploaded — no index, no `m1_*` folders, no data. The script stops if the dataset is public.
+
+```bash
+mkdir -p /tmp/anvesha-export && git archive HEAD rag | tar -x -C /tmp/anvesha-export
+python3 - <<'EOF'
+from huggingface_hub import HfApi
+api = HfApi()
+repo = "ashutoshshrimishra/anvesha-code"
+assert api.dataset_info(repo).private is True, "dataset is public - stop"
+commit = api.upload_folder(repo_id=repo, repo_type="dataset", folder_path="/tmp/anvesha-export/rag",
+                           path_in_repo="rag", commit_message="Update rag/ from yurparam-site")
+print(commit.oid)
+EOF
+```
+
+### 10.7 Adapter training (Colab / Kaggle)
+
+Run `training/research_v3_colab.py` with `MODE` set at the top (`data_check`, `eval_only`, `smoke`, `full`); steps and settings are in [`docs/TRAINING_V3.md`](docs/TRAINING_V3.md). Store `HF_TOKEN` (write access to the private adapters repo) in the notebook's Secrets panel.
+
+---
+
+## 11. Infrastructure limits
+
+**ZeroGPU and `data: null`.** ZeroGPU gives each signed-in account — or, for anonymous calls, each IP address — a small daily GPU quota. With a token in the proxy every request spends that account's quota; without one, every visitor arrives from Vercel's IP and shares one anonymous quota. Gradio hides the real error on its API, so only `data: null` is visible (the Space launches with `show_error=True`; each call reserves 30 s of GPU, `@spaces.GPU(duration=30)`).
+
+**Why not Render or Streamlit Cloud for the model.** The model needs about 10 GB of memory and a GPU; their free tiers offer about 1 GB of RAM and no GPU. The retrieval-only RAG API needs no GPU, which is why it runs on a small CPU machine.
+
+**Ways to make model chat reliable:** (1) call the Space directly from the browser so each visitor uses their own quota; (2) Hugging Face PRO for a larger ZeroGPU allowance (best for a demo day); (3) Colab + Cloudflare tunnel, free but only while the session lives; (4) a paid GPU Space. Research mode does not use the GPU Space.
+
+## 12. Troubleshooting
 
 | Symptom | Cause | Fix |
-| --- | --- | --- |
-| `POST /ask 404` | The live site still called an old endpoint that the Space no longer had | Switched to the Gradio API (`/gradio_api/call/chat`) |
-| Generic "Maaf kijiye..." reply, no detail | The frontend discarded the real error | Error detail is now logged / returned by the proxy |
-| `/api/chat` returned "Not found", then `FUNCTION_INVOCATION_FAILED` | Vercel did not detect the function, then could not find its export | Added `vercel.json`; converted the handler to an ES module (`.mjs`) |
-| `event: error` with `data: null` | ZeroGPU GPU quota exhausted (see below) | See options below |
+|---|---|---|
+| `hf download` shows **401 / Repository Not Found** yet ends with "✓ Downloaded" | No token, or it cannot read that repo; the last line only means the local folder exists | Set a read token (Section 9) and check the files with `ls` / `grep` |
+| `bash: hf_…: command not found` | A token was typed as a command | Revoke it, make a new one, use the `set +o history` method |
+| `syntax error near unexpected token 'newline'` | A `<placeholder>` was pasted literally | Replace the whole `<…>` with the real value |
+| `No such file … /home/ubuntu`, `Permission denied` | EC2 command run on the wrong machine (for example a Codespace) | Check the prompt shows the EC2 host |
+| `/search` returns 503 `index_not_ready` | Still starting (15–70 s) or the index failed to load | Wait; read `/health` → `error` and `journalctl -u anvesha` |
+| Site shows `data: null` | ZeroGPU quota used up (Section 11) | Wait, use research mode, or another option |
+| Vercel rejects the RAG URL | It is `http://` or invalid | Use an `https://` URL (10.5 step 7) |
+| `faiss.swigfaiss_avx2` in logs | faiss tries a CPU-specific module first | Harmless if `Successfully loaded faiss` follows |
 
-### Why ZeroGPU calls fail with `data: null`
+## 13. Local development and tests
 
-- ZeroGPU gives each **signed-in account** or, for anonymous calls, each **IP address** a small daily GPU quota.
-- When the proxy sent our Hugging Face token, every request used our account's quota, which ran out after a day of testing.
-- Without a token, every visitor's request reaches the Space from **Vercel's IP**, so all users share one small anonymous quota.
-- Gradio hides the real error text on its API by default, so the only visible message is `data: null`. The Space now launches with `show_error=True` so the real reason is shown.
-- Each call now reserves 30 seconds of GPU time (`@spaces.GPU(duration=30)`) instead of the default 60, so the same quota covers more calls.
+```bash
+npm run dev                                   # http://localhost:5173 (set PORT to change)
+npm test                                      # Node tests
+python -m pytest rag/tests training/tests anvesha_modules
+npm run lint:py                               # ruff
+```
 
-### Why not Render or Streamlit Cloud?
+To run the RAG API locally: install `rag_space/requirements.txt`, set `ANVESHA_RAG_DIR` to `rag/` and `ANVESHA_INDEX_DIR` to your index folder, run `uvicorn app:app --app-dir rag_space --host 127.0.0.1 --port 7860` (loading takes about 45–70 s), and start the site with `AYURPARAM_RAG_API_URL=http://127.0.0.1:7860 npm run dev`.
 
-The bottleneck is the GPU, not web hosting. The model needs roughly 10 GB of memory and a GPU. The free tiers of Render and Streamlit Community Cloud offer about 1 GB of RAM and no GPU, so the model cannot load there. They could only host the frontend, which Vercel already does.
+## 14. Team
 
-### Options to make the chatbot reliable
+**Kayakalp** — Ashutosh Shri Mishra (Leader), Shravani Gawade
 
-1. **Call the Space directly from the browser (free):** remove the proxy so each visitor uses their own IP's quota instead of one shared pool.
-2. **Hugging Face PRO:** a much larger daily ZeroGPU allowance; the most reliable choice for a demo day.
-3. **Google Colab + tunnel (free, demo only):** run the model on Colab's free GPU and expose it through a Cloudflare tunnel. It stops when the Colab session ends.
-4. **Paid GPU Space:** dedicated hardware billed per hour, no shared quota.
-
-**Current status:** the proxy path works when quota is available and returns an error when it is used up. Switching to direct browser calls (option 1) is the planned next step, with option 3 as a demo-day backup.
-
-## 11. Team
-
-**Kayakalp**
-- Ashutosh Shri Mishra — Leader
-- Shravani Gawade
-
-## 12. Disclaimer
+## 15. Disclaimer
 
 AyurParam is an educational/research prototype for learning Ayurveda terminology and basic concepts. It is **not** a certified medical device or clinical decision-support tool, has **no** explicit safety mechanisms against harmful medical advice, and must **not** be used for diagnosis, treatment, remedy, or medication guidance. For any real health concern, consult a qualified, registered Ayurveda practitioner or doctor.
