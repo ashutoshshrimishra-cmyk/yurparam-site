@@ -15,7 +15,7 @@
   "lexical": {
     "word_tokenizer": "unicode61 remove_diacritics 2",
     "ngram_tokenizer": "trigram",
-    "ngram_folding": "latin-diacritics-removed-casefolded"
+    "ngram_folding": "latin-diacritics-removed-casefolded-romanised-v2"
   },
   "reranker": {
     "provider": "none",
