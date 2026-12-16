@@ -1,0 +1,233 @@
+{
+  "topic": "Panchakarma",
+  "slug": "panchakarma",
+  "terms": [
+    "pañcakarma",
+    "panchakarma",
+    "shodhana",
+    "śodhana"
+  ],
+  "counts": {
+    "classical": 309,
+    "modern": 107,
+    "total": 416
+  },
+  "study_types": [
+    {
+      "label": "Other",
+      "n": 39
+    },
+    {
+      "label": "Case report or series",
+      "n": 39
+    },
+    {
+      "label": "Review",
+      "n": 13
+    },
+    {
+      "label": "Randomized controlled trial",
+      "n": 8
+    },
+    {
+      "label": "Systematic review or meta-analysis",
+      "n": 5
+    },
+    {
+      "label": "Preclinical or experimental",
+      "n": 2
+    },
+    {
+      "label": "Observational study",
+      "n": 1
+    }
+  ],
+  "branches": [
+    {
+      "id": "concept",
+      "label": "Concept and classification",
+      "classical": 6,
+      "modern": 13,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_025e7b8f21a1457d251d516c",
+          "classical_904ba00623b5e5587f563a7d",
+          "classical_be245ef964c4afe1da201a17",
+          "classical_09ceb53d6d4e3a2dd02fc26e",
+          "classical_68f64f6dd78d29539fff2d11",
+          "classical_4ce0e65240707d9ad16df918"
+        ],
+        "modern": [
+          "39524546",
+          "36755297",
+          "42003240",
+          "paper_37d8126666c300c86280d7b5",
+          "paper_823665d70116dc89d20bdc8b",
+          "43171528",
+          "34758243",
+          "41824950"
+        ]
+      }
+    },
+    {
+      "id": "causes",
+      "label": "Causes and mechanisms",
+      "classical": 4,
+      "modern": 44,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_5f3e3866eaa8bcf943ba6bfa",
+          "classical_f3f9f49623174a5e7b4c558a",
+          "classical_8265374ed4b5e0d95c27b53a",
+          "classical_0e3d22a525e5c621fef19550"
+        ],
+        "modern": [
+          "36755297",
+          "paper_18f1a21ecbc8a20dca3b1152",
+          "41982590",
+          "paper_823665d70116dc89d20bdc8b",
+          "42226865",
+          "42444203",
+          "40412271",
+          "43050936"
+        ]
+      }
+    },
+    {
+      "id": "physiology",
+      "label": "Physiology",
+      "classical": 54,
+      "modern": 45,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_a5266ac3cb7a9bfd14b1e700",
+          "classical_76567fdcac58f9272e191915",
+          "classical_0214f33fa37c43888cd83ae9",
+          "classical_fe338e0f575dc51444230402",
+          "classical_e50f50829c4118cf35750f25",
+          "classical_e125c8247f503c735492b560",
+          "classical_66b64143496f46f96431537b",
+          "classical_6e63e060c02d8c2f0e9be6ef"
+        ],
+        "modern": [
+          "paper_ayurparam_arxiv_2511_02374",
+          "36755297",
+          "38401105",
+          "41982590",
+          "paper_823665d70116dc89d20bdc8b",
+          "42226865",
+          "41819019",
+          "42444203"
+        ]
+      }
+    },
+    {
+      "id": "assessment",
+      "label": "Assessment and diagnosis",
+      "classical": 0,
+      "modern": 62,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "41164491",
+          "42497786",
+          "paper_ayurparam_arxiv_2511_02374",
+          "36755297",
+          "43129062",
+          "paper_18f1a21ecbc8a20dca3b1152",
+          "41982590",
+          "42226865"
+        ]
+      }
+    },
+    {
+      "id": "disorders",
+      "label": "Disorders and applications",
+      "classical": 20,
+      "modern": 66,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_b1e80aa4b129afccd602ee65",
+          "classical_5f3e3866eaa8bcf943ba6bfa",
+          "classical_01621f37cc97dabccb4ac1aa",
+          "classical_ad6e599b6a48cce2f39a7a0c",
+          "classical_d0ab3e2e90091e53651c8c66",
+          "classical_e50854bc8f625f84bfefd78f",
+          "classical_c7400767631f20cef8009e1d",
+          "classical_5b6551a7f63287907f6422b4"
+        ],
+        "modern": [
+          "42497786",
+          "36755297",
+          "43129062",
+          "38401105",
+          "41982590",
+          "42226865",
+          "42444203",
+          "43050936"
+        ]
+      }
+    },
+    {
+      "id": "interventions",
+      "label": "Interventions",
+      "classical": 26,
+      "modern": 106,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_a5266ac3cb7a9bfd14b1e700",
+          "classical_c28241df09b79e7aad7affc7",
+          "classical_41d6192d39c2733810c75bde",
+          "classical_d89c8c07846c43ba9e950615",
+          "classical_2870d4e0d195022b016535ec",
+          "classical_d31f3ffb88933d63ec54b577",
+          "classical_94ecdd1e17c5dc8eb4225989",
+          "classical_659fb7eb63554dafcea367f5"
+        ],
+        "modern": [
+          "42497786",
+          "36755297",
+          "38401105",
+          "40620433",
+          "paper_37d8126666c300c86280d7b5",
+          "37270514",
+          "41824950",
+          "38241882"
+        ]
+      }
+    },
+    {
+      "id": "outcomes",
+      "label": "Clinical outcomes",
+      "classical": 0,
+      "modern": 84,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "42497786",
+          "36755297",
+          "40620433",
+          "paper_37d8126666c300c86280d7b5",
+          "41824950",
+          "38241882",
+          "40913874",
+          "41846754"
+        ]
+      }
+    }
+  ],
+  "gaps": [],
+  "questions": [],
+  "insights": [
+    "The index holds 309 classical passages and 107 research records for this topic.",
+    "13 of 107 records are labelled a randomized controlled trial, systematic review or meta-analysis."
+  ],
+  "source": "counted from the ANVESHA index; thresholds uncalibrated"
+}

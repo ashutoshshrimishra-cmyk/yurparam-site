@@ -1,0 +1,235 @@
+{
+  "topic": "Nidra (Sleep)",
+  "slug": "nidra",
+  "terms": [
+    "nidrā",
+    "nidra",
+    "anidrā",
+    "anidra",
+    "sleep",
+    "insomnia"
+  ],
+  "counts": {
+    "classical": 177,
+    "modern": 72,
+    "total": 249
+  },
+  "study_types": [
+    {
+      "label": "Other",
+      "n": 26
+    },
+    {
+      "label": "Case report or series",
+      "n": 16
+    },
+    {
+      "label": "Review",
+      "n": 11
+    },
+    {
+      "label": "Randomized controlled trial",
+      "n": 9
+    },
+    {
+      "label": "Systematic review or meta-analysis",
+      "n": 4
+    },
+    {
+      "label": "Observational study",
+      "n": 3
+    },
+    {
+      "label": "Controlled clinical trial",
+      "n": 2
+    },
+    {
+      "label": "Preclinical or experimental",
+      "n": 1
+    }
+  ],
+  "branches": [
+    {
+      "id": "concept",
+      "label": "Concept and classification",
+      "classical": 11,
+      "modern": 8,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_cafe9c6a9d365a102177d161",
+          "classical_cc7822fffb324a38238fa1fb",
+          "classical_b2b148194eb368ed9d4bcb01",
+          "classical_cce40fa108f1418035c41e1f",
+          "classical_9b991d7743f739cc9e34083c",
+          "classical_8aa81e23eb2b087fe8e70365",
+          "classical_cbcfd60026e92d2b42b60bc2",
+          "classical_d62d2f047101b6172dcc10c5"
+        ],
+        "modern": [
+          "42656935",
+          "42052527",
+          "42519781",
+          "42577732",
+          "42040613",
+          "42546498",
+          "43121643",
+          "42688450"
+        ]
+      }
+    },
+    {
+      "id": "causes",
+      "label": "Causes and mechanisms",
+      "classical": 1,
+      "modern": 36,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_1daa14c054ea673ae0ababcc"
+        ],
+        "modern": [
+          "39303382",
+          "paper_c80da54e0f922ee3748cee59",
+          "42051818",
+          "42519781",
+          "42492167",
+          "33322263",
+          "42354160",
+          "40662609"
+        ]
+      }
+    },
+    {
+      "id": "physiology",
+      "label": "Physiology",
+      "classical": 26,
+      "modern": 36,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_17bf5756ff8fbc11e015a909",
+          "classical_209b3bcf1fb06231915051c1",
+          "classical_6793c67c6cf498108bbb2150",
+          "classical_7ea5661b02001f38821783fe",
+          "classical_bc529155b4527360afe82c8d",
+          "classical_710186dc7dc8fd29e91b2598",
+          "classical_fb4fe74af0a879aa8ca7a8dc",
+          "classical_1f6407abe54a45ce85a140c5"
+        ],
+        "modern": [
+          "39303382",
+          "42051818",
+          "paper_c80da54e0f922ee3748cee59",
+          "42519781",
+          "33322263",
+          "42354160",
+          "42226865",
+          "42167008"
+        ]
+      }
+    },
+    {
+      "id": "assessment",
+      "label": "Assessment and diagnosis",
+      "classical": 1,
+      "modern": 44,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_cce40fa108f1418035c41e1f"
+        ],
+        "modern": [
+          "39303382",
+          "39312772",
+          "42492167",
+          "42519781",
+          "40614618",
+          "42354160",
+          "40662609",
+          "40104342"
+        ]
+      }
+    },
+    {
+      "id": "disorders",
+      "label": "Disorders and applications",
+      "classical": 10,
+      "modern": 47,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_12db64cc0b748d315067a78b",
+          "classical_44234e538a3e0ce0bad99265",
+          "classical_8103dd1cbae7177167fdfbd9",
+          "classical_ae77f466b8894142f42332ab",
+          "classical_714ed0b18c3660a58eacbc57",
+          "classical_0b6ea9897a5a88d185d1126b",
+          "classical_2a990d40362889c15282904b",
+          "classical_ed177b77118ae3107bb3a7e4"
+        ],
+        "modern": [
+          "39303382",
+          "42051818",
+          "paper_c80da54e0f922ee3748cee59",
+          "42519781",
+          "42492167",
+          "33322263",
+          "42354160",
+          "40662609"
+        ]
+      }
+    },
+    {
+      "id": "interventions",
+      "label": "Interventions",
+      "classical": 3,
+      "modern": 58,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_e13d124c31f92c90eb0d0e5b",
+          "classical_bcac2eb09f4f41317529ceea",
+          "classical_0b6ea9897a5a88d185d1126b"
+        ],
+        "modern": [
+          "39303382",
+          "42051818",
+          "paper_c80da54e0f922ee3748cee59",
+          "42492167",
+          "40614618",
+          "42354160",
+          "42245949",
+          "40662609"
+        ]
+      }
+    },
+    {
+      "id": "outcomes",
+      "label": "Clinical outcomes",
+      "classical": 0,
+      "modern": 62,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "39303382",
+          "42051818",
+          "39312772",
+          "42492167",
+          "42519781",
+          "40614618",
+          "42354160",
+          "42245949"
+        ]
+      }
+    }
+  ],
+  "gaps": [],
+  "questions": [],
+  "insights": [
+    "The index holds 177 classical passages and 72 research records for this topic.",
+    "13 of 72 records are labelled a randomized controlled trial, systematic review or meta-analysis."
+  ],
+  "source": "counted from the ANVESHA index; thresholds uncalibrated"
+}

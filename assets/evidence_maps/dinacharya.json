@@ -1,0 +1,181 @@
+{
+  "topic": "Dinacharya (Daily routine)",
+  "slug": "dinacharya",
+  "terms": [
+    "dinacaryā",
+    "dinacharya",
+    "daily routine",
+    "brāhme muhūrta"
+  ],
+  "counts": {
+    "classical": 1,
+    "modern": 18,
+    "total": 19
+  },
+  "study_types": [
+    {
+      "label": "Other",
+      "n": 8
+    },
+    {
+      "label": "Review",
+      "n": 5
+    },
+    {
+      "label": "Observational study",
+      "n": 2
+    },
+    {
+      "label": "Case report or series",
+      "n": 1
+    },
+    {
+      "label": "Randomized controlled trial",
+      "n": 1
+    },
+    {
+      "label": "Systematic review or meta-analysis",
+      "n": 1
+    }
+  ],
+  "branches": [
+    {
+      "id": "concept",
+      "label": "Concept and classification",
+      "classical": 0,
+      "modern": 2,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "42577732",
+          "42656935"
+        ]
+      }
+    },
+    {
+      "id": "causes",
+      "label": "Causes and mechanisms",
+      "classical": 0,
+      "modern": 8,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "42577732",
+          "42051818",
+          "33322263",
+          "42656935",
+          "42519781",
+          "42739755",
+          "40662609",
+          "paper_c80da54e0f922ee3748cee59"
+        ]
+      }
+    },
+    {
+      "id": "physiology",
+      "label": "Physiology",
+      "classical": 0,
+      "modern": 14,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "41819018",
+          "42577732",
+          "40265990",
+          "42052527",
+          "42051818",
+          "42042734",
+          "33322263",
+          "42656935"
+        ]
+      }
+    },
+    {
+      "id": "assessment",
+      "label": "Assessment and diagnosis",
+      "classical": 0,
+      "modern": 5,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "41819018",
+          "42577732",
+          "42656935",
+          "42739755",
+          "40662609"
+        ]
+      }
+    },
+    {
+      "id": "disorders",
+      "label": "Disorders and applications",
+      "classical": 0,
+      "modern": 17,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "41819018",
+          "42577732",
+          "paper_bd0c24efe092377a9b49b369",
+          "42320450",
+          "42052527",
+          "42051818",
+          "42042734",
+          "33322263"
+        ]
+      }
+    },
+    {
+      "id": "interventions",
+      "label": "Interventions",
+      "classical": 0,
+      "modern": 15,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "41819018",
+          "42577732",
+          "40265990",
+          "42320450",
+          "42052527",
+          "42051818",
+          "42042734",
+          "42626388"
+        ]
+      }
+    },
+    {
+      "id": "outcomes",
+      "label": "Clinical outcomes",
+      "classical": 0,
+      "modern": 9,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "41819018",
+          "42577732",
+          "paper_bd0c24efe092377a9b49b369",
+          "40265990",
+          "42052527",
+          "42626388",
+          "42739755",
+          "40662609"
+        ]
+      }
+    }
+  ],
+  "gaps": [],
+  "questions": [],
+  "insights": [
+    "The index holds 1 classical passages and 18 research records for this topic.",
+    "2 of 18 records are labelled a randomized controlled trial, systematic review or meta-analysis."
+  ],
+  "source": "counted from the ANVESHA index; thresholds uncalibrated"
+}

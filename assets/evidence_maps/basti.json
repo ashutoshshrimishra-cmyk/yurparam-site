@@ -1,0 +1,227 @@
+{
+  "topic": "Basti (Enema therapy)",
+  "slug": "basti",
+  "terms": [
+    "basti",
+    "enema",
+    "medicated enema"
+  ],
+  "counts": {
+    "classical": 536,
+    "modern": 57,
+    "total": 593
+  },
+  "study_types": [
+    {
+      "label": "Case report or series",
+      "n": 23
+    },
+    {
+      "label": "Other",
+      "n": 19
+    },
+    {
+      "label": "Review",
+      "n": 8
+    },
+    {
+      "label": "Randomized controlled trial",
+      "n": 4
+    },
+    {
+      "label": "Systematic review or meta-analysis",
+      "n": 2
+    },
+    {
+      "label": "Preclinical or experimental",
+      "n": 1
+    }
+  ],
+  "branches": [
+    {
+      "id": "concept",
+      "label": "Concept and classification",
+      "classical": 13,
+      "modern": 5,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_e737edfb174962024801bc90",
+          "classical_adb3f2b3d788cf590cf07c6a",
+          "classical_0054fc56c5d01093e6d834f4",
+          "classical_d71693e7d220b5a8fe327ea4",
+          "classical_0868d9899b71e6b5cc61e68e",
+          "classical_e1785a3fe76d45cccccf53c8",
+          "classical_f8b4f1b1d56387fd8f5d7e99"
+        ],
+        "modern": [
+          "42759032",
+          "39524546",
+          "paper_37d8126666c300c86280d7b5",
+          "42577732",
+          "37270514"
+        ]
+      }
+    },
+    {
+      "id": "causes",
+      "label": "Causes and mechanisms",
+      "classical": 4,
+      "modern": 25,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_c2be7ebae6512e765194ad47",
+          "classical_3829fc36e66f4f5d7abf1041",
+          "classical_0b303ee3fff54834d6e92d42"
+        ],
+        "modern": [
+          "43050936",
+          "37499589",
+          "38006747",
+          "37270514",
+          "39303382",
+          "39524546",
+          "38241882",
+          "41982590"
+        ]
+      }
+    },
+    {
+      "id": "physiology",
+      "label": "Physiology",
+      "classical": 76,
+      "modern": 33,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_d1d0489e0e230c2ecbf9a7f5",
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_c92916d5441eb49d75c3bbe8",
+          "classical_c2be7ebae6512e765194ad47",
+          "classical_63edbfa0c29ac53398474f98",
+          "classical_c866887346ef1fda1558a557",
+          "classical_8333540fd1cda857a3ec81d7",
+          "classical_5bf5ceea891f7bdfd8c325ae"
+        ],
+        "modern": [
+          "43050936",
+          "42011465",
+          "41487502",
+          "38401105",
+          "42202697",
+          "34844840",
+          "42497788",
+          "43151342"
+        ]
+      }
+    },
+    {
+      "id": "assessment",
+      "label": "Assessment and diagnosis",
+      "classical": 0,
+      "modern": 36,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "43050936",
+          "42011465",
+          "41487502",
+          "37499589",
+          "34844840",
+          "42492167",
+          "42497788",
+          "37270514"
+        ]
+      }
+    },
+    {
+      "id": "disorders",
+      "label": "Disorders and applications",
+      "classical": 41,
+      "modern": 41,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_7b3e0efc28ffc321f8982c44",
+          "classical_9339a1b570ae470f04f189bd",
+          "classical_3b12bada92ac174252baa0df",
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_c7400767631f20cef8009e1d",
+          "classical_b3220ae86ee644bfb08e18d2",
+          "classical_2e6c05545ec275d446c6fbb1",
+          "classical_5b7f487f71ec90f5089132d2"
+        ],
+        "modern": [
+          "43050936",
+          "42011465",
+          "38401105",
+          "37499589",
+          "42202697",
+          "34844840",
+          "42492167",
+          "38006747"
+        ]
+      }
+    },
+    {
+      "id": "interventions",
+      "label": "Interventions",
+      "classical": 43,
+      "modern": 57,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_457d70a988d487358db5e2aa",
+          "classical_ce4815b7a8086a458ec37e4d",
+          "classical_5269d8e60792118c18fd76dd",
+          "classical_6fecd747165fcde959fe59eb",
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_afbfaf3be8c2e89548083acf",
+          "classical_e737edfb174962024801bc90",
+          "classical_adb3f2b3d788cf590cf07c6a"
+        ],
+        "modern": [
+          "43050936",
+          "42011465",
+          "41487502",
+          "42485741",
+          "38401105",
+          "37499589",
+          "42202697",
+          "34844840"
+        ]
+      }
+    },
+    {
+      "id": "outcomes",
+      "label": "Clinical outcomes",
+      "classical": 0,
+      "modern": 42,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "43050936",
+          "42011465",
+          "41487502",
+          "42485741",
+          "34844840",
+          "42492167",
+          "38006747",
+          "42497788"
+        ]
+      }
+    }
+  ],
+  "gaps": [],
+  "questions": [],
+  "insights": [
+    "The index holds 536 classical passages and 57 research records for this topic.",
+    "6 of 57 records are labelled a randomized controlled trial, systematic review or meta-analysis."
+  ],
+  "source": "counted from the ANVESHA index; thresholds uncalibrated"
+}

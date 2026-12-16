@@ -1,0 +1,211 @@
+{
+  "topic": "Amavata (Rheumatoid arthritis)",
+  "slug": "amavata",
+  "terms": [
+    "āmavāta",
+    "amavata",
+    "rheumatoid",
+    "arthritis"
+  ],
+  "counts": {
+    "classical": 14,
+    "modern": 43,
+    "total": 57
+  },
+  "study_types": [
+    {
+      "label": "Other",
+      "n": 20
+    },
+    {
+      "label": "Review",
+      "n": 7
+    },
+    {
+      "label": "Observational study",
+      "n": 6
+    },
+    {
+      "label": "Randomized controlled trial",
+      "n": 4
+    },
+    {
+      "label": "Case report or series",
+      "n": 3
+    },
+    {
+      "label": "Systematic review or meta-analysis",
+      "n": 1
+    },
+    {
+      "label": "Preclinical or experimental",
+      "n": 1
+    },
+    {
+      "label": "Controlled clinical trial",
+      "n": 1
+    }
+  ],
+  "branches": [
+    {
+      "id": "concept",
+      "label": "Concept and classification",
+      "classical": 1,
+      "modern": 6,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_b3b8fb6b92da8d0a97690de9"
+        ],
+        "modern": [
+          "42862812",
+          "42967086",
+          "42577732",
+          "35793592",
+          "43151342",
+          "40900633"
+        ]
+      }
+    },
+    {
+      "id": "causes",
+      "label": "Causes and mechanisms",
+      "classical": 1,
+      "modern": 20,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_34d3795f2d4399de0f09279c"
+        ],
+        "modern": [
+          "35431922",
+          "42577732",
+          "42042734",
+          "42291988",
+          "43126289",
+          "40792283",
+          "41982590",
+          "42967086"
+        ]
+      }
+    },
+    {
+      "id": "physiology",
+      "label": "Physiology",
+      "classical": 7,
+      "modern": 14,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_34d3795f2d4399de0f09279c",
+          "classical_b3b8fb6b92da8d0a97690de9",
+          "classical_1645d931dab7b2fd24621a8e",
+          "classical_ca8fbe436c3ccc53fd3ac776",
+          "classical_349ccfcf51f5f34f2d8b697d",
+          "classical_ce7fa654427f556e368caf3b",
+          "classical_a6cdd05069ced6491734c3c2"
+        ],
+        "modern": [
+          "paper_48e59966dbec5e06788f1501",
+          "41982590",
+          "42577732",
+          "42853356",
+          "38972279",
+          "43151342",
+          "paper_fd18a085c9d35f973c525566",
+          "42591277"
+        ]
+      }
+    },
+    {
+      "id": "assessment",
+      "label": "Assessment and diagnosis",
+      "classical": 0,
+      "modern": 26,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "35431922",
+          "42577732",
+          "42759032",
+          "40780056",
+          "43068635",
+          "43179155",
+          "42291988",
+          "43126289"
+        ]
+      }
+    },
+    {
+      "id": "disorders",
+      "label": "Disorders and applications",
+      "classical": 2,
+      "modern": 38,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_1645d931dab7b2fd24621a8e",
+          "classical_a6cdd05069ced6491734c3c2"
+        ],
+        "modern": [
+          "35431922",
+          "43105340",
+          "42862812",
+          "42577732",
+          "43068635",
+          "41226232",
+          "42291988",
+          "42042734"
+        ]
+      }
+    },
+    {
+      "id": "interventions",
+      "label": "Interventions",
+      "classical": 0,
+      "modern": 35,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "35431922",
+          "43105340",
+          "42577732",
+          "42759032",
+          "40780056",
+          "43068635",
+          "41226232",
+          "42291988"
+        ]
+      }
+    },
+    {
+      "id": "outcomes",
+      "label": "Clinical outcomes",
+      "classical": 0,
+      "modern": 25,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "35431922",
+          "42577732",
+          "42759032",
+          "40780056",
+          "41226232",
+          "42291988",
+          "40792283",
+          "41982590"
+        ]
+      }
+    }
+  ],
+  "gaps": [],
+  "questions": [],
+  "insights": [
+    "The index holds 14 classical passages and 43 research records for this topic.",
+    "5 of 43 records are labelled a randomized controlled trial, systematic review or meta-analysis."
+  ],
+  "source": "counted from the ANVESHA index; thresholds uncalibrated"
+}

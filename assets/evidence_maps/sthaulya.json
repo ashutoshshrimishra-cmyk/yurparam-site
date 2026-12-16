@@ -1,0 +1,217 @@
+{
+  "topic": "Sthaulya (Obesity)",
+  "slug": "sthaulya",
+  "terms": [
+    "sthaulya",
+    "obesity",
+    "overweight",
+    "body mass index"
+  ],
+  "counts": {
+    "classical": 31,
+    "modern": 57,
+    "total": 88
+  },
+  "study_types": [
+    {
+      "label": "Other",
+      "n": 27
+    },
+    {
+      "label": "Review",
+      "n": 11
+    },
+    {
+      "label": "Randomized controlled trial",
+      "n": 8
+    },
+    {
+      "label": "Case report or series",
+      "n": 4
+    },
+    {
+      "label": "Systematic review or meta-analysis",
+      "n": 3
+    },
+    {
+      "label": "Observational study",
+      "n": 3
+    },
+    {
+      "label": "Controlled clinical trial",
+      "n": 1
+    }
+  ],
+  "branches": [
+    {
+      "id": "concept",
+      "label": "Concept and classification",
+      "classical": 2,
+      "modern": 9,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_b03564df11652ce766f844dc",
+          "classical_09ceb53d6d4e3a2dd02fc26e"
+        ],
+        "modern": [
+          "39662422",
+          "42181430",
+          "41282030",
+          "41055938",
+          "42040613",
+          "42656935",
+          "41780100",
+          "42869736"
+        ]
+      }
+    },
+    {
+      "id": "causes",
+      "label": "Causes and mechanisms",
+      "classical": 1,
+      "modern": 22,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_f21575d19313e6c55fd8024d"
+        ],
+        "modern": [
+          "42688450",
+          "42591277",
+          "42656935",
+          "42868875",
+          "40157249",
+          "42354160",
+          "43068633",
+          "42444203"
+        ]
+      }
+    },
+    {
+      "id": "physiology",
+      "label": "Physiology",
+      "classical": 13,
+      "modern": 27,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_4622ada2f4ccfdc2b5ebb60c",
+          "classical_f6bed873d976ffe5d0985970",
+          "classical_e125c8247f503c735492b560",
+          "classical_15f28b566cf67bfcaa627863",
+          "classical_57a888a4a361994707cd73d1",
+          "classical_fb4fe74af0a879aa8ca7a8dc",
+          "classical_7e9a969a9b1ead0a775517e1",
+          "classical_b03564df11652ce766f844dc"
+        ],
+        "modern": [
+          "38558676",
+          "40837116",
+          "42656935",
+          "42868875",
+          "42245949",
+          "41282030",
+          "43116949",
+          "42040613"
+        ]
+      }
+    },
+    {
+      "id": "assessment",
+      "label": "Assessment and diagnosis",
+      "classical": 0,
+      "modern": 21,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "40837116",
+          "42688450",
+          "41282030",
+          "42040613",
+          "40921883",
+          "41343784",
+          "paper_421ab60e54c28cde2ba0e22c",
+          "39182253"
+        ]
+      }
+    },
+    {
+      "id": "disorders",
+      "label": "Disorders and applications",
+      "classical": 6,
+      "modern": 41,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_3c0eeb650b0edbab1d48cb03",
+          "classical_dc3a0ff63dd9f3953cbe7545",
+          "classical_aea4603601b7f9e8649de8b3",
+          "classical_aea3ff9fffe3b58bc9e556a8",
+          "classical_f21575d19313e6c55fd8024d",
+          "classical_9ae3e9a27a3e77e88813d486"
+        ],
+        "modern": [
+          "38558676",
+          "42688450",
+          "42591277",
+          "42656935",
+          "42868875",
+          "40157249",
+          "42245949",
+          "42354160"
+        ]
+      }
+    },
+    {
+      "id": "interventions",
+      "label": "Interventions",
+      "classical": 1,
+      "modern": 45,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_86a4eb7f8497a4e21f155db5"
+        ],
+        "modern": [
+          "38558676",
+          "42688450",
+          "42868875",
+          "42245949",
+          "42354160",
+          "42057342",
+          "43068633",
+          "paper_f710c70ed3ba6e700f53bc81"
+        ]
+      }
+    },
+    {
+      "id": "outcomes",
+      "label": "Clinical outcomes",
+      "classical": 0,
+      "modern": 35,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "38558676",
+          "42688450",
+          "42868875",
+          "40157249",
+          "42245949",
+          "42354160",
+          "42057342",
+          "43068633"
+        ]
+      }
+    }
+  ],
+  "gaps": [],
+  "questions": [],
+  "insights": [
+    "The index holds 31 classical passages and 57 research records for this topic.",
+    "11 of 57 records are labelled a randomized controlled trial, systematic review or meta-analysis."
+  ],
+  "source": "counted from the ANVESHA index; thresholds uncalibrated"
+}
