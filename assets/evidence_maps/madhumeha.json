@@ -1,0 +1,236 @@
+{
+  "topic": "Madhumeha (Diabetes)",
+  "slug": "madhumeha",
+  "terms": [
+    "madhumeha",
+    "prameha",
+    "diabetes",
+    "glycaemic",
+    "glycemic"
+  ],
+  "counts": {
+    "classical": 118,
+    "modern": 98,
+    "total": 216
+  },
+  "study_types": [
+    {
+      "label": "Other",
+      "n": 38
+    },
+    {
+      "label": "Case report or series",
+      "n": 18
+    },
+    {
+      "label": "Review",
+      "n": 13
+    },
+    {
+      "label": "Randomized controlled trial",
+      "n": 12
+    },
+    {
+      "label": "Controlled clinical trial",
+      "n": 6
+    },
+    {
+      "label": "Observational study",
+      "n": 6
+    },
+    {
+      "label": "Systematic review or meta-analysis",
+      "n": 4
+    },
+    {
+      "label": "Preclinical or experimental",
+      "n": 1
+    }
+  ],
+  "branches": [
+    {
+      "id": "concept",
+      "label": "Concept and classification",
+      "classical": 3,
+      "modern": 25,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_558272ae57911044ef862cc1",
+          "classical_c9f2b8b50f4b677f78748edf",
+          "classical_f93899d23ac8fe5b24db5b1d"
+        ],
+        "modern": [
+          "39626590",
+          "42688450",
+          "40829435",
+          "43121643",
+          "41694292",
+          "40896900",
+          "paper_ee2e0c26346762ae137ed7d9",
+          "42003240"
+        ]
+      }
+    },
+    {
+      "id": "causes",
+      "label": "Causes and mechanisms",
+      "classical": 8,
+      "modern": 48,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_fa1d50b72a1f29125a91febf",
+          "classical_2ecfe72ab4b7e24c7da63d47",
+          "classical_c2be7ebae6512e765194ad47",
+          "classical_f451eb10c0b062c4cfb41712",
+          "classical_c967bced439ba32c7ea47e86",
+          "classical_0afe202e1449ea8d23cad2a3",
+          "classical_a00380d0ae54f2d3fae9eb4c",
+          "classical_f21575d19313e6c55fd8024d"
+        ],
+        "modern": [
+          "41048575",
+          "42868875",
+          "41226232",
+          "39626590",
+          "42688450",
+          "42467504",
+          "42245949",
+          "40028476"
+        ]
+      }
+    },
+    {
+      "id": "physiology",
+      "label": "Physiology",
+      "classical": 27,
+      "modern": 40,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_c52ed3659a14fa0f839583c4",
+          "classical_5ed1db7d10696d5f2cefb810",
+          "classical_845cddfb67391c79c3fd0f0e",
+          "classical_b7953f6c2774183f98ec2c6d",
+          "classical_68cd91516e4896e7e0a59542",
+          "classical_9ebe79c0c332ecb22325989a",
+          "classical_2e753738d353c024c8c26ede",
+          "classical_c2be7ebae6512e765194ad47"
+        ],
+        "modern": [
+          "42868875",
+          "41226232",
+          "39626590",
+          "42688450",
+          "42245949",
+          "43121643",
+          "43126289",
+          "43153621"
+        ]
+      }
+    },
+    {
+      "id": "assessment",
+      "label": "Assessment and diagnosis",
+      "classical": 0,
+      "modern": 53,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "41048575",
+          "42322828",
+          "39626590",
+          "42688450",
+          "42467504",
+          "42245949",
+          "40829435",
+          "43121643"
+        ]
+      }
+    },
+    {
+      "id": "disorders",
+      "label": "Disorders and applications",
+      "classical": 19,
+      "modern": 82,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_c52ed3659a14fa0f839583c4",
+          "classical_b7953f6c2774183f98ec2c6d",
+          "classical_b52d4936d9bfc9db8f7f5ac2",
+          "classical_2feb3cb0002837b203b93a1b",
+          "classical_f451eb10c0b062c4cfb41712",
+          "classical_7af19da2854675eed6298430",
+          "classical_71c7bbde6b806025c0188619",
+          "classical_c9f2b8b50f4b677f78748edf"
+        ],
+        "modern": [
+          "42322828",
+          "39626590",
+          "42040613",
+          "40896900",
+          "42003240",
+          "33137454",
+          "41982590",
+          "42419250"
+        ]
+      }
+    },
+    {
+      "id": "interventions",
+      "label": "Interventions",
+      "classical": 5,
+      "modern": 85,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_18c8ac43ea8aeb0a40efc4e4",
+          "classical_381d9764e829c532cb5c6980",
+          "classical_7937e4e9933066d1b64d3761",
+          "classical_a0626f1e658944bd4674fef7",
+          "classical_90639ab812b0c91ee9c29446"
+        ],
+        "modern": [
+          "42322828",
+          "39626590",
+          "42040613",
+          "40896900",
+          "paper_ee2e0c26346762ae137ed7d9",
+          "34903437",
+          "42003240",
+          "33137454"
+        ]
+      }
+    },
+    {
+      "id": "outcomes",
+      "label": "Clinical outcomes",
+      "classical": 0,
+      "modern": 65,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "41048575",
+          "42868875",
+          "42322828",
+          "39626590",
+          "42688450",
+          "42245949",
+          "42467504",
+          "40028476"
+        ]
+      }
+    }
+  ],
+  "gaps": [],
+  "questions": [],
+  "insights": [
+    "The index holds 118 classical passages and 98 research records for this topic.",
+    "16 of 98 records are labelled a randomized controlled trial, systematic review or meta-analysis."
+  ],
+  "source": "counted from the ANVESHA index; thresholds uncalibrated"
+}

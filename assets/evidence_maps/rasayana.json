@@ -1,0 +1,231 @@
+{
+  "topic": "Rasayana (Rejuvenation)",
+  "slug": "rasayana",
+  "terms": [
+    "rasāyana",
+    "rasayana",
+    "rejuvenation",
+    "anti-ageing",
+    "antiaging"
+  ],
+  "counts": {
+    "classical": 168,
+    "modern": 106,
+    "total": 274
+  },
+  "study_types": [
+    {
+      "label": "Other",
+      "n": 40
+    },
+    {
+      "label": "Case report or series",
+      "n": 29
+    },
+    {
+      "label": "Review",
+      "n": 15
+    },
+    {
+      "label": "Randomized controlled trial",
+      "n": 10
+    },
+    {
+      "label": "Controlled clinical trial",
+      "n": 5
+    },
+    {
+      "label": "Preclinical or experimental",
+      "n": 4
+    },
+    {
+      "label": "Observational study",
+      "n": 2
+    },
+    {
+      "label": "Systematic review or meta-analysis",
+      "n": 1
+    }
+  ],
+  "branches": [
+    {
+      "id": "concept",
+      "label": "Concept and classification",
+      "classical": 2,
+      "modern": 7,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_9855b016bc1f7ca8b37b469d"
+        ],
+        "modern": [
+          "40921883",
+          "39527798",
+          "36755297",
+          "42577732",
+          "42444203",
+          "34758243",
+          "37270514"
+        ]
+      }
+    },
+    {
+      "id": "causes",
+      "label": "Causes and mechanisms",
+      "classical": 2,
+      "modern": 50,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_325c627eb09ee5d95977afd0"
+        ],
+        "modern": [
+          "38301299",
+          "42309243",
+          "39673829",
+          "40921883",
+          "41702252",
+          "42051818",
+          "40780056",
+          "37708954"
+        ]
+      }
+    },
+    {
+      "id": "physiology",
+      "label": "Physiology",
+      "classical": 20,
+      "modern": 51,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_5dbf96da715f4332fca3eabc",
+          "classical_9fd19526f7a2b676c46068be",
+          "classical_1b0bba9362f5c72b0017eef3",
+          "classical_5b32c463669372ff532cade8",
+          "classical_d230c5ddf1c21a8614a73e48",
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_325c627eb09ee5d95977afd0",
+          "classical_e682b6bde316a59f6b018af7"
+        ],
+        "modern": [
+          "40921883",
+          "39673829",
+          "42051818",
+          "40265990",
+          "40780056",
+          "37708954",
+          "38564934",
+          "42245949"
+        ]
+      }
+    },
+    {
+      "id": "assessment",
+      "label": "Assessment and diagnosis",
+      "classical": 0,
+      "modern": 41,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "38301299",
+          "40921883",
+          "42739755",
+          "42051818",
+          "40609195",
+          "paper_e4a999d7cc5197804382dac6",
+          "38564934",
+          "39534823"
+        ]
+      }
+    },
+    {
+      "id": "disorders",
+      "label": "Disorders and applications",
+      "classical": 18,
+      "modern": 75,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_ccc236310881634c9e5c6143",
+          "classical_819aac490382a6b40d8ce545",
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_0b6ea9897a5a88d185d1126b",
+          "classical_d447fee9242367fe1374d6ae",
+          "classical_83380fc7d2d15216bc25d848",
+          "classical_bc275e75feb99e4ba8a6b765",
+          "classical_230974cfc3faaff942664da4"
+        ],
+        "modern": [
+          "40921883",
+          "42309243",
+          "39673829",
+          "42739755",
+          "41702252",
+          "42051818",
+          "41164621",
+          "37708954"
+        ]
+      }
+    },
+    {
+      "id": "interventions",
+      "label": "Interventions",
+      "classical": 168,
+      "modern": 105,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_a016aef8dbc620830d99a913",
+          "classical_c522f07a7521bc6701486fd5",
+          "classical_5dbf96da715f4332fca3eabc",
+          "classical_453290ff1aaa275abe8abaae",
+          "classical_181f89558cb8b748e6b23125",
+          "classical_2c1f41a0626231d9facab868",
+          "classical_cb7fd71ac061c58b9e275545",
+          "classical_2346ed1b95a06b3a7aef6307"
+        ],
+        "modern": [
+          "42309243",
+          "41164621",
+          "39673829",
+          "42739755",
+          "42051818",
+          "40780056",
+          "paper_e4a999d7cc5197804382dac6",
+          "38564934"
+        ]
+      }
+    },
+    {
+      "id": "outcomes",
+      "label": "Clinical outcomes",
+      "classical": 0,
+      "modern": 79,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "42309243",
+          "41164621",
+          "39673829",
+          "42739755",
+          "42051818",
+          "40780056",
+          "paper_e4a999d7cc5197804382dac6",
+          "38564934"
+        ]
+      }
+    }
+  ],
+  "gaps": [],
+  "questions": [],
+  "insights": [
+    "The index holds 168 classical passages and 106 research records for this topic.",
+    "11 of 106 records are labelled a randomized controlled trial, systematic review or meta-analysis."
+  ],
+  "source": "counted from the ANVESHA index; thresholds uncalibrated"
+}

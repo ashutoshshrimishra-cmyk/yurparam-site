@@ -1,0 +1,231 @@
+{
+  "topic": "Virechana (Purgation)",
+  "slug": "virechana",
+  "terms": [
+    "virecana",
+    "virechana",
+    "purgation"
+  ],
+  "counts": {
+    "classical": 317,
+    "modern": 35,
+    "total": 352
+  },
+  "study_types": [
+    {
+      "label": "Case report or series",
+      "n": 15
+    },
+    {
+      "label": "Other",
+      "n": 10
+    },
+    {
+      "label": "Randomized controlled trial",
+      "n": 4
+    },
+    {
+      "label": "Review",
+      "n": 3
+    },
+    {
+      "label": "Systematic review or meta-analysis",
+      "n": 2
+    },
+    {
+      "label": "Preclinical or experimental",
+      "n": 1
+    }
+  ],
+  "branches": [
+    {
+      "id": "concept",
+      "label": "Concept and classification",
+      "classical": 9,
+      "modern": 4,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_dcaef2b24df219adcd8e6fb6",
+          "classical_6530a513e96eaf1dc8a429a9",
+          "classical_9fc36520b8dc8b7c848c8704",
+          "classical_b77b84ecefda4307e659d1f0",
+          "classical_9e3c0d527a18a89d657490ec",
+          "classical_746783eb02c37a969e5a5078",
+          "classical_7be56938bafa4e449c572fe8"
+        ],
+        "modern": [
+          "34758243",
+          "paper_823665d70116dc89d20bdc8b",
+          "paper_37d8126666c300c86280d7b5",
+          "43151342"
+        ]
+      }
+    },
+    {
+      "id": "causes",
+      "label": "Causes and mechanisms",
+      "classical": 7,
+      "modern": 15,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_30db6507324aeb51d378a6c9",
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_f3f9f49623174a5e7b4c558a",
+          "classical_7045291ddd483cb76651b25c",
+          "classical_2533d2b2686c7dfdde919bef",
+          "classical_817697413a338827a3c31360",
+          "classical_7be56938bafa4e449c572fe8"
+        ],
+        "modern": [
+          "42444203",
+          "43050936",
+          "paper_823665d70116dc89d20bdc8b",
+          "41210049",
+          "38711705",
+          "39673829",
+          "paper_05239e99181e93852f102450",
+          "42418688"
+        ]
+      }
+    },
+    {
+      "id": "physiology",
+      "label": "Physiology",
+      "classical": 58,
+      "modern": 23,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_b0fdf3a0be42b8f00f397af2",
+          "classical_d281e25cb9a37f983502a74f",
+          "classical_9b3696d2266a78ab28550146",
+          "classical_356d38f84d6a9cfd62b8e419",
+          "classical_b862d5cdc1900043b8899f46",
+          "classical_ebd876167170c68d076f8127",
+          "classical_f3fb3e8a7e71e917f7a92e8b",
+          "classical_fe053b749405fd95a8f91337"
+        ],
+        "modern": [
+          "38401105",
+          "paper_823665d70116dc89d20bdc8b",
+          "41210049",
+          "40780056",
+          "41511827",
+          "39634340",
+          "42497785",
+          "42226865"
+        ]
+      }
+    },
+    {
+      "id": "assessment",
+      "label": "Assessment and diagnosis",
+      "classical": 1,
+      "modern": 17,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_dcaef2b24df219adcd8e6fb6"
+        ],
+        "modern": [
+          "43050936",
+          "34903437",
+          "42577732",
+          "35255270",
+          "paper_823665d70116dc89d20bdc8b",
+          "41210049",
+          "42245949",
+          "40614618"
+        ]
+      }
+    },
+    {
+      "id": "disorders",
+      "label": "Disorders and applications",
+      "classical": 26,
+      "modern": 24,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_b0fdf3a0be42b8f00f397af2",
+          "classical_0c6178f9a0f2eb9382d7a552",
+          "classical_fe053b749405fd95a8f91337",
+          "classical_c216b94d745dd5cabf564a82",
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_7d1e9ee84b2203544d7c783d",
+          "classical_f3f9f49623174a5e7b4c558a",
+          "classical_5394dc846a7d4352277b67ce"
+        ],
+        "modern": [
+          "38401105",
+          "41210049",
+          "43171528",
+          "paper_05239e99181e93852f102450",
+          "41511827",
+          "39634340",
+          "42497785",
+          "42226865"
+        ]
+      }
+    },
+    {
+      "id": "interventions",
+      "label": "Interventions",
+      "classical": 25,
+      "modern": 35,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_73c61c745582a41e41784563",
+          "classical_e067255bb0f93f093fea0f09",
+          "classical_cde97dc01e7c47d15efbcca8",
+          "classical_5269d8e60792118c18fd76dd",
+          "classical_470c981fc1f534d8d5a81af4",
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_f3f9f49623174a5e7b4c558a",
+          "classical_0857a367d885e3d0fa410c88"
+        ],
+        "modern": [
+          "38401105",
+          "paper_823665d70116dc89d20bdc8b",
+          "41210049",
+          "43171528",
+          "paper_05239e99181e93852f102450",
+          "40780056",
+          "42807137",
+          "39634340"
+        ]
+      }
+    },
+    {
+      "id": "outcomes",
+      "label": "Clinical outcomes",
+      "classical": 0,
+      "modern": 27,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "paper_823665d70116dc89d20bdc8b",
+          "41210049",
+          "43171528",
+          "paper_05239e99181e93852f102450",
+          "40780056",
+          "39634340",
+          "42497785",
+          "42226865"
+        ]
+      }
+    }
+  ],
+  "gaps": [],
+  "questions": [],
+  "insights": [
+    "The index holds 317 classical passages and 35 research records for this topic.",
+    "6 of 35 records are labelled a randomized controlled trial, systematic review or meta-analysis."
+  ],
+  "source": "counted from the ANVESHA index; thresholds uncalibrated"
+}

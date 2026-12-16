@@ -1,0 +1,247 @@
+{
+  "topic": "Prakriti (Constitution)",
+  "slug": "prakriti",
+  "terms": [
+    "prakṛti",
+    "prakriti",
+    "constitution",
+    "dosha prakriti"
+  ],
+  "counts": {
+    "classical": 204,
+    "modern": 87,
+    "total": 291
+  },
+  "study_types": [
+    {
+      "label": "Other",
+      "n": 47
+    },
+    {
+      "label": "Review",
+      "n": 13
+    },
+    {
+      "label": "Randomized controlled trial",
+      "n": 8
+    },
+    {
+      "label": "Observational study",
+      "n": 7
+    },
+    {
+      "label": "Case report or series",
+      "n": 7
+    },
+    {
+      "label": "Controlled clinical trial",
+      "n": 2
+    },
+    {
+      "label": "Systematic review or meta-analysis",
+      "n": 2
+    },
+    {
+      "label": "Preclinical or experimental",
+      "n": 1
+    }
+  ],
+  "branches": [
+    {
+      "id": "concept",
+      "label": "Concept and classification",
+      "classical": 17,
+      "modern": 29,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_b934a57e9b2735e20517feed",
+          "classical_f8dec49e936bd3c2d3b440aa",
+          "classical_cabe5c6e2bc74665be047e14",
+          "classical_af713ef583e15bcc9b3781ee",
+          "classical_ece1224e8e4525c414429c36",
+          "classical_e74f970622ef3d783a9645e8",
+          "classical_47fc3960fdadd4d8c660e27b",
+          "classical_4a15f56b0b5d24247e14bc86"
+        ],
+        "modern": [
+          "36895544",
+          "paper_823665d70116dc89d20bdc8b",
+          "40829435",
+          "42052527",
+          "42167008",
+          "41769475",
+          "43121643",
+          "41488094"
+        ]
+      }
+    },
+    {
+      "id": "causes",
+      "label": "Causes and mechanisms",
+      "classical": 13,
+      "modern": 33,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_dfe59b1dc7e9984464ef6db7",
+          "classical_14c03a448671d3780c9d1df4",
+          "classical_9df5d50113a3eaefa85a9ce0",
+          "classical_1fcdf8a572cac5fee2ae0bd5",
+          "classical_5037345dd23ed5eb71559798",
+          "classical_f3f9f49623174a5e7b4c558a",
+          "classical_c2be7ebae6512e765194ad47",
+          "classical_0e8bc0e49d07cfdf14276e17"
+        ],
+        "modern": [
+          "39662422",
+          "36895544",
+          "39534823",
+          "33322263",
+          "paper_823665d70116dc89d20bdc8b",
+          "40829435",
+          "38711705",
+          "42052527"
+        ]
+      }
+    },
+    {
+      "id": "physiology",
+      "label": "Physiology",
+      "classical": 52,
+      "modern": 69,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_1a5a4b8091bbe5aa51e37d0f",
+          "classical_b1e415099055141c4fb507e8",
+          "classical_4cc228d4bd6410da12c1a7cf",
+          "classical_dc963c2889afbf7f27a9539d",
+          "classical_972e833d274e38e5f62c7349",
+          "classical_3e5eb99e0aea80425308e3f3",
+          "classical_cabe5c6e2bc74665be047e14",
+          "classical_b38c2663f03c285e54339160"
+        ],
+        "modern": [
+          "39662422",
+          "36895544",
+          "39534823",
+          "paper_200214d7efbbe0bd174797cb",
+          "33322263",
+          "paper_5ab0fcbe7069053b942a82e1",
+          "43171528",
+          "paper_823665d70116dc89d20bdc8b"
+        ]
+      }
+    },
+    {
+      "id": "assessment",
+      "label": "Assessment and diagnosis",
+      "classical": 3,
+      "modern": 59,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_165e488d9e32dc23e909a7ad",
+          "classical_7daeb639256a48e2bc6b9751",
+          "classical_d035617e4d671ed775339e80"
+        ],
+        "modern": [
+          "39662422",
+          "39534823",
+          "41487493",
+          "paper_200214d7efbbe0bd174797cb",
+          "paper_5ab0fcbe7069053b942a82e1",
+          "40609195",
+          "paper_823665d70116dc89d20bdc8b",
+          "33750638"
+        ]
+      }
+    },
+    {
+      "id": "disorders",
+      "label": "Disorders and applications",
+      "classical": 23,
+      "modern": 56,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_b1e415099055141c4fb507e8",
+          "classical_e997ddc18c6c3f3b2f6e8f46",
+          "classical_1479171c4747e498fd29cf90",
+          "classical_56d1f53b6f1e36bb8a013df0",
+          "classical_f3f9f49623174a5e7b4c558a",
+          "classical_bb90c8a9382c65393689b36b",
+          "classical_fd1590fcba97bb6475723a88",
+          "classical_04573ffd89f22fab1f2f6447"
+        ],
+        "modern": [
+          "39662422",
+          "36895544",
+          "39534823",
+          "33322263",
+          "43171528",
+          "33750638",
+          "32718805",
+          "40829435"
+        ]
+      }
+    },
+    {
+      "id": "interventions",
+      "label": "Interventions",
+      "classical": 14,
+      "modern": 64,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_b1e415099055141c4fb507e8",
+          "classical_2777086f2c40058586ab63ac",
+          "classical_bb1ba55eaa070d0dcda1c3ef",
+          "classical_f3f9f49623174a5e7b4c558a",
+          "classical_17c146cfc40d20ed69a7ad49",
+          "classical_fd1590fcba97bb6475723a88",
+          "classical_d035617e4d671ed775339e80",
+          "classical_fff271331382ad365e068b0b"
+        ],
+        "modern": [
+          "39662422",
+          "36895544",
+          "39534823",
+          "41487493",
+          "paper_5ab0fcbe7069053b942a82e1",
+          "43171528",
+          "40609195",
+          "paper_823665d70116dc89d20bdc8b"
+        ]
+      }
+    },
+    {
+      "id": "outcomes",
+      "label": "Clinical outcomes",
+      "classical": 0,
+      "modern": 55,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "39662422",
+          "36895544",
+          "39534823",
+          "33322263",
+          "40609195",
+          "paper_823665d70116dc89d20bdc8b",
+          "33750638",
+          "43137210"
+        ]
+      }
+    }
+  ],
+  "gaps": [],
+  "questions": [],
+  "insights": [
+    "The index holds 204 classical passages and 87 research records for this topic.",
+    "10 of 87 records are labelled a randomized controlled trial, systematic review or meta-analysis."
+  ],
+  "source": "counted from the ANVESHA index; thresholds uncalibrated"
+}

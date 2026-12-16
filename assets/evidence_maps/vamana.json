@@ -1,0 +1,234 @@
+{
+  "topic": "Vamana (Therapeutic emesis)",
+  "slug": "vamana",
+  "terms": [
+    "vamana",
+    "emesis",
+    "vomiting therapy"
+  ],
+  "counts": {
+    "classical": 307,
+    "modern": 24,
+    "total": 331
+  },
+  "study_types": [
+    {
+      "label": "Other",
+      "n": 13
+    },
+    {
+      "label": "Case report or series",
+      "n": 5
+    },
+    {
+      "label": "Review",
+      "n": 3
+    },
+    {
+      "label": "Randomized controlled trial",
+      "n": 1
+    },
+    {
+      "label": "Preclinical or experimental",
+      "n": 1
+    },
+    {
+      "label": "Systematic review or meta-analysis",
+      "n": 1
+    }
+  ],
+  "branches": [
+    {
+      "id": "concept",
+      "label": "Concept and classification",
+      "classical": 11,
+      "modern": 3,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_3ca7a5b09172cc23261d446b",
+          "classical_03b72be12e1beb1fb1473ba8",
+          "classical_d96c57496404c5c67f379849",
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_dcaef2b24df219adcd8e6fb6",
+          "classical_3120d751e3affc2f1026793b",
+          "classical_a05f1fae6558035ec0f73c35",
+          "classical_9fc36520b8dc8b7c848c8704"
+        ],
+        "modern": [
+          "paper_37d8126666c300c86280d7b5",
+          "34758243",
+          "paper_823665d70116dc89d20bdc8b"
+        ]
+      }
+    },
+    {
+      "id": "causes",
+      "label": "Causes and mechanisms",
+      "classical": 8,
+      "modern": 8,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_30db6507324aeb51d378a6c9",
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_7045291ddd483cb76651b25c",
+          "classical_34d3795f2d4399de0f09279c",
+          "classical_2533d2b2686c7dfdde919bef",
+          "classical_bfdd16b2817ee9bb454c6ba7",
+          "classical_90baabde6319097c2a5a640c",
+          "classical_7be56938bafa4e449c572fe8"
+        ],
+        "modern": [
+          "40970100",
+          "42444203",
+          "42226865",
+          "41377808",
+          "38711705",
+          "paper_823665d70116dc89d20bdc8b",
+          "paper_37d8126666c300c86280d7b5",
+          "39673829"
+        ]
+      }
+    },
+    {
+      "id": "physiology",
+      "label": "Physiology",
+      "classical": 57,
+      "modern": 15,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_d4107ae3d0c33a1292e301cc",
+          "classical_e50f50829c4118cf35750f25",
+          "classical_d281e25cb9a37f983502a74f",
+          "classical_534abf243662235429fededc",
+          "classical_4ab2fef5bbaab41906958ca9",
+          "classical_fe053b749405fd95a8f91337",
+          "classical_dc963c2889afbf7f27a9539d",
+          "classical_30db6507324aeb51d378a6c9"
+        ],
+        "modern": [
+          "43151342",
+          "42577732",
+          "38819189",
+          "41511827",
+          "34758243",
+          "40492749",
+          "39662422",
+          "41377808"
+        ]
+      }
+    },
+    {
+      "id": "assessment",
+      "label": "Assessment and diagnosis",
+      "classical": 4,
+      "modern": 8,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_442e57de8cf0a6fe74f4bb55",
+          "classical_dcaef2b24df219adcd8e6fb6",
+          "classical_3120d751e3affc2f1026793b",
+          "classical_543093cdd856ffbd256e37be"
+        ],
+        "modern": [
+          "42577732",
+          "38819189",
+          "34758243",
+          "paper_823665d70116dc89d20bdc8b",
+          "42052527",
+          "paper_37d8126666c300c86280d7b5",
+          "42226865",
+          "35255270"
+        ]
+      }
+    },
+    {
+      "id": "disorders",
+      "label": "Disorders and applications",
+      "classical": 25,
+      "modern": 17,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_9dfd2ac638ccf2bcfc0b1050",
+          "classical_fe053b749405fd95a8f91337",
+          "classical_ba1cfb982a2bf12986befc98",
+          "classical_3ca7a5b09172cc23261d446b",
+          "classical_c216b94d745dd5cabf564a82",
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_7d1e9ee84b2203544d7c783d",
+          "classical_5390b9613ef0e815b38de23a"
+        ],
+        "modern": [
+          "43151342",
+          "42577732",
+          "42444203",
+          "38819189",
+          "43129062",
+          "41511827",
+          "34758243",
+          "40492749"
+        ]
+      }
+    },
+    {
+      "id": "interventions",
+      "label": "Interventions",
+      "classical": 25,
+      "modern": 23,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_d4107ae3d0c33a1292e301cc",
+          "classical_e13d124c31f92c90eb0d0e5b",
+          "classical_14674bc912b8b189afd06e83",
+          "classical_07e8aebc408006ea161b78d9",
+          "classical_ffc80ca41ac804e6b808cae2",
+          "classical_cb32b50e72b7f514b7e5416e",
+          "classical_cde97dc01e7c47d15efbcca8",
+          "classical_5269d8e60792118c18fd76dd"
+        ],
+        "modern": [
+          "42577732",
+          "38819189",
+          "34758243",
+          "40492749",
+          "39662422",
+          "41819019",
+          "42226865",
+          "42444203"
+        ]
+      }
+    },
+    {
+      "id": "outcomes",
+      "label": "Clinical outcomes",
+      "classical": 0,
+      "modern": 13,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "42577732",
+          "41824950",
+          "38819189",
+          "43129062",
+          "41210049",
+          "40492749",
+          "41377808",
+          "41819019"
+        ]
+      }
+    }
+  ],
+  "gaps": [],
+  "questions": [],
+  "insights": [
+    "The index holds 307 classical passages and 24 research records for this topic.",
+    "2 of 24 records are labelled a randomized controlled trial, systematic review or meta-analysis."
+  ],
+  "source": "counted from the ANVESHA index; thresholds uncalibrated"
+}

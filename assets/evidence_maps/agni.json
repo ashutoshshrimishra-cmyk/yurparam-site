@@ -1,0 +1,248 @@
+{
+  "topic": "Agni (Digestion and metabolism)",
+  "slug": "agni",
+  "terms": [
+    "agni",
+    "jāṭharāgni",
+    "jatharagni",
+    "digestion",
+    "metabolism"
+  ],
+  "counts": {
+    "classical": 1024,
+    "modern": 121,
+    "total": 1145
+  },
+  "study_types": [
+    {
+      "label": "Other",
+      "n": 60
+    },
+    {
+      "label": "Case report or series",
+      "n": 22
+    },
+    {
+      "label": "Review",
+      "n": 16
+    },
+    {
+      "label": "Randomized controlled trial",
+      "n": 9
+    },
+    {
+      "label": "Observational study",
+      "n": 5
+    },
+    {
+      "label": "Systematic review or meta-analysis",
+      "n": 3
+    },
+    {
+      "label": "Controlled clinical trial",
+      "n": 3
+    },
+    {
+      "label": "Preclinical or experimental",
+      "n": 3
+    }
+  ],
+  "branches": [
+    {
+      "id": "concept",
+      "label": "Concept and classification",
+      "classical": 32,
+      "modern": 18,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_2f7569e06f87af2c8aeba519",
+          "classical_5d26cc1ee2e269fd182f1b93",
+          "classical_2177e774be15cec9c05cdff9",
+          "classical_c98b25889ee00c66e00ae1b9",
+          "classical_6ca9db23e094e3aba444bc27",
+          "classical_30f9189543a41109b68d53c0",
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_3ea5bbbf0496be3324c23d2b"
+        ],
+        "modern": [
+          "40829435",
+          "41377808",
+          "36755297",
+          "42546498",
+          "42688450",
+          "42591277",
+          "42052527",
+          "42807137"
+        ]
+      }
+    },
+    {
+      "id": "causes",
+      "label": "Causes and mechanisms",
+      "classical": 26,
+      "modern": 63,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_46fb67604afcad76c4b519e5",
+          "classical_2098993dc40a7d78406f6e98",
+          "classical_4ba9c95e36b8419be382e7ec",
+          "classical_46155b8b7dedfda1c94f4085",
+          "classical_f3f9f49623174a5e7b4c558a",
+          "classical_fd1590fcba97bb6475723a88",
+          "classical_325c627eb09ee5d95977afd0",
+          "classical_85b9cbf82e35b8d634fb0418"
+        ],
+        "modern": [
+          "40570575",
+          "42407057",
+          "42418688",
+          "42354160",
+          "42591277",
+          "36543691",
+          "39634340",
+          "42807137"
+        ]
+      }
+    },
+    {
+      "id": "physiology",
+      "label": "Physiology",
+      "classical": 1024,
+      "modern": 95,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_974f4392c467e9b4ece6f7c6",
+          "classical_2611d5941ca0de0f1d0ce6a2",
+          "classical_5e6ff6783a93f43ff3325553",
+          "classical_346f67642b1d1a8f464e751e",
+          "classical_fc0570db02dff4f9f7a9583b",
+          "classical_899ebd6e6e9d619a5b7fe2c4",
+          "classical_8cc6333b32ccf988fd1abfde",
+          "classical_d71f433d5e90be8d9fc013ea"
+        ],
+        "modern": [
+          "42245949",
+          "41836921",
+          "42807137",
+          "43121643",
+          "42291988",
+          "paper_104c82e5d1e463453a1a3f4d",
+          "43056933",
+          "41766918"
+        ]
+      }
+    },
+    {
+      "id": "assessment",
+      "label": "Assessment and diagnosis",
+      "classical": 3,
+      "modern": 48,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_d5cf70869fa41699869235ec",
+          "classical_d035617e4d671ed775339e80",
+          "classical_58786568dbae2f508e98c519"
+        ],
+        "modern": [
+          "40570575",
+          "42407057",
+          "42418688",
+          "41836921",
+          "42807137",
+          "43121643",
+          "42291988",
+          "39926966"
+        ]
+      }
+    },
+    {
+      "id": "disorders",
+      "label": "Disorders and applications",
+      "classical": 87,
+      "modern": 79,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_fc0570db02dff4f9f7a9583b",
+          "classical_b0fdf3a0be42b8f00f397af2",
+          "classical_de57961e6227a488c230e749",
+          "classical_2bd24aaf4d66cad12c2cc424",
+          "classical_933dc1310e4c90a55253747c",
+          "classical_da57cb226b321cd9a746f39e",
+          "classical_ddf6bd7c06db0e34ce976c1b",
+          "classical_5f818baaf061b5d48a08c86c"
+        ],
+        "modern": [
+          "40829435",
+          "42245949",
+          "41836921",
+          "42807137",
+          "43121643",
+          "paper_104c82e5d1e463453a1a3f4d",
+          "42497786",
+          "38558676"
+        ]
+      }
+    },
+    {
+      "id": "interventions",
+      "label": "Interventions",
+      "classical": 51,
+      "modern": 101,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_f9221b55edfe0b703935dbf2",
+          "classical_9fd19526f7a2b676c46068be",
+          "classical_c6d18e5e8002795646466628",
+          "classical_5b32c463669372ff532cade8",
+          "classical_d230c5ddf1c21a8614a73e48",
+          "classical_9b39edb71e059e2c5ae017df",
+          "classical_7e4fae7bd5263e65dd384ebe",
+          "classical_b1312a838c61dfb533709aa1"
+        ],
+        "modern": [
+          "42245949",
+          "41836921",
+          "42807137",
+          "43121643",
+          "42291988",
+          "42088561",
+          "43056933",
+          "40555008"
+        ]
+      }
+    },
+    {
+      "id": "outcomes",
+      "label": "Clinical outcomes",
+      "classical": 0,
+      "modern": 79,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "42245949",
+          "42807137",
+          "42291988",
+          "42088561",
+          "43056933",
+          "41766918",
+          "42497786",
+          "42837836"
+        ]
+      }
+    }
+  ],
+  "gaps": [],
+  "questions": [],
+  "insights": [
+    "The index holds 1024 classical passages and 121 research records for this topic.",
+    "12 of 121 records are labelled a randomized controlled trial, systematic review or meta-analysis."
+  ],
+  "source": "counted from the ANVESHA index; thresholds uncalibrated"
+}

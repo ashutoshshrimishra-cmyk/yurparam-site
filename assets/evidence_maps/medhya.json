@@ -1,0 +1,222 @@
+{
+  "topic": "Medhya (Cognition and memory)",
+  "slug": "medhya",
+  "terms": [
+    "medhya",
+    "memory",
+    "cognition",
+    "brāhmī",
+    "brahmi"
+  ],
+  "counts": {
+    "classical": 66,
+    "modern": 82,
+    "total": 148
+  },
+  "study_types": [
+    {
+      "label": "Other",
+      "n": 38
+    },
+    {
+      "label": "Review",
+      "n": 13
+    },
+    {
+      "label": "Case report or series",
+      "n": 10
+    },
+    {
+      "label": "Randomized controlled trial",
+      "n": 8
+    },
+    {
+      "label": "Controlled clinical trial",
+      "n": 4
+    },
+    {
+      "label": "Systematic review or meta-analysis",
+      "n": 4
+    },
+    {
+      "label": "Observational study",
+      "n": 3
+    },
+    {
+      "label": "Preclinical or experimental",
+      "n": 2
+    }
+  ],
+  "branches": [
+    {
+      "id": "concept",
+      "label": "Concept and classification",
+      "classical": 0,
+      "modern": 7,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "42688450",
+          "41035862",
+          "42577732",
+          "42354160",
+          "39527798",
+          "42759032",
+          "42967086"
+        ]
+      }
+    },
+    {
+      "id": "causes",
+      "label": "Causes and mechanisms",
+      "classical": 1,
+      "modern": 37,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_2098993dc40a7d78406f6e98"
+        ],
+        "modern": [
+          "paper_05239e99181e93852f102450",
+          "41702252",
+          "42577732",
+          "43089042",
+          "paper_c80da54e0f922ee3748cee59",
+          "42591277",
+          "39527798",
+          "42309243"
+        ]
+      }
+    },
+    {
+      "id": "physiology",
+      "label": "Physiology",
+      "classical": 13,
+      "modern": 35,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_eee326e12f9b109f90ff13d4",
+          "classical_d230c5ddf1c21a8614a73e48",
+          "classical_2098993dc40a7d78406f6e98",
+          "classical_cd5a107abee1fa328795b0be",
+          "classical_fa0270e76c7a3037f97104f1",
+          "classical_2b55cb847902cd44e7d22626",
+          "classical_2411e46b0b63a640896fb7a8",
+          "classical_5782449c2a2e1dfd1af99f41"
+        ],
+        "modern": [
+          "41523163",
+          "42088561",
+          "42853356",
+          "42577732",
+          "paper_c80da54e0f922ee3748cee59",
+          "42167008",
+          "41210049",
+          "42546498"
+        ]
+      }
+    },
+    {
+      "id": "assessment",
+      "label": "Assessment and diagnosis",
+      "classical": 0,
+      "modern": 40,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "41523163",
+          "40609195",
+          "paper_05239e99181e93852f102450",
+          "42577732",
+          "43089042",
+          "42591277",
+          "42492166",
+          "39527798"
+        ]
+      }
+    },
+    {
+      "id": "disorders",
+      "label": "Disorders and applications",
+      "classical": 3,
+      "modern": 58,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_49d01d980c91347f11c5a049",
+          "classical_cc90185e7b94beefdc262063",
+          "classical_e3c6e5a065b50b5522654ea6"
+        ],
+        "modern": [
+          "paper_05239e99181e93852f102450",
+          "42868872",
+          "41702252",
+          "42853356",
+          "42577732",
+          "43089042",
+          "paper_c80da54e0f922ee3748cee59",
+          "42167008"
+        ]
+      }
+    },
+    {
+      "id": "interventions",
+      "label": "Interventions",
+      "classical": 10,
+      "modern": 71,
+      "children": [],
+      "records": {
+        "classical": [
+          "classical_181f89558cb8b748e6b23125",
+          "classical_d230c5ddf1c21a8614a73e48",
+          "classical_2411e46b0b63a640896fb7a8",
+          "classical_6fac614ceb3d9b15dbbe44aa",
+          "classical_53795ead20ffccdb7ecc008a",
+          "classical_4b9e37cd7ffabd4072797dc8",
+          "classical_0c54d7ca299753721fc8212c",
+          "classical_29dc0c99658d5f2721b41f8c"
+        ],
+        "modern": [
+          "40609195",
+          "42088561",
+          "paper_05239e99181e93852f102450",
+          "42868872",
+          "41702252",
+          "42853356",
+          "41122582",
+          "42577732"
+        ]
+      }
+    },
+    {
+      "id": "outcomes",
+      "label": "Clinical outcomes",
+      "classical": 0,
+      "modern": 63,
+      "children": [],
+      "records": {
+        "classical": [],
+        "modern": [
+          "40609195",
+          "42088561",
+          "paper_05239e99181e93852f102450",
+          "42868872",
+          "41702252",
+          "42853356",
+          "41122582",
+          "42577732"
+        ]
+      }
+    }
+  ],
+  "gaps": [],
+  "questions": [],
+  "insights": [
+    "The index holds 66 classical passages and 82 research records for this topic.",
+    "12 of 82 records are labelled a randomized controlled trial, systematic review or meta-analysis."
+  ],
+  "source": "counted from the ANVESHA index; thresholds uncalibrated"
+}
