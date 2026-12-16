@@ -348,6 +348,85 @@ async function askResearchWithFallback(question, rag, grounded, fetchImpl, logge
   }
 }
 
+const IAST_HINTS = {
+  ashwagandha: "aśvagandhā", turmeric: "haridrā", curcumin: "haridrā", triphala: "triphalā",
+  brahmi: "brāhmī", guduchi: "guḍūcī", neem: "nimba", tulsi: "tulasī", ginger: "śuṇṭhī",
+  amla: "āmalakī", shatavari: "śatāvarī", ghee: "ghṛta", sleep: "nidrā", insomnia: "anidrā nidrā",
+  "brahma muhurta": "brāhme muhūrta", routine: "dinacaryā", dinacharya: "dinacaryā",
+  season: "ṛtucaryā", digestion: "agni jaṭharāgni", dosha: "doṣa", vata: "vāta", pitta: "pitta",
+  kapha: "kapha", prakriti: "prakṛti", rasayana: "rasāyana", panchakarma: "pañcakarma",
+  massage: "abhyaṅga", diet: "āhāra pathya", fever: "jvara", diabetes: "prameha madhumeha",
+  obesity: "sthaulya", arthritis: "āmavāta", skin: "tvak kuṣṭha", anxiety: "cittodvega manas",
+  stress: "cittodvega", memory: "medhya", heart: "hṛdaya", asthma: "śvāsa", cough: "kāsa",
+  immunity: "ojas", eye: "netra", hair: "keśa", toxin: "āma", herb: "auṣadha dravya"
+};
+
+const IAST_MARK = /[āīūṛṝḷḹṃḥṭḍṇśṣñṅ]/;
+
+function iastHints(question) {
+  const q = String(question || "").toLowerCase();
+  const out = [];
+  for (const key of Object.keys(IAST_HINTS)) {
+    if (!q.includes(key)) continue;
+    for (const term of IAST_HINTS[key].split(" ")) {
+      if (term && !out.includes(term)) out.push(term);
+    }
+  }
+  return out.slice(0, 8).join(" ");
+}
+
+async function modelSearchTerms(question, env, connectGradio, logger) {
+  let config;
+  try {
+    config = readChatConfig(env);
+  } catch {
+    return "";
+  }
+  const ask = `Give only search keywords for an Ayurveda text database. Write Sanskrit terms in IAST, no sentences, no explanation.\n\nQUESTION: ${question}`;
+  let timer;
+  try {
+    const text = await Promise.race([
+      (async () => {
+        const client = await connectGradio(new URL(config.apiUrl).origin, {});
+        const out = await client.predict("/research", { question: ask, sources: "" });
+        return out?.data?.[0];
+      })(),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("planner timeout")), 30000); })
+    ]);
+    const words = String(text || "").match(/[A-Za-zāīūṛṝḷḹṃḥṭḍṇśṣñṅ]{3,}/g) || [];
+    const picked = [];
+    for (const word of words) {
+      if (!IAST_MARK.test(word)) continue;
+      if (!picked.includes(word)) picked.push(word);
+      if (picked.length === 8) break;
+    }
+    if (picked.length) logger.info?.(`Query planner terms: ${picked.join(" ")}`);
+    return picked.join(" ");
+  } catch (error) {
+    logger.warn?.(`Query planner failed: ${error?.message || error}`);
+    return "";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function addClassical(question, result, rag, fetchImpl, env, connectGradio, logger) {
+  if (!/^(1|true|on|yes)$/i.test((env.AYURPARAM_CLASSICAL_SECOND_PASS || "").trim())) return result;
+  if ((result.classical_refs || []).length) return result;
+  const hints = (await modelSearchTerms(question, env, connectGradio, logger)) || iastHints(question);
+  if (!hints) return result;
+  try {
+    const second = await askResearch(hints, rag, fetchImpl);
+    const refs = second?.classical_refs || [];
+    if (!refs.length) return result;
+    logger.info?.(`Classical second pass: ${hints} -> ${refs.length} passages`);
+    return { ...result, classical_refs: refs, classical_query: hints };
+  } catch (error) {
+    logger.warn?.(`Classical second pass failed: ${error?.message || error}`);
+    return result;
+  }
+}
+
 async function writeAnswerFromSources(question, result, env, connectGradio, logger) {
   if (!/^(1|true|on|yes)$/i.test((env.AYURPARAM_MODEL_WRITES_ANSWER || "").trim())) return result;
   const passages = [
@@ -447,7 +526,7 @@ export function createChatHandler({
           send(res, 400, { error: "Please rephrase the question." });
           return;
         }
-        send(res, 200, await writeAnswerFromSources(question, result, env, connectGradio, logger));
+        send(res, 200, await writeAnswerFromSources(question, await addClassical(question, result, rag, fetchImpl, env, connectGradio, logger), env, connectGradio, logger));
       } catch (error) {
         if (isTimeout(error)) {
           logger.error(`AyurParam research API timed out after ${rag.timeoutMs} ms`);
