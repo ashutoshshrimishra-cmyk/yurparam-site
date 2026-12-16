@@ -438,7 +438,13 @@ export function createChatHandler({
       const work = (async () => {
         const options = hfToken ? { token: hfToken, hf_token: hfToken } : {};
         const client = await connectGradio(new URL(config.apiUrl).origin, options);
-        const result = await client.predict("/chat", { message: question });
+        let result;
+        try {
+          result = await client.predict("/chat", { message: question });
+        } catch (firstError) {
+          if (!/No endpoint matching/i.test(firstError?.message || "")) throw firstError;
+          result = await client.predict("/research", { question, sources: "" });
+        }
         const value = result?.data?.[0];
         if (typeof value !== "string" || !value.trim()) throw new UpstreamError("Gradio returned no answer");
         return value.trim();
