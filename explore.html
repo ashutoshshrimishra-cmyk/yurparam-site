@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="assets/explore.css?v=20">
   <link rel="stylesheet" href="assets/literature.css?v=1">
   <link rel="stylesheet" href="assets/lanes.css?v=1">
+  <link rel="stylesheet" href="assets/evidence-map.css?v=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&amp;display=swap" data-font="ss">
 <style data-font="ss">body, body * { font-family: "Source Sans 3", "Noto Sans Devanagari", sans-serif !important; }</style>
   <link rel="stylesheet" href="assets/personal.css?v=30">
@@ -129,6 +130,9 @@
           <button class="answer-tab" id="tab-evidence" type="button" role="tab" aria-selected="false" aria-controls="panel-evidence" data-tab="evidence">
             <svg><use href="#icon-network"></use></svg><span>Evidence Map</span>
           </button>
+          <button class="answer-tab" id="tab-topicmap" type="button" role="tab" aria-selected="false" aria-controls="panel-topicmap" data-tab="topicmap">
+            <svg><use href="#icon-network"></use></svg><span>Topic Map</span>
+          </button>
           <button class="answer-tab" id="tab-takeaways" type="button" role="tab" aria-selected="false" aria-controls="panel-takeaways" data-tab="takeaways">
             <svg><use href="#icon-list"></use></svg><span>Key Takeaways</span>
           </button>
@@ -246,6 +250,29 @@
             <span class="map-connector" aria-hidden="true"></span>
             <span class="map-node map-node--blue"><svg><use href="#icon-flask"></use></svg><strong>Research evidence</strong><small id="evSmall3">Appears after you ask a question</small></span>
           </div><div class="focused-grid" id="evGrid" data-h="h3"></div>
+        </section>
+
+        <section class="tab-panel focused-panel" id="panel-topicmap" role="tabpanel" aria-labelledby="tab-topicmap" hidden="">
+          <div class="tm">
+            <div class="tm-form">
+              <label for="tmSlug">Topic<select id="tmSlug" name="topic"><option value="">Choose a topic</option></select></label>
+              <p>Reads one file per topic from <code>/assets/evidence_maps/</code>. Every number below comes from that file. Gaps and questions are candidates, not findings.</p>
+            </div>
+            <p class="tm-status" id="tmStatus" hidden=""></p>
+            <div id="tmBody" hidden="">
+              <section id="tmCounts" aria-label="Topic and counts"></section>
+              <section class="tm-map-wrap" aria-label="Knowledge map"><div id="tmMap"></div></section>
+              <div class="tm-lower">
+                <section class="tm-box" id="tmRecords" aria-live="polite" aria-label="Records behind the selected node"></section>
+                <div class="tm">
+                  <section class="tm-box" id="tmEvidence" aria-label="Level of evidence"></section>
+                  <section class="tm-box" id="tmGaps" aria-label="Research gap candidates"></section>
+                  <section class="tm-box" id="tmQuestions" aria-label="Candidate research questions"></section>
+                  <section class="tm-box" id="tmInsights" aria-label="Insights"></section>
+                </div>
+              </div>
+            </div>
+          </div>
         </section>
 
         <section class="tab-panel focused-panel" id="panel-takeaways" role="tabpanel" aria-labelledby="tab-takeaways" hidden="">
@@ -425,6 +452,7 @@
   <script src="assets/live-panels.js?v=6"></script>
   <script src="assets/literature-panels.js?v=2"></script>
   <script src="assets/lanes-panel.js?v=1"></script>
+  <script src="assets/evidence-map.js?v=1"></script>
   <script src="assets/filters.js?v=1"></script>
   <script src="assets/upload-research.js?v=4"></script>
     <script src="assets/suggestions.js?v=1" defer=""></script>

@@ -81,6 +81,10 @@ describe("static routes", () => {
     ["/assets/explore.css", /^text\/css/],
     ["/assets/explore.js", /^text\/javascript/],
     ["/assets/cards-live.js", /^text\/javascript/],
+    ["/assets/evidence-map.js", /^text\/javascript/],
+    ["/assets/evidence-map.css", /^text\/css/],
+    ["/assets/evidence_maps/nidra.json", /^application\/json/],
+    ["/assets/evidence_maps/index.json", /^application\/json/],
     ["/assets/lanes-panel.js", /^text\/javascript/],
     ["/assets/lanes.css", /^text\/css/],
     ["/assets/suggestions.js", /^text\/javascript/],
@@ -96,6 +100,16 @@ describe("static routes", () => {
       assert.match(response.headers.get("content-type"), type);
     });
   }
+
+  it("serves only evidence map files with a plain name, and a missing map is a 404", async () => {
+    for (const path of ["/assets/evidence_maps/no-such-map.json", "/assets/evidence_maps/Bad.json", "/assets/evidence_maps/a.b.json",
+      "/assets/evidence_maps/%2e%2e%2f%2e%2e%2fserver.js", "/assets/evidence_maps/", "/assets/evidence_maps/nidra.txt",
+      "/data/evidence_maps/nidra.json", "/data/owner/README.md"]) {
+      assert.equal((await fetch(base + path)).status, 404, path);
+    }
+    const body = await (await fetch(`${base}/assets/evidence_maps/nidra.json`)).json();
+    assert.equal(body.slug, "nidra");
+  });
 
   it("returns 404 for unknown paths and traversal attempts", async () => {
     for (const path of ["/nope", "/explore/", "/server.js", "/assets/%2e%2e/server.js"]) {
