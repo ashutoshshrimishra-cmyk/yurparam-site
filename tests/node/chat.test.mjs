@@ -301,8 +301,9 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     assert.equal(calls[0].url, "https://example-rag.hf.space/search");
     assert.deepEqual(JSON.parse(calls[0].options.body), { question: "Brahma Muhurta" });
     assert.equal(calls[0].options.headers.Authorization, "Bearer TEST-RAG-TOKEN");
-    assert.deepEqual(Object.keys(res.payload), ["mode", "answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "withheld_records", "search_log", "emergency"]);
+    assert.deepEqual(Object.keys(res.payload), ["mode", "answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "withheld_records", "search_log", "emergency", "lanes"]);
     assert.equal(res.payload.mode, "retrieval_only");
+    assert.deepEqual(res.payload.lanes, { modern: { count: 1, second_pass: false, searched_as: null }, classical: { count: 1, second_pass: false, searched_as: null } });
     assert.equal(res.payload.emergency, null);
     assert.equal(res.payload.gap_candidates[0].status, "candidate");          // "verified" from upstream is not trusted
     assert.equal(res.payload.gap_candidates[0].coverage, undefined);
@@ -340,7 +341,8 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     const body = { answer: "", sources: [], classical_refs: [], findings: [], gaps: ["No modern study was retrieved for this question."] };
     const res = await call(createChatHandler({ fetchImpl: ragFetch({ body }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger }),
       { method: "POST", body: { data: ["xyz unknown"] } });
-    assert.deepEqual(res.payload, { ...body, gap_candidates: [], concept_bridges: [], withheld_records: null, search_log: null, mode: "retrieval_only", emergency: null });
+    assert.deepEqual(res.payload, { ...body, gap_candidates: [], concept_bridges: [], withheld_records: null, search_log: null, mode: "retrieval_only", emergency: null,
+      lanes: { modern: { count: 0, second_pass: false, searched_as: null }, classical: { count: 0, second_pass: false, searched_as: null } } });
   });
 
   it("maps upstream errors to fixed messages", async () => {

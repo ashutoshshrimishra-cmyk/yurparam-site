@@ -27,7 +27,11 @@ const files = new Map([
   ["/assets/literature-panels.js", { path: path.join(assetsPath, "literature-panels.js"), type: "text/javascript; charset=utf-8" }],
   ["/assets/literature.css", { path: path.join(assetsPath, "literature.css"), type: "text/css; charset=utf-8" }],
   ["/assets/filters.js", { path: path.join(assetsPath, "filters.js"), type: "text/javascript; charset=utf-8" }],
-  ["/assets/upload-research.js", { path: path.join(assetsPath, "upload-research.js"), type: "text/javascript; charset=utf-8" }]
+  ["/assets/upload-research.js", { path: path.join(assetsPath, "upload-research.js"), type: "text/javascript; charset=utf-8" }],
+  ["/assets/lanes-panel.js", { path: path.join(assetsPath, "lanes-panel.js"), type: "text/javascript; charset=utf-8" }],
+  ["/assets/lanes.css", { path: path.join(assetsPath, "lanes.css"), type: "text/css; charset=utf-8" }],
+  ["/assets/suggestions.js", { path: path.join(assetsPath, "suggestions.js"), type: "text/javascript; charset=utf-8" }],
+  ["/assets/demo_questions.json", { path: path.join(assetsPath, "demo_questions.json"), type: "application/json; charset=utf-8" }]
 ]);
 
 function sendJson(response, statusCode, payload) {

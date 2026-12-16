@@ -3,6 +3,8 @@
 Endpoints:
     GET  /health  → index and lexicon status (no secrets)
     POST /search  {"question": "...", "generate": false} → {mode, answer, sources, classical_refs, findings, gaps, meta}
+    POST /verify  {"answer": "...", "sources": [{number, text, ...}]} → the sentences of ``answer`` that survive claim_check
+                  (no model, no network; used by the website when AyurParam writes a summary from the retrieved passages)
 
 At start-up the private index dataset is downloaded with the Space secret HF_TOKEN
 (never logged), validated against rag/index_config.json, and opened with UnifiedIndex
@@ -164,6 +166,12 @@ class SearchRequest(BaseModel):
     generate: bool = False   # ask for a grounded answer; ignored (retrieval-only) unless the generator is on
 
 
+class VerifyRequest(BaseModel):
+    answer: str
+    sources: list[dict[str, Any]]   # {number, text, title?, study_type?, pmid?, doi?}; checked by hand in verify()
+    language: str | None = None
+
+
 class LiteratureRequest(BaseModel):
     question: str
     wait_s: float | None = None   # how long this call may wait for the databases; the search itself keeps running
@@ -199,6 +207,23 @@ async def search(request: SearchRequest) -> JSONResponse:
     except qr.QueryRejected as rejected:
         return JSONResponse(rejected.to_dict(), status_code=400)
     return JSONResponse(body)
+
+
+@app.post("/verify")
+def verify(request: VerifyRequest) -> JSONResponse:
+    """Deterministic sentence check of a summary written elsewhere from the numbered passages in ``sources``."""
+    if len(request.answer) > 6000 or len(request.sources) > 40:
+        return JSONResponse({"error": "too_large"}, status_code=413)
+    sources = []
+    for item in request.sources:
+        number, text = item.get("number"), item.get("text")
+        if not isinstance(number, int) or isinstance(number, bool) or not isinstance(text, str):
+            return JSONResponse({"error": "bad_sources"}, status_code=422)
+        if len(text) > 6000:
+            return JSONResponse({"error": "too_large"}, status_code=413)
+        sources.append({"number": number, "text": text, **{key: item[key] for key in ("title", "study_type", "pmid", "doi")
+                                                           if isinstance(item.get(key), str)}})
+    return JSONResponse(ra.verify_answer(request.answer, sources, language=request.language))
 
 
 @app.post("/literature")

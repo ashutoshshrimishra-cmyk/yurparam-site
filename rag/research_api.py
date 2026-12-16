@@ -42,6 +42,7 @@ import gap_engine as ge
 import study_extraction as se
 from citations import ClassicalCitationIndex
 from claim_check import split_claims
+from claim_check import verify_claims
 from generator import summarise
 
 RAG_DIR = Path(__file__).resolve().parent
@@ -57,6 +58,16 @@ def load_config(path: Path = DEFAULT_CONFIG) -> dict[str, Any]:
 def current_lanes(path: Path = REGISTRY) -> dict[str, dict[str, Any]]:
     registry = json.loads(path.read_text(encoding="utf-8"))
     return {s["source_id"]: dict(s["licence_lane"]) for s in registry["sources"]}
+
+
+def source_links(path: Path = REGISTRY) -> dict[str, str]:
+    """source_id → the page of the edition on GitHub (repository, ref and file from the registry); only https links."""
+    registry = json.loads(path.read_text(encoding="utf-8"))
+    links = {}
+    for entry in registry["sources"]:
+        if entry.get("repository") and entry.get("ref") and entry.get("file_path"):
+            links[str(entry["source_id"])] = f"https://github.com/{entry['repository']}/blob/{entry['ref']}/{entry['file_path']}"
+    return links
 
 
 class LaneOverrideIndex:
@@ -382,6 +393,7 @@ def build_response(
         else:
             _decide(screening, card, "included", "verified_classical_reference")
             classical_refs.append({
+                "url": _classical_links().get(str(card.get("source_id"))),
                 "work": reference.get("work"),
                 "reference": check.cite_as,
                 "canonical_reference": check.canonical_reference,
@@ -532,6 +544,18 @@ def build_response(
     }
 
 
+_CLASSICAL_LINKS: dict[str, str] = {}
+
+
+def _classical_links() -> dict[str, str]:
+    if not _CLASSICAL_LINKS:
+        try:
+            _CLASSICAL_LINKS.update(source_links())
+        except (OSError, ValueError, KeyError):
+            _CLASSICAL_LINKS["_unavailable"] = ""   # no links, but never an error in the response
+    return _CLASSICAL_LINKS
+
+
 def _label(language: str | None) -> str:
     """Fixed wording above a grounded answer, English or Hindi (Devanagari); Hinglish questions get English."""
     name = "hi" if language == "hi" else "en"
@@ -606,6 +630,40 @@ async def add_grounded_answer(
         return _fallback(response, "model_failed", detail="timeout")
     except Exception as error:  # noqa: BLE001 - the site must never break because of the model
         return _fallback(response, "model_failed", detail=type(error).__name__)
+
+
+def verify_answer(
+    answer: str,
+    sources: Sequence[Mapping[str, Any]],
+    *,
+    language: str | None = None,
+    semantic_support: Any | None = None,
+) -> dict[str, Any]:
+    """Check a model-written answer against the numbered passages it was written from; no model, no network.
+
+    ``sources``: ``{number, text, title?, study_type?, pmid?, doi?}``. Returns the sentences that survive
+    ``claim_check.verify_claims`` (each with the numbers it cites) and why the others were dropped. The caller
+    shows only the kept sentences. Sentences about a passage in another language than the claim (an English
+    sentence about a Sanskrit verse) cannot be matched word by word and are dropped unless they quote the verse.
+    """
+    cards = [
+        {"number": int(item["number"]), "chunk_id": f"v{int(item['number'])}", "title": item.get("title"),
+         "text": f"{item.get('title') or ''}. {item.get('text') or ''}".strip(". "),
+         "citation": {"pmid": item.get("pmid"), "doi": item.get("doi")},
+         "evidence": {"study_type": item.get("study_type") or "design_not_stated"}}
+        for item in sources
+    ]
+    verified = verify_claims(answer, cards, claim_language=language, semantic_support=semantic_support)
+    kept = [item for item in verified["claims"] if item.get("support_method") != "abstain"]   # "not enough evidence" is not an answer
+    claims = [{"text": _clean_sentence(item["text"]), "sources": list(item.get("cited") or [])} for item in kept]
+    return {
+        "claims": claims,
+        "answer": " ".join(item["text"] for item in claims),
+        "answer_label": _label(language) if claims else None,
+        "dropped": len(verified["dropped"]),
+        "dropped_reasons": sorted({str(item.get("reason")) for item in verified["dropped"]}),
+        "verifier": verified.get("verifier"),
+    }
 
 
 async def answer_question(

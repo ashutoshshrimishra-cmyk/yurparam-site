@@ -1,0 +1,173 @@
+{
+  "note": "Candidate sample questions. No dose, no treatment advice, no medical claims. Only the ones that return results from the live retrieval API go to assets/demo_questions.json (tools/check_demo_questions.mjs).",
+  "questions": [
+    {
+      "q": "What does research say about ashwagandha and sleep?",
+      "kind": "english"
+    },
+    {
+      "q": "Is ashwagandha associated with stress scores in studies?",
+      "kind": "english"
+    },
+    {
+      "q": "What do studies report on turmeric and inflammation?",
+      "kind": "english"
+    },
+    {
+      "q": "What is known about triphala and digestion?",
+      "kind": "english"
+    },
+    {
+      "q": "What does research say about brahmi and memory?",
+      "kind": "english"
+    },
+    {
+      "q": "What do studies report on guduchi and immunity?",
+      "kind": "english"
+    },
+    {
+      "q": "What do studies say about amla and antioxidant activity?",
+      "kind": "english"
+    },
+    {
+      "q": "What do studies report on tulsi and blood sugar?",
+      "kind": "english"
+    },
+    {
+      "q": "What is Dinacharya and what does research say about daily routines?",
+      "kind": "english"
+    },
+    {
+      "q": "What is Brahma Muhurta and what does research say about waking early?",
+      "kind": "english"
+    },
+    {
+      "q": "What does Ayurveda say about digestion and agni, and what do studies report?",
+      "kind": "english"
+    },
+    {
+      "q": "What are the three doshas and how are they studied in research?",
+      "kind": "english"
+    },
+    {
+      "q": "What is prakriti and how do studies assess it?",
+      "kind": "english"
+    },
+    {
+      "q": "What is Rasayana and what does research say about it?",
+      "kind": "english"
+    },
+    {
+      "q": "What is Panchakarma and what does research report about it?",
+      "kind": "english"
+    },
+    {
+      "q": "What does Ayurveda say about seasonal routines and Ritucharya?",
+      "kind": "english"
+    },
+    {
+      "q": "What do classical texts and studies say about abhyanga, oil massage?",
+      "kind": "english"
+    },
+    {
+      "q": "What does Ayurveda say about ghee in the diet, and what do studies report?",
+      "kind": "english"
+    },
+    {
+      "q": "What do studies report on pranayama and stress?",
+      "kind": "english"
+    },
+    {
+      "q": "What do Ayurvedic texts and studies say about meditation and sleep?",
+      "kind": "english"
+    },
+    {
+      "q": "What does Ayurveda say about obesity, and what do studies report?",
+      "kind": "english"
+    },
+    {
+      "q": "What is ama in Ayurveda and has it been studied?",
+      "kind": "english"
+    },
+    {
+      "q": "What do studies say about an Ayurvedic diet and metabolic health?",
+      "kind": "english"
+    },
+    {
+      "q": "What is ojas in Ayurveda and what do studies report on immunity?",
+      "kind": "english"
+    },
+    {
+      "q": "What do studies say about neem and skin health?",
+      "kind": "english"
+    },
+    {
+      "q": "What does research say about Ayurvedic herbs and memory?",
+      "kind": "english"
+    },
+    {
+      "q": "What do Ayurvedic texts say about fever, and what do studies report?",
+      "kind": "english"
+    },
+    {
+      "q": "What do Ayurvedic texts and studies say about arthritis?",
+      "kind": "english"
+    },
+    {
+      "q": "What do Ayurvedic texts and studies say about anxiety?",
+      "kind": "english"
+    },
+    {
+      "q": "What do Ayurvedic texts and studies say about asthma?",
+      "kind": "english"
+    },
+    {
+      "q": "nidrā and anidrā in Carakasaṃhitā",
+      "kind": "iast"
+    },
+    {
+      "q": "agni and jaṭharāgni in Carakasaṃhitā",
+      "kind": "iast"
+    },
+    {
+      "q": "doṣa theory in Carakasaṃhitā Sūtrasthāna",
+      "kind": "iast"
+    },
+    {
+      "q": "rasāyana in Carakasaṃhitā",
+      "kind": "iast"
+    },
+    {
+      "q": "dinacaryā in Aṣṭāṅgahṛdaya",
+      "kind": "iast"
+    },
+    {
+      "q": "ṛtucaryā in Aṣṭāṅgahṛdaya",
+      "kind": "iast"
+    },
+    {
+      "q": "ghṛta in Suśrutasaṃhitā",
+      "kind": "iast"
+    },
+    {
+      "q": "pañcakarma in Suśrutasaṃhitā",
+      "kind": "iast"
+    },
+    {
+      "q": "prakṛti in Carakasaṃhitā",
+      "kind": "iast"
+    },
+    {
+      "q": "What do studies and classical texts report on aśvagandhā and nidrā?",
+      "kind": "mixed"
+    },
+    {
+      "q": "What do studies and classical texts say about haridrā, turmeric?",
+      "kind": "mixed"
+    },
+    {
+      "q": "What do studies and classical texts say about triphalā and digestion?",
+      "kind": "mixed"
+    }
+  ]
+}

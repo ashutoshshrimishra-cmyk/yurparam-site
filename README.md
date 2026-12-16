@@ -388,6 +388,21 @@ Normal questions can get an answer written by AyurParam, **only from the sources
 - **To switch it on:** (1) start the research Space (`app_research.py`); (2) on the RAG host set `ANVESHA_GENERATOR_SPACE_URL=https://<space-host>.hf.space` and `HF_TOKEN`, and in `rag/generator_config.json` set `"enabled": true, "provider": "gradio_space"`, then restart the API (`/health` shows `generator`); (3) on Vercel set `AYURPARAM_GROUNDED_ANSWER=1` (optional `AYURPARAM_GROUNDED_TIMEOUT_MS`, default 25000 on top of the retrieval timeout) and redeploy. To switch it off again, remove any one of the three.
 - **What "checked" means:** a deterministic word-level check (citation, numbers, identifiers, design words, negation and direction against the best-matching source sentence). Its thresholds are uncalibrated and it is not an accuracy measure. It does not catch every wrong sentence; for example a sentence that is mostly supported but adds one wrong clause can pass.
 
+### 10.10 Two lanes, the AyurParam summary and sample questions
+
+One question can now show **Modern research** and **Ayurveda (classical)** side by side in the explorer (Integrated tab), with the AyurParam summary between them. Every study and every classical passage is linked; the Sanskrit text, work and verse reference, licence and SARIT attribution are shown for each classical passage; records in the licence-review lane appear only as "N records not displayed" with title, journal, year and link (never their text). Design: `docs/RESEARCH_API.md` ("Two lanes"), decisions D-96 to D-101.
+
+- **Switches (Vercel project settings or `.env.local`; both off by default):** `AYURPARAM_CLASSICAL_SECOND_PASS=1` (a lane that came back empty gets one more search; a lane that is already full is never searched again) and `AYURPARAM_MODEL_WRITES_ANSWER=1` (AyurParam writes a short summary from the retrieved passages; shown only after the RAG API's `POST /verify` kept the sentences). Optional: `AYURPARAM_MODEL_TIMEOUT_MS` (35000), `AYURPARAM_TOTAL_BUDGET_MS` (55000).
+- **The RAG API must be updated for two things:** `POST /verify` and the `url` of classical references (`rag/research_api.py`, `rag/agents.py`, `rag_space/app.py`). Until it is, the website still works: classical items show "edition link not provided", and a model summary is not shown (the line says it could not be checked). Update the EC2 / Space copy the usual way (10.5, 10.4); this repository does not deploy anything.
+- **If the model does not answer** the page shows exactly: `AyurParam model did not respond; showing retrieved evidence only.` and the retrieved evidence.
+- **Sample questions:** `tools/check_demo_questions.mjs` runs the candidates in `tools/demo_question_candidates.json` through the real `/api/chat` handler against the live retrieval API, keeps only the questions that returned results, writes `assets/demo_questions.json` (the chips in the chat and the explorer) and `docs/demo_questions.md` (counts per question). Until it has run, the chips are the old three and the document says "not measured yet".
+
+```bash
+node --env-file=.env.local tools/check_demo_questions.mjs
+```
+
+When running `npm test` in a shell that exported `.env.local`, the tests clear these switches themselves; if you see a failure in `tests/node/server.test.mjs`, run `env -u AYURPARAM_MODEL_WRITES_ANSWER -u AYURPARAM_CLASSICAL_SECOND_PASS -u AYURPARAM_GROUNDED_ANSWER npm test`.
+
 ## 11. Infrastructure limits
 
 **ZeroGPU and `data: null`.** ZeroGPU gives each signed-in account — or, for anonymous calls, each IP address — a small daily GPU quota. With a token in the proxy every request spends that account's quota; without one, every visitor arrives from Vercel's IP and shares one anonymous quota. Gradio hides the real error on its API, so only `data: null` is visible (the Space launches with `show_error=True`; each call reserves 30 s of GPU, `@spaces.GPU(duration=30)`).
