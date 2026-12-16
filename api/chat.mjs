@@ -348,6 +348,44 @@ async function askResearchWithFallback(question, rag, grounded, fetchImpl, logge
   }
 }
 
+async function writeAnswerFromSources(question, result, env, connectGradio, logger) {
+  if (!/^(1|true|on|yes)$/i.test((env.AYURPARAM_MODEL_WRITES_ANSWER || "").trim())) return result;
+  const passages = [
+    ...(result.classical_refs || []).map((c) => `${c.work || ""} ${c.reference || ""}: ${c.text || ""}`),
+    ...(result.sources || []).map((m) => `${m.title || ""} (${m.year || ""})`)
+  ].filter((line) => line.trim().length > 3).join("\n").slice(0, 3000);
+  if (!passages) return result;
+  let config;
+  try {
+    config = readChatConfig(env);
+  } catch {
+    return { ...result, model_status: "not_configured" };
+  }
+  let timer;
+  try {
+    const text = await Promise.race([
+      (async () => {
+        const client = await connectGradio(new URL(config.apiUrl).origin, {});
+        const out = await client.predict("/research", { question, sources: passages });
+        return out?.data?.[0];
+      })(),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("model timeout")), 120000); })
+    ]);
+    if (typeof text !== "string" || !text.trim()) throw new Error("the model returned no text");
+    logger.info?.("AyurParam wrote the answer from retrieved sources");
+    return { ...result, answer: text.trim(), mode: "research", model_status: "working" };
+  } catch (error) {
+    logger.warn?.(`AyurParam model did not answer: ${error?.message || error}`);
+    return {
+      ...result,
+      model_status: "not_working",
+      answer: `AyurParam model did not respond; showing retrieved evidence only.\n\n${result.answer || ""}`.trim()
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function isTimeout(error) {
   return error?.name === "TimeoutError" || error?.name === "AbortError";
 }
@@ -409,7 +447,7 @@ export function createChatHandler({
           send(res, 400, { error: "Please rephrase the question." });
           return;
         }
-        send(res, 200, result);
+        send(res, 200, await writeAnswerFromSources(question, result, env, connectGradio, logger));
       } catch (error) {
         if (isTimeout(error)) {
           logger.error(`AyurParam research API timed out after ${rag.timeoutMs} ms`);
