@@ -1,0 +1,5 @@
+{
+  "measured_at": null,
+  "note": "Not measured yet. Run: node --env-file=.env.local tools/check_demo_questions.mjs  (it fills this file and docs/demo_questions.md from the live retrieval API).",
+  "questions": []
+}

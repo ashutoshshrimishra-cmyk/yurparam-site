@@ -5,6 +5,7 @@ Code: `rag/research_api.py` + `rag/research_api_config.json` (core), `rag_space/
 ## Endpoints
 
 - `GET /health`: `{ready, error, index_repo, audience, index_built_at, index_chunks, lexicon, classical_lanes, mode}`
+- `POST /verify` `{"answer", "sources": [{"number", "text", "title?", "study_type?", "pmid?", "doi?"}], "language?"}` → `{claims: [{text, sources}], answer, answer_label, dropped, dropped_reasons, verifier}`: the sentences of `answer` that survive `claim_check.verify_claims` against `sources` (no model, no network; 413 over 6000 characters or 40 sources; 422 for a malformed source). Used by the website proxy for the summary it asked AyurParam to write ("Two lanes" below).
 - `POST /search` `{"question": "...", "generate": false}` → 200 with the body below; `generate` is optional (default `false`) and only asks for a grounded answer (see "Grounded answer"); 400 `{error, message}` for an invalid question; 422 for a malformed body; 503 `{error: "index_not_ready"}` while starting.
 
 ```json
@@ -12,7 +13,7 @@ Code: `rag/research_api.py` + `rag/research_api_config.json` (core), `rag_space/
   "mode": "retrieval_only",
   "answer": "fixed-template sentence, or \"\" when nothing was retrieved",
   "sources": [{"number": 1, "title": "", "journal": null, "year": 2024, "study_type": "rct", "url": "https://…", "pmid": "", "doi": "", "abstract_only": false}],
-  "classical_refs": [{"work": "", "reference": "AH Sū. 2.1 (SARIT Ah.1.2.001)", "text": "", "licence": "CC-BY-SA-3.0", "attribution": ""}],
+  "classical_refs": [{"url": "https://github.com/…/blob/…/edition.xml or null", "work": "", "reference": "AH Sū. 2.1 (SARIT Ah.1.2.001)", "text": "", "licence": "CC-BY-SA-3.0", "attribution": ""}],
   "findings": [{"text": "verbatim sentence from source [n]", "source": 1}],
   "gaps": ["fixed sentences chosen by rules"],
   "meta": {"route": "", "audience": "public", "mode": "retrieval_only", "expansions": [], "classical_withheld_by_licence": 0}
@@ -57,6 +58,33 @@ Rules:
 5. The website proxy sends `generate: true` only when `AYURPARAM_GROUNDED_ANSWER=1`. It shows `grounded_answer` only if every sentence cites a displayed source and `answer` is exactly those sentences; if the call fails it asks again without `generate`.
 
 To switch it on (owner decision, nothing is deployed by the code): (1) the research Space (`app_research.py`, Gradio endpoint `research`) must be running; (2) on the RAG host set `ANVESHA_GENERATOR_SPACE_URL` (its `https://….hf.space` address) and `HF_TOKEN`, and in `rag/generator_config.json` set `"enabled": true` and `"provider": "gradio_space"`; (3) on Vercel set `AYURPARAM_GROUNDED_ANSWER=1`. `GET /health` shows `generator: "on (gradio_space)"` or the reason it is off.
+
+## Two lanes and the AyurParam summary in the website proxy (16 Dec 2026; both parts off by default)
+
+`api/chat.mjs` + `api/lanes.mjs`. Tests: `tests/node/lanes.test.mjs`, `tests/node/demo_questions.test.mjs`, `rag/tests/test_verify_and_links.py`.
+
+**Both lanes.** `/search` is called once with the question. With `AYURPARAM_CLASSICAL_SECOND_PASS=1`, a lane that came back empty gets one more `/search`, worded for that lane (decision D-96):
+
+| First search returned | Second search |
+|---|---|
+| both lanes | none (normal questions stay one search) |
+| modern only | classical: IAST words of the question + work names + fixed English→IAST list; if the list has none, AyurParam proposes IAST words (10 s) |
+| classical only (question has IAST) | modern: English words of the question + English for its IAST words; if none, AyurParam proposes English words |
+| neither, question has IAST | both, at the same time |
+| emergency route | none |
+
+A second search that fails or finds nothing leaves the first result as it was. The merged response takes each lane from the search that supplied it, keeps gap lines of the right lane only (no "No classical passage was retrieved" next to a classical passage), rebuilds the fixed retrieval line with the same wording, and adds `lanes`: `{modern: {count, second_pass, searched_as}, classical: {…}}`. `classical_refs[].url` links the edition (GitHub page from the source registry; `null` if unknown).
+
+**Summary.** With `AYURPARAM_MODEL_WRITES_ANSWER=1`, AyurParam (Gradio `/research`) writes from numbered passages: `[n]` = the displayed studies (title, journal, year, PMID, type, and their retrieved sentences), then the classical passages (numbers continue after the studies). Nothing else goes to the model: no review-lane record, no abstract. The proxy sends the text and the same passages to `POST /verify`. Outcomes:
+
+- sentences kept → `mode: "grounded_answer"`, `answer`, `answer_label`, `grounded_claims`, `retrieval_answer`, `model_status: "working"`;
+- model gave no text, failed or timed out → `mode: "retrieval_only"`, `model_status: "not_working"`, `answer` begins with `AyurParam model did not respond; showing retrieved evidence only.`;
+- model answered but nothing survived or `/verify` is unavailable (for example the RAG side is not yet updated) → the model text is **not** shown, `model_status: "unchecked"`, `answer` begins with a line saying so;
+- nothing retrieved or an emergency answer → the model is not called; an answer already checked on the RAG side (`AYURPARAM_GROUNDED_ANSWER`) is kept and the model is not called again.
+
+The check is lexical and its thresholds are uncalibrated. An English sentence about a Sanskrit passage cannot be matched word by word, so such sentences are mostly dropped unless they quote the passage.
+
+Time budget: `AYURPARAM_TOTAL_BUDGET_MS` (default 55000), second search at most 12 s, `AYURPARAM_MODEL_TIMEOUT_MS` (default 35000), check at most 8 s.
 
 ## Rules (no model writes any field)
 

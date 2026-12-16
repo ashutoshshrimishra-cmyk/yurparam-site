@@ -1,0 +1,252 @@
+// Two evidence lanes for one question: "modern" (studies) and "classical" (Sanskrit passages).
+// Pure helpers, no network: which lane is missing, what to search for it, and how to merge the passes.
+// The first search uses the question as written; a second search runs only for a lane that came back empty
+// (api/chat.mjs), so questions that already return both lanes stay as fast as before.
+
+// English / romanised word → IAST search terms for the classical index. Fixed list, not a model output.
+export const IAST_HINTS = {
+  ashwagandha: "aśvagandhā", turmeric: "haridrā", curcumin: "haridrā", triphala: "triphalā",
+  brahmi: "brāhmī", guduchi: "guḍūcī", neem: "nimba", tulsi: "tulasī", ginger: "śuṇṭhī",
+  amla: "āmalakī", shatavari: "śatāvarī", ghee: "ghṛta", sleep: "nidrā", insomnia: "anidrā nidrā",
+  "brahma muhurta": "brāhme muhūrta", routine: "dinacaryā", dinacharya: "dinacaryā",
+  season: "ṛtucaryā", digestion: "agni jaṭharāgni", dosha: "doṣa", vata: "vāta", pitta: "pitta",
+  kapha: "kapha", prakriti: "prakṛti", rasayana: "rasāyana", panchakarma: "pañcakarma",
+  massage: "abhyaṅga", diet: "āhāra pathya", fever: "jvara", diabetes: "prameha madhumeha",
+  obesity: "sthaulya", arthritis: "āmavāta", skin: "tvak kuṣṭha", anxiety: "cittodvega manas",
+  stress: "cittodvega", memory: "medhya", heart: "hṛdaya", asthma: "śvāsa", cough: "kāsa",
+  immunity: "ojas", eye: "netra", hair: "keśa", toxin: "āma", herb: "auṣadha dravya"
+};
+
+export const IAST_MARK = /[āīūṛṝḷḹṃḥṭḍṇśṣñṅ]/i;
+
+const MAX_TERMS = 8;
+const WORD = /[\p{L}\p{M}]+/gu;
+
+// Function words and the names of classical works. They do not help a search of the other lane.
+const STOP = new Set(`a an and are as at be been being but by can could did do does for from had has have how i if in into is it its
+may me more my no not of on or our should so some than that the their them then there these they this those to was we were what
+when where which who whom whose why will with within would you your about according tell explain say says said describe describes
+described mention mentions mentioned text texts classical ancient`.split(/\s+/));
+const WORK_NAMES = new Set(`caraka charaka carakasamhita caraksamhita susruta sushruta suśruta suśrutasaṃhitā vagbhata vāgbhaṭa vagbhaṭa
+ashtanga astanga aṣṭāṅga hridaya hṛdaya samhita saṃhitā sutrasthana sūtrasthāna`.split(/\s+/));
+
+const fold = (value) => String(value || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+function tokens(question) {
+  return (String(question || "").normalize("NFC").match(WORD) || []).map((word) => word.toLowerCase());
+}
+
+const unique = (items) => [...new Set(items)];
+
+export function iastTokens(question) {
+  return unique(tokens(question).filter((word) => IAST_MARK.test(word) && word.length >= 3));
+}
+
+export function englishTokens(question) {
+  return unique(tokens(question).filter((word) => !IAST_MARK.test(word) && word.length >= 3
+    && /^[a-z]+$/.test(word) && !STOP.has(word) && !WORK_NAMES.has(word)));
+}
+
+function workTokens(question) {
+  return unique(tokens(question).filter((word) => WORK_NAMES.has(word) || WORK_NAMES.has(fold(word))));
+}
+
+// English key found in the question: a word that starts with it ("sleep" finds "sleeping", "herb" finds "herbal"), or the
+// phrase at the start of a word. Never inside a word, so "hair" does not match "chair".
+function hintKeys(question) {
+  const words = tokens(question);
+  const text = ` ${words.join(" ")}`;
+  return Object.keys(IAST_HINTS).filter((key) => (key.includes(" ") ? text.includes(` ${key}`) : words.some((word) => word.startsWith(key))));
+}
+
+// IAST terms for the English words of a question (up to 8, space separated). Same result shape as before: a string.
+export function iastHints(question) {
+  const out = [];
+  for (const key of hintKeys(question)) {
+    for (const term of IAST_HINTS[key].split(" ")) if (term && !out.includes(term)) out.push(term);
+  }
+  return out.slice(0, MAX_TERMS).join(" ");
+}
+
+// IAST term (accents ignored) → the English key it came from, for questions that are written in IAST only.
+const REVERSE = (() => {
+  const map = new Map();
+  for (const [key, value] of Object.entries(IAST_HINTS)) {
+    for (const term of value.split(" ")) if (term && !map.has(fold(term))) map.set(fold(term), key);
+  }
+  return map;
+})();
+
+// Search text for the classical lane: the IAST words of the question, the work names it mentions, then the terms
+// for its English words. "" when there is nothing to search with.
+export function classicalQuery(question) {
+  const fromHints = iastHints(question).split(" ").filter(Boolean);
+  return unique([...iastTokens(question), ...workTokens(question), ...fromHints]).slice(0, MAX_TERMS).join(" ");
+}
+
+// Search text for the modern lane. Only questions that contain IAST words need it (the first search was written for
+// English); an English question that found no study would just repeat itself. "" means: do not search again.
+export function modernQuery(question) {
+  const iast = iastTokens(question);
+  if (!iast.length) return "";
+  const reversed = iast.map((word) => REVERSE.get(fold(word))).filter(Boolean);
+  const words = unique([...englishTokens(question), ...reversed]).slice(0, 10);
+  return words.length ? words.join(" ") : "";
+}
+
+export function laneState(result) {
+  return {
+    modern: Array.isArray(result?.sources) ? result.sources.length : 0,
+    classical: Array.isArray(result?.classical_refs) ? result.classical_refs.length : 0
+  };
+}
+
+// Which second passes are worth running. Never for an emergency answer.
+export function planPasses(question, result) {
+  if (!result || result.emergency || result.rejected) return { classical: "", modern: "", wantsClassical: false, wantsModern: false };
+  const have = laneState(result);
+  const same = (query) => fold(query).replace(/\s+/g, " ").trim() === fold(question).replace(/\s+/g, " ").trim();
+  const classical = have.classical ? "" : classicalQuery(question);
+  const modern = have.modern ? "" : modernQuery(question);
+  return {
+    classical: classical && !same(classical) ? classical : "",
+    modern: modern && !same(modern) ? modern : "",
+    // The model may propose search terms for an empty lane when the fixed lists have none.
+    wantsClassical: have.classical === 0,
+    wantsModern: have.modern === 0 && iastTokens(question).length > 0
+  };
+}
+
+// A gap line belongs to a lane by its wording (these lines are fixed templates in rag/research_api_config.json).
+export function gapLane(line) {
+  const value = String(line || "");
+  if (/classical/i.test(value)) return "classical";
+  if (/^No retrieved source covers the question|^The retrieved sources are related but cover only part/.test(value)) return "overall";
+  if (/^Some retrieval steps did not finish/.test(value)) return "partial";
+  return "modern";
+}
+
+// The fixed retrieval line, same words as answer_template / answer_finding_template / public_review_metadata.answer_text
+// in rag/research_api_config.json (tests/node/lanes.test.mjs compares them with that file).
+export function retrievalLine(result) {
+  const studies = result.sources?.length || 0;
+  const passages = result.classical_refs?.length || 0;
+  let answer = "";
+  if (studies || passages) {
+    answer = `Retrieved ${studies} ${studies === 1 ? "modern study" : "modern studies"} and ${passages} ${passages === 1 ? "classical passage" : "classical passages"}; see the sources below. This is a retrieval result, not a generated summary.`;
+    const first = (result.findings || [])[0];
+    if (first && Number.isInteger(first.source)) answer += ` First reported result, quoted from [${first.source}]: "${first.text}"`;
+  }
+  const label = result.withheld_records?.label;
+  if (label) answer = `${answer} ${label}; for these only the title, journal, year and link are listed, not the abstract.`.trim();
+  return answer;
+}
+
+const bridgeKey = (item) => `${item.classical_term}|${item.modern_term}`;
+
+// Combine the first search with the classical and/or modern pass. Each lane's fields come from the pass that supplied the lane,
+// so numbers, findings and gap lines never mix. A pass that found nothing leaves the lane as the first search had it.
+export function mergeLanes(first, { classical = null, modern = null, classicalQuery: cq = "", modernQuery: mq = "" } = {}) {
+  const useClassical = Boolean(classical && (classical.classical_refs || []).length);
+  const useModern = Boolean(modern && (modern.sources || []).length);
+  const merged = { ...first };
+  const gaps = { modern: [], classical: [], partial: [] };
+  const sortGaps = (list, into) => {
+    for (const line of list || []) {
+      const lane = gapLane(line);
+      if (lane === "classical" || lane === "modern" || lane === "partial") into[lane].push(line);
+    }
+  };
+  const fromFirst = { modern: [], classical: [], partial: [] };
+  sortGaps(first.gaps, fromFirst);
+  const fromClassical = { modern: [], classical: [], partial: [] };
+  sortGaps(classical?.gaps, fromClassical);
+  const fromModern = { modern: [], classical: [], partial: [] };
+  sortGaps(modern?.gaps, fromModern);
+
+  if (useClassical) merged.classical_refs = classical.classical_refs;
+  if (useModern) {
+    merged.sources = modern.sources;
+    merged.findings = modern.findings || [];
+    merged.gap_candidates = modern.gap_candidates || [];
+    merged.withheld_records = modern.withheld_records || null;
+    const seen = new Set((first.concept_bridges || []).map(bridgeKey));
+    merged.concept_bridges = [...(first.concept_bridges || []), ...(modern.concept_bridges || []).filter((item) => !seen.has(bridgeKey(item)))];
+  }
+  gaps.modern = useModern ? fromModern.modern : fromFirst.modern;
+  gaps.classical = classical ? fromClassical.classical : fromFirst.classical;   // the pass that searched for this lane knows best
+  gaps.partial = fromFirst.partial;
+  const changed = useClassical || useModern;
+  // After a merge the overall-tier lines of the first search are no longer a statement about what is shown: left out.
+  merged.gaps = changed ? [...gaps.modern, ...gaps.classical, ...gaps.partial] : (first.gaps || []);
+
+  if (changed) {
+    // Sentences written by the RAG side cite the first search's sources; they stay only while those sources are unchanged.
+    if (merged.mode === "grounded_answer" && !useModern) {
+      // keep the grounded answer as it is
+    } else {
+      merged.mode = "retrieval_only";
+      merged.answer = retrievalLine(merged);
+      delete merged.answer_label;
+      delete merged.grounded_claims;
+    }
+  }
+  merged.lanes = {
+    modern: { count: (merged.sources || []).length, second_pass: useModern, searched_as: modern ? mq : null },
+    classical: { count: (merged.classical_refs || []).length, second_pass: useClassical, searched_as: classical ? cq : null }
+  };
+  return merged;
+}
+
+const STUDY_TYPE_WORDS = {
+  rct: "randomized controlled trial", clinical_trial: "clinical trial", meta_analysis: "meta-analysis",
+  systematic_review: "systematic review", review: "review", case_report: "case report",
+  observational: "observational study", trial_protocol: "trial protocol"
+};
+
+const clip = (value, max) => (value.length > max ? `${value.slice(0, Math.max(0, max - 1)).trimEnd()}…` : value);
+
+// The numbered passages AyurParam writes its summary from, and the same list for the sentence check. Modern studies keep their
+// own numbers [1]..[n]; classical passages continue after them, the way the explorer numbers them. Text is limited to what is
+// already public: the retrieved sentences of displayed studies (never an abstract of a licence-review record, those are not in
+// ``sources``) and the cleared Sanskrit passage. Layout follows rag/research_prompt.py (v2 source block).
+export function numberedPassages(result, { maxChars = 3000 } = {}) {
+  const modern = result.sources || [];
+  const classical = result.classical_refs || [];
+  const total = Math.max(1, modern.length + classical.length);
+  const share = Math.floor(maxChars / total);
+  const bySource = new Map();
+  for (const finding of result.findings || []) {
+    if (!finding || !Number.isInteger(finding.source) || typeof finding.text !== "string") continue;
+    bySource.set(finding.source, [...(bySource.get(finding.source) || []), finding.text]);
+  }
+  const items = [];
+  modern.forEach((source, index) => {
+    const number = Number.isInteger(source.number) ? source.number : index + 1;
+    const body = (bySource.get(number) || []).join(" ").trim();
+    if (!body && !source.title) return;
+    const head = [
+      String(source.title || "").replace(/\.$/, ""),
+      [source.journal, source.year].filter(Boolean).join(", "),
+      source.pmid ? `PMID ${source.pmid}` : "",
+      `Publication type (metadata or title): ${STUDY_TYPE_WORDS[source.study_type] || "not specified in metadata"}`
+    ].filter(Boolean).join(". ");
+    items.push({
+      number, kind: "modern", title: source.title || null, study_type: source.study_type || null,
+      pmid: source.pmid || null, doi: source.doi || null,
+      block: `[${number}] ${head}.\nAbstract: ${clip(body, Math.max(80, share - head.length - 20))}`,
+      text: body
+    });
+  });
+  classical.forEach((ref, index) => {
+    if (!ref.text) return;
+    const number = modern.length + index + 1;
+    const head = [ref.work, ref.reference].filter(Boolean).join(" ");
+    items.push({
+      number, kind: "classical", title: head || null, study_type: null, pmid: null, doi: null,
+      block: `[${number}] ${head}.\nText: ${clip(ref.text, Math.max(80, share - head.length - 20))}`,
+      text: ref.text
+    });
+  });
+  return { items, text: items.map((item) => item.block).join("\n\n").slice(0, maxChars + 400) };
+}

@@ -49,6 +49,7 @@ def _card(hit: Any, query_variant: str) -> dict[str, Any]:
         "chunk_id": chunk["chunk_id"],
         "record_id": chunk["record_id"],
         "collection": chunk["collection"],
+        "source_id": chunk.get("source_id"),   # which registered edition the passage came from (used for its link)
         "rank": hit.rank,
         "score": hit.score,
         "score_scope": hit.score_scope,

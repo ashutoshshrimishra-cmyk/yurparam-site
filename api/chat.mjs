@@ -1,6 +1,8 @@
 // Proxy between the website and the AyurParam Gradio Space.
 // Shared by the Vercel function (default export) and the local server (server.js).
 
+import { IAST_MARK, englishTokens, mergeLanes, numberedPassages, planPasses } from "./lanes.mjs";
+
 export const DEFAULT_CHAT_API_URL = "https://25f3001314-ayurparam-api.hf.space/gradio_api/call/chat";
 export const DEFAULT_CHAT_TIMEOUT_MS = 55_000;
 export const DEFAULT_RAG_TIMEOUT_MS = 20_000;
@@ -174,7 +176,8 @@ export function sanitizeResearch(payload) {
         reference: text(item.reference, 200),
         text: text(item.text, 2000),
         licence: text(item.licence, 60),
-        attribution: text(item.attribution, 600)
+        attribution: text(item.attribution, 600),
+        url: httpsUrl(item.url)   // the edition on GitHub, from the source registry; null when the registry has none
       })),
     findings: list(payload.findings, 12)
       .filter((item) => item && typeof item === "object" && typeof item.text === "string")
@@ -348,120 +351,193 @@ async function askResearchWithFallback(question, rag, grounded, fetchImpl, logge
   }
 }
 
-const IAST_HINTS = {
-  ashwagandha: "aśvagandhā", turmeric: "haridrā", curcumin: "haridrā", triphala: "triphalā",
-  brahmi: "brāhmī", guduchi: "guḍūcī", neem: "nimba", tulsi: "tulasī", ginger: "śuṇṭhī",
-  amla: "āmalakī", shatavari: "śatāvarī", ghee: "ghṛta", sleep: "nidrā", insomnia: "anidrā nidrā",
-  "brahma muhurta": "brāhme muhūrta", routine: "dinacaryā", dinacharya: "dinacaryā",
-  season: "ṛtucaryā", digestion: "agni jaṭharāgni", dosha: "doṣa", vata: "vāta", pitta: "pitta",
-  kapha: "kapha", prakriti: "prakṛti", rasayana: "rasāyana", panchakarma: "pañcakarma",
-  massage: "abhyaṅga", diet: "āhāra pathya", fever: "jvara", diabetes: "prameha madhumeha",
-  obesity: "sthaulya", arthritis: "āmavāta", skin: "tvak kuṣṭha", anxiety: "cittodvega manas",
-  stress: "cittodvega", memory: "medhya", heart: "hṛdaya", asthma: "śvāsa", cough: "kāsa",
-  immunity: "ojas", eye: "netra", hair: "keśa", toxin: "āma", herb: "auṣadha dravya"
+// ---------------------------------------------------------------------------------------------------------------------------
+// Two lanes and the AyurParam summary. See api/lanes.mjs for the pure parts (queries, merge, passages).
+//
+//   AYURPARAM_CLASSICAL_SECOND_PASS=1   a lane that came back empty gets one more search written for it: classical (IAST terms
+//                                       from the question, the fixed word list, else AyurParam-planned terms) or modern (English
+//                                       words of a question that contains IAST). A lane that already has results is never searched
+//                                       again, so ordinary questions cost one search.
+//   AYURPARAM_MODEL_WRITES_ANSWER=1     AyurParam writes a short summary from the retrieved passages only; the RAG API's
+//                                       POST /verify keeps only the sentences that survive claim_check. Nothing else is shown.
+//   AYURPARAM_MODEL_TIMEOUT_MS          how long the summary may take (default 35000, at most what is left of the request budget)
+//   AYURPARAM_TOTAL_BUDGET_MS           whole-request budget (default 55000; Vercel stops a function at 60 s)
+// ---------------------------------------------------------------------------------------------------------------------------
+export const MODEL_NO_RESPONSE_LINE = "AyurParam model did not respond; showing retrieved evidence only.";
+export const MODEL_UNCHECKED_LINE = "AyurParam's summary could not be checked against the retrieved passages, so it is not shown; showing retrieved evidence only.";
+export const DEFAULT_MODEL_TIMEOUT_MS = 35_000;
+export const SECOND_PASS_TIMEOUT_MS = 12_000;
+const PLANNER_TIMEOUT_MS = 10_000;
+const VERIFY_TIMEOUT_MS = 8_000;
+
+const switchOn = (env, name) => /^(1|true|on|yes)$/i.test(String(env[name] || "").trim());
+
+// Returns a function that says how many ms of the request budget are left.
+function budgetLeft(env, started) {
+  const raw = Number(String(env.AYURPARAM_TOTAL_BUDGET_MS || "").trim());
+  const total = Number.isInteger(raw) && raw >= 10_000 ? Math.min(raw, 170_000) : MAX_RESEARCH_TOTAL_MS;
+  return () => total - (Date.now() - started);
+}
+
+function modelTimeoutMs(env) {
+  const raw = Number(String(env.AYURPARAM_MODEL_TIMEOUT_MS || "").trim());
+  return Number.isInteger(raw) && raw >= 1000 ? Math.min(raw, 170_000) : DEFAULT_MODEL_TIMEOUT_MS;
+}
+
+// One call to the AyurParam Space (Gradio endpoint /research: question + sources text). The HF token goes to *.hf.space only.
+async function callResearchModel(question, sources, env, connectGradio, timeoutMs) {
+  const config = readChatConfig(env);
+  const hfToken = new URL(config.apiUrl).hostname.endsWith(".hf.space") ? (env.HF_TOKEN || "").trim() : "";
+  const options = hfToken ? { token: hfToken, hf_token: hfToken } : {};
+  let timer;
+  try {
+    const work = (async () => {
+      const client = await connectGradio(new URL(config.apiUrl).origin, options);
+      const out = await client.predict("/research", { question, sources });
+      return out?.data?.[0];
+    })();
+    work.catch(() => {}); // a late failure after the deadline must not become an unhandled rejection
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(Object.assign(new Error("model timeout"), { name: "TimeoutError" })), timeoutMs);
+    });
+    return await Promise.race([work, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const PLANNER_ASK = {
+  classical: "Give only search keywords for an Ayurveda text database. Write Sanskrit terms in IAST, no sentences, no explanation.",
+  modern: "Give only English search keywords for a medical literature database. No sentences, no explanation."
 };
 
-const IAST_MARK = /[āīūṛṝḷḹṃḥṭḍṇśṣñṅ]/;
-
-function iastHints(question) {
-  const q = String(question || "").toLowerCase();
-  const out = [];
-  for (const key of Object.keys(IAST_HINTS)) {
-    if (!q.includes(key)) continue;
-    for (const term of IAST_HINTS[key].split(" ")) {
-      if (term && !out.includes(term)) out.push(term);
-    }
-  }
-  return out.slice(0, 8).join(" ");
-}
-
-async function modelSearchTerms(question, env, connectGradio, logger) {
-  let config;
+// AyurParam proposes search words for an empty lane. Only words that fit the lane are kept (IAST for classical, plain English
+// for modern); the model's own instruction text is removed, so an echo of the request gives nothing.
+async function modelSearchTerms(question, lane, env, connectGradio, logger, timeoutMs = PLANNER_TIMEOUT_MS) {
   try {
-    config = readChatConfig(env);
-  } catch {
+    const text = String(await callResearchModel(`${PLANNER_ASK[lane]}\n\nQUESTION: ${question}`, "", env, connectGradio, timeoutMs) || "");
+    const echoed = new Set(PLANNER_ASK[lane].toLowerCase().match(/[a-z]+/g) || []);
+    const picked = lane === "modern"
+      ? englishTokens(text).filter((word) => !echoed.has(word))
+      : [...new Set((text.match(/[A-Za-zāīūṛṝḷḹṃḥṭḍṇśṣñṅ]{3,}/g) || []).filter((word) => IAST_MARK.test(word)))];
+    const terms = picked.slice(0, 8).join(" ");
+    if (terms) logger.info?.(`Query planner (${lane}) terms: ${terms}`);
+    return terms;
+  } catch (error) {
+    logger.warn?.(`Query planner (${lane}) failed: ${error?.message || error}`);
     return "";
   }
-  const ask = `Give only search keywords for an Ayurveda text database. Write Sanskrit terms in IAST, no sentences, no explanation.\n\nQUESTION: ${question}`;
-  let timer;
-  try {
-    const text = await Promise.race([
-      (async () => {
-        const client = await connectGradio(new URL(config.apiUrl).origin, {});
-        const out = await client.predict("/research", { question: ask, sources: "" });
-        return out?.data?.[0];
-      })(),
-      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("planner timeout")), 30000); })
-    ]);
-    const words = String(text || "").match(/[A-Za-zāīūṛṝḷḹṃḥṭḍṇśṣñṅ]{3,}/g) || [];
-    const picked = [];
-    for (const word of words) {
-      if (!IAST_MARK.test(word)) continue;
-      if (!picked.includes(word)) picked.push(word);
-      if (picked.length === 8) break;
+}
+
+// Second search for a lane that came back empty (only when AYURPARAM_CLASSICAL_SECOND_PASS is on). Never throws: any problem
+// returns the first result unchanged. Always adds `lanes` (counts, and what a second search looked for).
+async function completeLanes(question, result, rag, fetchImpl, env, connectGradio, logger, left) {
+  if (result.emergency || result.rejected) return result;
+  if (!switchOn(env, "AYURPARAM_CLASSICAL_SECOND_PASS")) return mergeLanes(result);
+  const plan = planPasses(question, result);
+  let classicalQ = plan.classical;
+  let modernQ = plan.modern;
+  if (!classicalQ && plan.wantsClassical && left() > 20_000) classicalQ = await modelSearchTerms(question, "classical", env, connectGradio, logger);
+  if (!modernQ && plan.wantsModern && left() > 20_000) modernQ = await modelSearchTerms(question, "modern", env, connectGradio, logger);
+  const run = async (query) => {
+    const ms = Math.min(rag.timeoutMs, SECOND_PASS_TIMEOUT_MS, left() - 1000);
+    if (!query || ms < 2000) return null;
+    try {
+      const out = await askResearch(query, rag, fetchImpl, { timeoutMs: ms });
+      return out.rejected ? null : out;
+    } catch (error) {
+      logger.warn?.(`Second search failed (${query}): ${error?.message || error}`);
+      return null;
     }
-    if (picked.length) logger.info?.(`Query planner terms: ${picked.join(" ")}`);
-    return picked.join(" ");
-  } catch (error) {
-    logger.warn?.(`Query planner failed: ${error?.message || error}`);
-    return "";
-  } finally {
-    clearTimeout(timer);
-  }
+  };
+  const [classical, modern] = await Promise.all([run(classicalQ), run(modernQ)]);
+  if (classical) logger.info?.(`Classical second search: ${classicalQ} -> ${(classical.classical_refs || []).length} passages`);
+  if (modern) logger.info?.(`Modern second search: ${modernQ} -> ${(modern.sources || []).length} studies`);
+  return mergeLanes(result, { classical, modern, classicalQuery: classicalQ, modernQuery: modernQ });
 }
 
-async function addClassical(question, result, rag, fetchImpl, env, connectGradio, logger) {
-  if (!/^(1|true|on|yes)$/i.test((env.AYURPARAM_CLASSICAL_SECOND_PASS || "").trim())) return result;
-  if ((result.classical_refs || []).length) return result;
-  const hints = (await modelSearchTerms(question, env, connectGradio, logger)) || iastHints(question);
-  if (!hints) return result;
-  try {
-    const second = await askResearch(hints, rag, fetchImpl);
-    const refs = second?.classical_refs || [];
-    if (!refs.length) return result;
-    logger.info?.(`Classical second pass: ${hints} -> ${refs.length} passages`);
-    return { ...result, classical_refs: refs, classical_query: hints };
-  } catch (error) {
-    logger.warn?.(`Classical second pass failed: ${error?.message || error}`);
-    return result;
-  }
+function verifyUrlOf(rag) {
+  return rag.searchUrl.replace(/\/search$/, "/verify");
 }
 
-async function writeAnswerFromSources(question, result, env, connectGradio, logger) {
-  if (!/^(1|true|on|yes)$/i.test((env.AYURPARAM_MODEL_WRITES_ANSWER || "").trim())) return result;
-  const passages = [
-    ...(result.classical_refs || []).map((c) => `${c.work || ""} ${c.reference || ""}: ${c.text || ""}`),
-    ...(result.sources || []).map((m) => `${m.title || ""} (${m.year || ""})`)
-  ].filter((line) => line.trim().length > 3).join("\n").slice(0, 3000);
-  if (!passages) return result;
-  let config;
-  try {
-    config = readChatConfig(env);
-  } catch {
-    return { ...result, model_status: "not_configured" };
+// The RAG API checks the summary sentence by sentence against the passages it was written from (claim_check, deterministic).
+async function verifySummary(text, passages, question, rag, fetchImpl, timeoutMs) {
+  const headers = { "Content-Type": "application/json" };
+  if (rag.token) headers.Authorization = `Bearer ${rag.token}`;
+  const response = await fetchImpl(verifyUrlOf(rag), {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      answer: text.slice(0, 6000),
+      language: /[ऀ-ॿ]/.test(question) ? "hi" : "en",
+      sources: passages.items.map((item) => ({
+        number: item.number, text: item.text.slice(0, 6000), title: item.title, study_type: item.study_type, pmid: item.pmid, doi: item.doi
+      }))
+    }),
+    signal: AbortSignal.timeout(timeoutMs)
+  });
+  if (!response.ok) throw new UpstreamError(`Verify API returned HTTP ${response.status}`);
+  return response.json();
+}
+
+// Accept the check result only if it has the expected shape and every cited number is a passage that was sent.
+function acceptedClaims(verdict, validNumbers) {
+  if (!verdict || typeof verdict !== "object" || !Array.isArray(verdict.claims)) return null;
+  const claims = verdict.claims
+    .filter((claim) => claim && typeof claim.text === "string" && claim.text.trim() && Array.isArray(claim.sources)
+      && claim.sources.length > 0 && claim.sources.every((n) => Number.isInteger(n) && validNumbers.has(n)))
+    .map((claim) => ({ text: claim.text.slice(0, 700), sources: claim.sources.slice(0, 6) }));
+  const label = text(verdict.answer_label, 300);
+  if (!claims.length || claims.length !== verdict.claims.length || !label || !label.trim()) return null;
+  return { claims, label, answer: claims.map((claim) => claim.text).join(" ").slice(0, 4000) };
+}
+
+const withNotice = (result, notice, status) => ({
+  ...result,
+  model_status: status,
+  answer: `${notice}\n\n${result.answer || ""}`.trim()
+});
+
+// AyurParam writes a short summary from the retrieved passages only. Shown only after the sentence check; otherwise the retrieved
+// evidence is shown with a plain line saying why. Never throws.
+async function writeAnswerFromSources(question, result, rag, fetchImpl, env, connectGradio, logger, left) {
+  if (!switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER")) return result;
+  if (result.emergency || result.mode === "grounded_answer") return result;   // emergency text is fixed; the RAG side already checked its own
+  const passages = numberedPassages(result);
+  if (!passages.items.length) return result;   // nothing retrieved: the model is not asked
+  const room = left() - 4000;   // keep time for the sentence check
+  if (room < 3000) {
+    logger.warn?.("AyurParam model was not asked: no time left in the request budget");
+    return withNotice(result, MODEL_NO_RESPONSE_LINE, "not_working");
   }
-  let timer;
+  const modelMs = Math.min(modelTimeoutMs(env), room);
+  let written;
   try {
-    const text = await Promise.race([
-      (async () => {
-        const client = await connectGradio(new URL(config.apiUrl).origin, {});
-        const out = await client.predict("/research", { question, sources: passages });
-        return out?.data?.[0];
-      })(),
-      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("model timeout")), 120000); })
-    ]);
-    if (typeof text !== "string" || !text.trim()) throw new Error("the model returned no text");
-    logger.info?.("AyurParam wrote the answer from retrieved sources");
-    return { ...result, answer: text.trim(), mode: "research", model_status: "working" };
+    written = await callResearchModel(question, passages.text, env, connectGradio, modelMs);
+    if (typeof written !== "string" || !written.trim()) throw new Error("the model returned no text");
   } catch (error) {
     logger.warn?.(`AyurParam model did not answer: ${error?.message || error}`);
+    return withNotice(result, MODEL_NO_RESPONSE_LINE, "not_working");
+  }
+  try {
+    const checked = acceptedClaims(
+      await verifySummary(written.trim(), passages, question, rag, fetchImpl, Math.min(VERIFY_TIMEOUT_MS, Math.max(2000, left()))),
+      new Set(passages.items.map((item) => item.number))
+    );
+    if (!checked) return withNotice(result, MODEL_UNCHECKED_LINE, "unchecked");
+    logger.info?.(`AyurParam summary kept: ${checked.claims.length} checked sentence(s)`);
     return {
       ...result,
-      model_status: "not_working",
-      answer: `AyurParam model did not respond; showing retrieved evidence only.\n\n${result.answer || ""}`.trim()
+      mode: "grounded_answer",
+      answer: checked.answer,
+      answer_label: checked.label,
+      grounded_claims: checked.claims,
+      retrieval_answer: result.answer,
+      model_status: "working"
     };
-  } finally {
-    clearTimeout(timer);
+  } catch (error) {
+    logger.warn?.(`AyurParam summary could not be checked: ${error?.message || error}`);
+    return withNotice(result, MODEL_UNCHECKED_LINE, "unchecked");
   }
 }
 
@@ -521,12 +597,15 @@ export function createChatHandler({
     }
     if (rag) {
       try {
+        const started = Date.now();
+        const left = budgetLeft(env, started);
         const result = await askResearchWithFallback(question, rag, readGroundedConfig(env, rag), fetchImpl, logger);
         if (result.rejected) {
           send(res, 400, { error: "Please rephrase the question." });
           return;
         }
-        send(res, 200, await writeAnswerFromSources(question, await addClassical(question, result, rag, fetchImpl, env, connectGradio, logger), env, connectGradio, logger));
+        const lanes = await completeLanes(question, result, rag, fetchImpl, env, connectGradio, logger, left);
+        send(res, 200, await writeAnswerFromSources(question, lanes, rag, fetchImpl, env, connectGradio, logger, left));
       } catch (error) {
         if (isTimeout(error)) {
           logger.error(`AyurParam research API timed out after ${rag.timeoutMs} ms`);

@@ -30,8 +30,16 @@ const fakeGradio = http.createServer((request, response) => {
 let base;
 let app;
 let savedUrl;
+// A shell that exported .env.local must not change what these tests see: the optional switches are cleared and restored.
+const SWITCHES = ["AYURPARAM_MODEL_WRITES_ANSWER", "AYURPARAM_CLASSICAL_SECOND_PASS", "AYURPARAM_GROUNDED_ANSWER",
+  "AYURPARAM_MODEL_TIMEOUT_MS", "AYURPARAM_TOTAL_BUDGET_MS", "AYURPARAM_GROUNDED_TIMEOUT_MS"];
+const savedSwitches = {};
 
 before(async () => {
+  for (const name of SWITCHES) {
+    savedSwitches[name] = process.env[name];
+    delete process.env[name];
+  }
   const gradioPort = await listen(fakeGradio);
   savedUrl = process.env.AYURPARAM_RAG_API_URL;
   process.env.AYURPARAM_RAG_API_URL = `http://127.0.0.1:${gradioPort}`;
@@ -40,6 +48,10 @@ before(async () => {
 });
 
 after(async () => {
+  for (const name of SWITCHES) {
+    if (savedSwitches[name] === undefined) delete process.env[name];
+    else process.env[name] = savedSwitches[name];
+  }
   if (savedUrl === undefined) delete process.env.AYURPARAM_RAG_API_URL;
   else process.env.AYURPARAM_RAG_API_URL = savedUrl;
   await close(app);
@@ -69,6 +81,10 @@ describe("static routes", () => {
     ["/assets/explore.css", /^text\/css/],
     ["/assets/explore.js", /^text\/javascript/],
     ["/assets/cards-live.js", /^text\/javascript/],
+    ["/assets/lanes-panel.js", /^text\/javascript/],
+    ["/assets/lanes.css", /^text\/css/],
+    ["/assets/suggestions.js", /^text\/javascript/],
+    ["/assets/demo_questions.json", /^application\/json/],
     ["/assets/image.png", /^image\/png$/],
     ["/assets/9028195.jpg", /^image\/jpeg$/],
     ["/assets/9028195-clean.jpg", /^image\/jpeg$/]
@@ -115,7 +131,8 @@ describe("POST /api/chat", () => {
     const response = await post(JSON.stringify({ data: ["  Agni?  ", []], extra: "dropped" }));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {
-      answer: "echo: Agni?", sources: [], classical_refs: [], findings: [], gaps: [], gap_candidates: [], concept_bridges: [], withheld_records: null, search_log: null, mode: "retrieval_only", emergency: null
+      answer: "echo: Agni?", sources: [], classical_refs: [], findings: [], gaps: [], gap_candidates: [], concept_bridges: [], withheld_records: null, search_log: null, mode: "retrieval_only", emergency: null,
+      lanes: { modern: { count: 0, second_pass: false, searched_as: null }, classical: { count: 0, second_pass: false, searched_as: null } }
     });
     assert.deepEqual(fakeGradio.lastBody, { question: "Agni?" });
     assert.equal(fakeGradio.lastPath, "/search");
