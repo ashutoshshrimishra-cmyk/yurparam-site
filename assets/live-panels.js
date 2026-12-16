@@ -10,7 +10,9 @@
   var WAIT = "Appears after you ask a question";
   var NO_CLASSICAL = "No classical passage is cleared for public display for this question yet.";
   var NO_MODERN = "No modern study was retrieved for this question.";
-  var NO_GAP = "No gap candidate came from the local index for this question. The literature-based gap analysis covers the wider search.";
+  var NO_GAP = "No research gap was derived for this question.";
+  var NO_GAP_NOTE = "This means the rules found none in the retrieved records. It was not found in the searched sources; that does not mean no research exists.";
+  var NO_EVIDENCE_MAP = "No evidence map was derived for this question. No classical passage or modern record was found in the searched sources.";
   var NO_FINDING = "No reported result sentence was found in the retrieved sources.";
   var NO_DATA = "No research data was returned for this question. The research service may be starting up; please try again.";
   var TIER = {
@@ -354,6 +356,38 @@
     }
   }
 
+  // Evidence map lists. Reference, title, journal, year, study type and links only: never abstract or passage text.
+  function evidenceStudies(d) {
+    var sources = arr(d.sources).filter(Boolean);
+    var matrix = d.evidence_matrix && Array.isArray(d.evidence_matrix.studies) ? d.evidence_matrix.studies.filter(Boolean) : [];
+    var designByPmid = {};
+    matrix.forEach(function (m) { if (m.pmid && m.design) designByPmid[str(m.pmid)] = str(m.design); });
+    var rows = sources.map(function (s) {
+      return { title: str(s.title) || "Source " + str(s.number), journal: str(s.journal), year: s.year, design: designByPmid[str(s.pmid)] || str(s.study_type), links: recordLinks(s) };
+    });
+    if (!rows.length) {   // matrix rows without a source row: design and PMID only
+      matrix.forEach(function (m) {
+        rows.push({ title: "Study " + str(m.evidence_id), journal: "", year: "", design: str(m.design), links: recordLinks({ pmid: m.pmid }) });
+      });
+    }
+    return rows;
+  }
+  function listCard(h, title, items, noteText) {
+    var box = card(h, title);
+    var ul = el("ul");
+    ul.style.cssText = "margin:8px 0 0;padding-left:18px;font-size:13px;";
+    items.forEach(function (it) {
+      var li = el("li");
+      li.style.marginBottom = "6px";
+      li.appendChild(D.createTextNode(it.text + " "));
+      it.links.forEach(function (l) { li.appendChild(l); });
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    if (noteText) box.appendChild(note(noteText));
+    return box;
+  }
+
   function renderEvidence(q, d) {
     var refs = arr(d.classical_refs).filter(Boolean), sources = arr(d.sources).filter(Boolean);
     var matrix = d.evidence_matrix && Array.isArray(d.evidence_matrix.studies) ? d.evidence_matrix.studies.filter(Boolean) : [];
@@ -368,6 +402,20 @@
     if (!g) return;
     clear(g);
     var h = tagOf(g);
+    var studies = evidenceStudies(d), held = withheldCount(d);
+    if (!refs.length && !studies.length && !held && !arr(d.gap_candidates).filter(Boolean).length) g.appendChild(card(h, "Evidence map", NO_EVIDENCE_MAP));
+    if (refs.length) {
+      g.appendChild(listCard(h, "Classical passages (" + refs.length + ")", refs.slice(0, 12).map(function (r) {
+        return { text: [r.work, r.reference].filter(Boolean).join(" \u00b7 ") || "Classical passage", links: safeUrl(r.url) ? [anchor(r.url, "Open source")].filter(Boolean) : [] };
+      }), "Reference and link only. The passage text is on the Ayurveda View." + (refs.length > 12 ? " Showing 12 of " + refs.length + "." : "")));
+    }
+    if (studies.length) {
+      g.appendChild(listCard(h, "Modern studies (" + studies.length + ")", studies.slice(0, 12).map(function (s) {
+        var meta = [s.journal, s.year, s.design ? pretty(s.design) : ""].filter(Boolean).join(" \u00b7 ");
+        return { text: s.title + (meta ? " \u2014 " + meta : ""), links: s.links };
+      }), "Title, journal, year, study type and links only." + (studies.length > 12 ? " Showing 12 of " + studies.length + "." : "")));
+    }
+    if (held) g.appendChild(card(h, held + " record(s) not displayed", "", "Licence review: the records are held back and their text is never shown here."));
     arr(d.gap_candidates).filter(Boolean).slice(0, 8).forEach(function (c) {
       var cov = c.coverage && typeof c.coverage === "object" ? c.coverage : {}, bits = [];
       if (cov.databases) bits.push("searched: " + joinList(cov.databases));
@@ -394,7 +442,6 @@
       }).filter(Boolean);
       if (parts.length) g.appendChild(card(h, "Search log (summary)", parts.join(" \u00b7 ")));
     }
-    if (!g.children.length) g.appendChild(card(h, "No gap candidates from the local index", NO_GAP));
   }
 
   function renderTakeaways(q, d) {
@@ -484,7 +531,7 @@
       var texts = arr(d.gaps).map(str).filter(Boolean).concat(
         arr(d.gap_candidates).map(function (c) { return c ? str(c.statement) : ""; }).filter(Boolean).map(function (t) { return t + " (candidate)"; }));
       clear(gl);
-      (texts.length ? texts : [has ? NO_GAP : NO_DATA]).slice(0, 6).forEach(function (t) { gl.appendChild(newLi(gl, t)); });
+      (texts.length ? texts : [has ? NO_GAP + " " + NO_GAP_NOTE : NO_DATA]).slice(0, 6).forEach(function (t) { gl.appendChild(newLi(gl, t)); });
     }
   }
 
