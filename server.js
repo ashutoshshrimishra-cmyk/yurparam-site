@@ -28,6 +28,8 @@ const files = new Map([
   ["/assets/literature.css", { path: path.join(assetsPath, "literature.css"), type: "text/css; charset=utf-8" }],
   ["/assets/filters.js", { path: path.join(assetsPath, "filters.js"), type: "text/javascript; charset=utf-8" }],
   ["/assets/upload-research.js", { path: path.join(assetsPath, "upload-research.js"), type: "text/javascript; charset=utf-8" }],
+  ["/assets/evidence-map.js", { path: path.join(assetsPath, "evidence-map.js"), type: "text/javascript; charset=utf-8" }],
+  ["/assets/evidence-map.css", { path: path.join(assetsPath, "evidence-map.css"), type: "text/css; charset=utf-8" }],
   ["/assets/lanes-panel.js", { path: path.join(assetsPath, "lanes-panel.js"), type: "text/javascript; charset=utf-8" }],
   ["/assets/lanes.css", { path: path.join(assetsPath, "lanes.css"), type: "text/css; charset=utf-8" }],
   ["/assets/suggestions.js", { path: path.join(assetsPath, "suggestions.js"), type: "text/javascript; charset=utf-8" }],
@@ -180,7 +182,11 @@ function handleRequest(request, response) {
     return;
   }
 
-  const file = files.get(pathname);
+  // Topic evidence maps: only /assets/evidence_maps/<slug>.json with a plain slug (the folder is a static asset folder on Vercel too).
+  const mapMatch = /^\/assets\/evidence_maps\/([a-z0-9][a-z0-9_-]{0,63})\.json$/.exec(pathname);
+  const file = mapMatch
+    ? { path: path.join(assetsPath, "evidence_maps", `${mapMatch[1]}.json`), type: "application/json; charset=utf-8" }
+    : files.get(pathname);
   if (!file) {
     response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
     response.end("Not found");
@@ -189,6 +195,11 @@ function handleRequest(request, response) {
 
   fs.readFile(file.path, (error, content) => {
     if (error) {
+      if (mapMatch && error.code === "ENOENT") {
+        response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+        response.end("Not found");
+        return;
+      }
       response.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
       response.end("Could not load the requested file");
       return;

@@ -1,0 +1,56 @@
+{
+  "maps": [
+    {
+      "slug": "agni",
+      "topic": "Agni (Digestion and metabolism)"
+    },
+    {
+      "slug": "amavata",
+      "topic": "Amavata (Rheumatoid arthritis)"
+    },
+    {
+      "slug": "basti",
+      "topic": "Basti (Enema therapy)"
+    },
+    {
+      "slug": "dinacharya",
+      "topic": "Dinacharya (Daily routine)"
+    },
+    {
+      "slug": "madhumeha",
+      "topic": "Madhumeha (Diabetes)"
+    },
+    {
+      "slug": "medhya",
+      "topic": "Medhya (Cognition and memory)"
+    },
+    {
+      "slug": "nidra",
+      "topic": "Nidra (Sleep)"
+    },
+    {
+      "slug": "panchakarma",
+      "topic": "Panchakarma"
+    },
+    {
+      "slug": "prakriti",
+      "topic": "Prakriti (Constitution)"
+    },
+    {
+      "slug": "rasayana",
+      "topic": "Rasayana (Rejuvenation)"
+    },
+    {
+      "slug": "sthaulya",
+      "topic": "Sthaulya (Obesity)"
+    },
+    {
+      "slug": "vamana",
+      "topic": "Vamana (Therapeutic emesis)"
+    },
+    {
+      "slug": "virechana",
+      "topic": "Virechana (Purgation)"
+    }
+  ]
+}
