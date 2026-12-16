@@ -26,7 +26,9 @@
   };
   var POP = { human: "Human", animal_or_lab: "Animal or laboratory", not_determined: "Population not stated" };
   var STATUS_TEXT = { ok: "Read", partial: "Partly read", error: "Failed" };
-  var STATE = { run: 0, timer: null, payload: null, question: "", shown: {}, openCards: {}, openDetails: {}, refsShown: PAGE, logOpen: false, note: "" };
+  var STATE = { run: 0, timer: null, payload: null, chat: null, question: "", shown: {}, openCards: {}, openDetails: {}, refsShown: PAGE, logOpen: false, note: "" };
+  var NO_GAP = "No research gap was derived for this question.";
+  var NO_GAP_NOTE = "This means the rules found none in the retrieved records. It was not found in the searched sources; that does not mean no research exists.";
 
   function byId(id) { return D.getElementById(id); }
   function q1(sel, root) { return (root || D).querySelector(sel); }
@@ -410,6 +412,41 @@
     return box;
   }
 
+  /* ---------- fallback: gaps from the records retrieved for the answer (chat payload) ---------- */
+  function hasGapAnalysis(d) { return !!d && !!d.gap_analysis && typeof d.gap_analysis === "object" && !Array.isArray(d.gap_analysis); }
+
+  function chatGapItems(chat) {
+    var items = [];
+    arr(chat && chat.gaps).forEach(function (g) { var text = str(g).trim(); if (text) items.push({ text: text, basis: "" }); });
+    arr(chat && chat.gap_candidates).forEach(function (c) {
+      var text = c && str(c.statement).trim();
+      if (!text) return;
+      var n = arr(c.evidence_ids).length, basis = str(c.basis_note).trim();
+      items.push({ text: text, basis: basis || (n ? "Based on " + n + " retrieved record(s)." : "") });
+    });
+    return items;
+  }
+
+  function renderFallbackGaps(chat) {
+    var root = el("div", "lit-gap lit-gap--fallback");
+    root.appendChild(el("p", "lit-sub", "These gaps come from the records retrieved for this answer, not from the literature search. They are candidates from rules: no expert has reviewed them, and any threshold behind them is uncalibrated."));
+    var items = chatGapItems(chat);
+    if (!items.length) {
+      root.appendChild(el("p", "lit-withheld", NO_GAP));
+      root.appendChild(el("p", "lit-sub", NO_GAP_NOTE));
+      return root;
+    }
+    var ul = el("ul", "lit-list");
+    items.slice(0, 8).forEach(function (it) {
+      var li = el("li", "lit-rec");
+      add(li, chip("Candidate", "lit-chip--term"), el("span", null, " " + it.text));
+      if (it.basis) li.appendChild(el("div", "lit-sub", it.basis));
+      ul.appendChild(li);
+    });
+    root.appendChild(ul);
+    return root;
+  }
+
   function renderGapSection(d) {
     var ga = d.gap_analysis || {}, cov = d.coverage || {};
     var root = el("div", "lit-gap");
@@ -520,14 +557,15 @@
         var old = q1("#research-gap ul");
         if (old) old.style.display = "none";
         clear(t.gap);
-        t.gap.appendChild(renderGapSection(d));
+        t.gap.appendChild(hasGapAnalysis(d) ? renderGapSection(d) : renderFallbackGaps(STATE.chat));
       }
       if (t.evidence) { clear(t.evidence); t.evidence.appendChild(renderEvidenceAddon(d)); }
       if (t.refs) { clear(t.refs); t.refs.appendChild(renderRefsAddon(d)); }
     });
   }
 
-  function showNote(text) {
+  // fallback = true when the literature search gave nothing: the gap section then shows the gaps of the chat payload under the note.
+  function showNote(text, fallback) {
     var t = targets();
     paint(function () {
       [t.studies, t.gap].forEach(function (n) {
@@ -535,6 +573,7 @@
         clear(n);
         n.appendChild(message(text, "lit-withheld"));
       });
+      if (fallback && t.gap) t.gap.appendChild(renderFallbackGaps(STATE.chat));
       var old = q1("#research-gap ul");
       if (old && t.gap) old.style.display = "none";
     });
@@ -548,9 +587,9 @@
     fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: [question] }) })
       .then(function (res) {
         if (run !== STATE.run) return null;
-        if (res.status === 503) { showNote("The literature search is not enabled on this deployment."); return null; }
+        if (res.status === 503) { showNote("The literature search is not enabled on this deployment.", true); return null; }
         if (res.status === 429) {
-          showNote("Many literature searches are running. Trying again in a moment.");
+          showNote("Many literature searches are running. Trying again in a moment.", true);
           STATE.timer = setTimeout(function () { poll(question, run, n); }, BUSY_MS);
           return null;
         }
@@ -559,7 +598,7 @@
       })
       .then(function (data) {
         if (!data || run !== STATE.run) return;
-        if (data.skipped) { showNote("Literature search is not run for this question."); return; }
+        if (data.skipped) { showNote("Literature search is not run for this question.", true); return; }
         STATE.payload = data;
         rerender();
         if (data.pending && n < MAX_POLLS) STATE.timer = setTimeout(function () { poll(question, run, n + 1); }, POLL_MS);
@@ -568,7 +607,7 @@
       .catch(function () {
         if (run !== STATE.run) return;
         if (STATE.payload) return;   // keep what is already shown
-        showNote("The literature search could not be reached. Please try again.");
+        showNote("The literature search could not be reached. Please try again.", true);
       });
   }
 
@@ -588,6 +627,7 @@
   W.fillCards = function (question, answer, payload) {
     try { base.apply(this, arguments); } catch (e) { if (W.console && console.error) console.error("literature-panels: base fillCards failed", e); }
     var d = payload && typeof payload === "object" ? payload : {};
+    STATE.chat = d;
     var q = str(question).trim();
     // Research-backed responses: "retrieval_only" and "grounded_answer" (older proxies sent "research"). Not the clinical model mode.
     if (!q || ["retrieval_only", "grounded_answer", "research"].indexOf(d.mode) < 0 || (d.emergency && d.emergency.is_emergency)) return;
