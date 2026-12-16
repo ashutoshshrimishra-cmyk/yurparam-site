@@ -6,6 +6,9 @@
 // English / romanised word → IAST search terms for the classical index. Fixed list, not a model output.
 export const IAST_HINTS = {
   ashwagandha: "aśvagandhā", turmeric: "haridrā", curcumin: "haridrā", triphala: "triphalā",
+  vaman: "vamana", vamana: "vamana", virechan: "virecana", virechana: "virecana",
+  basti: "basti", nasya: "nasya", shirodhara: "śirodhārā", snehana: "snehana",
+  swedana: "svedana", emesis: "vamana", purgation: "virecana", enema: "basti",
   brahmi: "brāhmī", guduchi: "guḍūcī", neem: "nimba", tulsi: "tulasī", ginger: "śuṇṭhī",
   amla: "āmalakī", shatavari: "śatāvarī", ghee: "ghṛta", sleep: "nidrā", insomnia: "anidrā nidrā",
   "brahma muhurta": "brāhme muhūrta", routine: "dinacaryā", dinacharya: "dinacaryā",
