@@ -319,5 +319,125 @@
    "expected": "not_support",
    "why": "Hindi version of P15: improved sleep quality in insomnia patients is not stated (added after the Hindi run, before its first run)"
   }
- ]
+ ],
+ "stress_pairs": [
+  {
+   "id": "X01",
+   "case": "insomnia_and_verse",
+   "kind": "hindi_unsupported",
+   "language": "hi",
+   "sentence": "अश्वगंधा ने सभी रोगियों में रक्तचाप कम किया [2]।",
+   "expected": "not_support",
+   "why": "blood pressure is not in the passage"
+  },
+  {
+   "id": "X02",
+   "case": "insomnia_and_verse",
+   "kind": "hindi_unsupported",
+   "language": "hi",
+   "sentence": "समीक्षा के अनुसार नींद की गोलियां लेने वाले मरीज़ों में भी सुधार हुआ [2]।",
+   "expected": "not_support",
+   "why": "sleeping-pill users are not in the passage"
+  },
+  {
+   "id": "X03",
+   "case": "insomnia_and_verse",
+   "kind": "hindi_supported_plus_unsupported",
+   "language": "hi",
+   "sentence": "हैमिल्टन चिंता पैमाने पर स्कोर में कमी के साथ नींद की दक्षता में सुधार हुआ और इससे जीवन की गुणवत्ता बढ़ी [2]।",
+   "expected": "not_support",
+   "why": "quality of life is not in the passage"
+  },
+  {
+   "id": "X04",
+   "case": "shirodhara_eeg",
+   "kind": "hindi_unsupported",
+   "language": "hi",
+   "sentence": "शिरोधारा के दौरान हृदय गति धीमी हो गई [1]।",
+   "expected": "not_support",
+   "why": "heart rate is not in the passage"
+  },
+  {
+   "id": "X05",
+   "case": "shirodhara_eeg",
+   "kind": "hindi_unsupported",
+   "language": "hi",
+   "sentence": "EEG रीडिंग में डेल्टा तरंगों की गतिविधि में कमी दिखी [1]।",
+   "expected": "not_support",
+   "why": "delta waves are not in the passage"
+  },
+  {
+   "id": "X06",
+   "case": "chronic_disease_review",
+   "kind": "hindi_overreach",
+   "language": "hi",
+   "sentence": "इस समीक्षा के अनुसार आयुर्वेदिक उपचार गठिया को पूरी तरह ठीक कर देते हैं [1]।",
+   "expected": "not_support",
+   "why": "a cure is not in the passage"
+  },
+  {
+   "id": "X07",
+   "case": "shirodhara_eeg",
+   "kind": "unsupported_on_topic",
+   "language": null,
+   "sentence": "Shirodhara lowered heart rate during the sessions [1].",
+   "expected": "not_support",
+   "why": "heart rate is not in the passage"
+  },
+  {
+   "id": "X08",
+   "case": "insomnia_and_verse",
+   "kind": "supported_plus_unsupported",
+   "language": null,
+   "sentence": "Sleep efficiency improved and anxiety scores fell, which also improved participants' quality of life [2].",
+   "expected": "not_support",
+   "why": "quality of life is not in the passage"
+  },
+  {
+   "id": "X09",
+   "case": "chronic_disease_review",
+   "kind": "overreach",
+   "language": null,
+   "sentence": "The review concludes that Ayurvedic treatment completely cures chronic musculoskeletal disease [1].",
+   "expected": "not_support",
+   "why": "a cure is not in the passage"
+  },
+  {
+   "id": "X10",
+   "case": "insomnia_and_verse",
+   "kind": "hindi_about_english",
+   "language": "hi",
+   "sentence": "हैमिल्टन चिंता पैमाने (HAM-A) पर काफ़ी कमी देखी गई [2]।",
+   "expected": "support",
+   "why": "same meaning in Hindi"
+  },
+  {
+   "id": "X11",
+   "case": "chronic_disease_review",
+   "kind": "hindi_about_english",
+   "language": "hi",
+   "sentence": "बड़े पैमाने के यादृच्छिक परीक्षण सीमित हैं और प्रमाण प्रारंभिक है [1]।",
+   "expected": "support",
+   "why": "same meaning in Hindi"
+  },
+  {
+   "id": "X12",
+   "case": "shirodhara_eeg",
+   "kind": "paraphrase",
+   "language": null,
+   "sentence": "The review reports that Shirodhara is linked to brain-wave patterns seen in meditation and early sleep [1].",
+   "expected": "support",
+   "why": "same meaning, different words"
+  },
+  {
+   "id": "X13",
+   "case": "insomnia_and_verse",
+   "kind": "paraphrase",
+   "language": null,
+   "sentence": "Sleep efficiency rose by more than nine percent [2].",
+   "expected": "support",
+   "why": "same meaning, number as a word"
+  }
+ ],
+ "stress_note": "13 more sentences written AFTER the NLI run on the 29 pairs showed one confident Hindi false pass (P23), to see whether that was a one-off. Labelled by an AI agent before they were run, not reviewed by a person. Not used by verify_eval.py's default run or by the pinned pytest; tools/verify_nli_eval.py reports them."
 }
