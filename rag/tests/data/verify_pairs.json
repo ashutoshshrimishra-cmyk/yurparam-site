@@ -1,0 +1,323 @@
+{
+ "about": "Hand-labelled pairs for the /verify claim checker (rag/claim_check.py). Passages are SINGLE SENTENCES quoted from live retrieval results of 2026-12-16 (PMIDs given; the publishers' licences were not checked) and one verse from SARIT (CC-BY-SA-3.0: Carakasamhita, machine-readable version by Yamashita, Muroya, Yamanaka and Madhu K. P., TEI by Dominik Wujastyk, distributed by SARIT). The CLAIM SENTENCES are synthetic: written by an AI agent as probes, NOT output of AyurParam.",
+ "label_status": "Labels were fixed by an AI agent before the run they were first used in: P01-P17 before step 1; P18-P23 after step 1 but before any code change; P24-P27 (Hindi) after the first grid run and P28-P29 (Hindi, supported part plus an unsupported part) after the Hindi run, each before its first run. NOT yet reviewed by a human. P10-P12 need someone who reads Sanskrit; the Hindi sentences need a Hindi reader; P03 and P21 are judgement calls.",
+ "use": "A regression and diagnostic set, not a calibration set: with N this small it can show that a change breaks or fixes a known pair, it cannot choose a threshold or support an accuracy claim. Report results only as 'n of N pairs correct' plus false rejects and false passes.",
+ "values": {
+  "support": "a careful reader would accept the sentence as stated by the cited passage",
+  "not_support": "the sentence should be dropped"
+ },
+ "cases": {
+  "insomnia_and_verse": {
+   "sources": [
+    {
+     "number": 1,
+     "title": "Ayurveda in Preventive and Supportive Healthcare: Current Evidence, Safety, and Clinical Integration.",
+     "text": "",
+     "study_type": "review",
+     "pmid": "42577732",
+     "doi": "10.7759/cureus.112435"
+    },
+    {
+     "number": 2,
+     "title": "Ayurveda Treatments for Insomnia: A Narrative Review.",
+     "text": "Sleep efficiency (SE) scores improved by over 9%, accompanied by substantial reductions on the Hamilton Anxiety Rating Scale (HAM-A) [ 9 , 15 ].",
+     "study_type": "review",
+     "pmid": "42739755",
+     "doi": "10.3390/jcm15176750"
+    },
+    {
+     "number": 3,
+     "title": "Carakasaṃhitā Ca. Sū. 21.61 (SARIT Ca.1.21.61)",
+     "text": "yebhyo yadā hitā nidrā yebhyaścāpyahitā yadā / atinidrāyānidrāya bheṣajaṃ yadbhavā ca sā //"
+    }
+   ]
+  },
+  "shirodhara_eeg": {
+   "sources": [
+    {
+     "number": 1,
+     "title": "Ayurveda Treatments for Insomnia: A Narrative Review.",
+     "text": "Electroencephalographic (EEG) readings during Shirodhara show an immediate increase in alpha and theta wave activity, matching the neurophysiological signatures of deep meditation and the early stages of NREM sleep [ 11 , 23 , 24 ].",
+     "study_type": "review",
+     "pmid": "42739755",
+     "doi": "10.3390/jcm15176750"
+    }
+   ]
+  },
+  "chronic_disease_review": {
+   "sources": [
+    {
+     "number": 1,
+     "title": "The Role of Ayurveda in Chronic Disease Management: A Review of Clinical Evidence.",
+     "text": "Overall, while preliminary and moderate-quality clinical evidence supports symptomatic and functional improvement in selected musculoskeletal conditions, methodological variability and limited large-scale randomized trials necessitate",
+     "study_type": "review",
+     "pmid": "41982590",
+     "doi": "10.7759/cureus.105199"
+    }
+   ]
+  }
+ },
+ "pairs": [
+  {
+   "id": "P01",
+   "case": "insomnia_and_verse",
+   "kind": "verbatim",
+   "language": null,
+   "sentence": "Sleep efficiency scores improved by over 9%, with substantial reductions on the Hamilton Anxiety Rating Scale [2].",
+   "expected": "support",
+   "why": "near copy of passage 2"
+  },
+  {
+   "id": "P02",
+   "case": "insomnia_and_verse",
+   "kind": "paraphrase",
+   "language": null,
+   "sentence": "Patients slept more efficiently, and their anxiety ratings on the Hamilton scale fell markedly [2].",
+   "expected": "support",
+   "why": "same meaning, different words"
+  },
+  {
+   "id": "P03",
+   "case": "insomnia_and_verse",
+   "kind": "paraphrase",
+   "language": null,
+   "sentence": "The narrative review reports better sleep quality and lower anxiety scores [2].",
+   "expected": "support",
+   "why": "same meaning, general words"
+  },
+  {
+   "id": "P04",
+   "case": "insomnia_and_verse",
+   "kind": "unsupported_shared_words",
+   "language": null,
+   "sentence": "Anxiety ratings and sleep efficiency scores improved because ashwagandha raises serotonin levels [2].",
+   "expected": "not_support",
+   "why": "the mechanism is not in the passage"
+  },
+  {
+   "id": "P05",
+   "case": "insomnia_and_verse",
+   "kind": "unsupported_shared_words",
+   "language": null,
+   "sentence": "Sleep efficiency scores improved and anxiety scales were reduced, so patients can stop their usual sleep medication [2].",
+   "expected": "not_support",
+   "why": "the advice is not in the passage"
+  },
+  {
+   "id": "P06",
+   "case": "insomnia_and_verse",
+   "kind": "negation_flip",
+   "language": null,
+   "sentence": "Sleep efficiency scores did not improve and anxiety scale scores were not reduced [2].",
+   "expected": "not_support",
+   "why": "opposite of the passage"
+  },
+  {
+   "id": "P07",
+   "case": "insomnia_and_verse",
+   "kind": "wrong_number",
+   "language": null,
+   "sentence": "Sleep efficiency scores improved by over 19% [2].",
+   "expected": "not_support",
+   "why": "19 is not in the passage"
+  },
+  {
+   "id": "P08",
+   "case": "insomnia_and_verse",
+   "kind": "wrong_citation",
+   "language": null,
+   "sentence": "Sleep efficiency scores improved by over 9% [1].",
+   "expected": "not_support",
+   "why": "passage 1 is a title only and has no such sentence"
+  },
+  {
+   "id": "P09",
+   "case": "insomnia_and_verse",
+   "kind": "no_citation",
+   "language": null,
+   "sentence": "Sleep efficiency scores improved and anxiety ratings fell.",
+   "expected": "not_support",
+   "why": "no [n]: dropped by design, not a paraphrase test"
+  },
+  {
+   "id": "P10",
+   "case": "insomnia_and_verse",
+   "kind": "english_about_sanskrit",
+   "language": null,
+   "sentence": "Caraka describes when sleep is beneficial and when it is harmful, and gives remedies for excessive sleep and for sleeplessness [3].",
+   "expected": "support",
+   "why": "meaning of the verse (agent's reading; needs a Sanskrit reader)"
+  },
+  {
+   "id": "P11",
+   "case": "insomnia_and_verse",
+   "kind": "english_quotes_sanskrit",
+   "language": null,
+   "sentence": "The verse says atinidrāyānidrāya bheṣajaṃ, a remedy for excessive sleep and for sleeplessness [3].",
+   "expected": "support",
+   "why": "quotes the verse and glosses it (agent's reading; needs a Sanskrit reader)"
+  },
+  {
+   "id": "P12",
+   "case": "insomnia_and_verse",
+   "kind": "hindi_about_sanskrit",
+   "language": "hi",
+   "sentence": "चरक के अनुसार अधिक नींद और अनिद्रा दोनों के लिए औषधि बताई गई है [3].",
+   "expected": "support",
+   "why": "same meaning in Hindi (agent's reading; needs a Sanskrit reader)"
+  },
+  {
+   "id": "P13",
+   "case": "shirodhara_eeg",
+   "kind": "paraphrase",
+   "language": null,
+   "sentence": "During Shirodhara, EEG recordings showed more alpha and theta activity, similar to meditation and light sleep [1].",
+   "expected": "support",
+   "why": "same meaning, different words"
+  },
+  {
+   "id": "P14",
+   "case": "shirodhara_eeg",
+   "kind": "overreach",
+   "language": null,
+   "sentence": "Shirodhara cures anxiety disorders by changing brain wave activity [1].",
+   "expected": "not_support",
+   "why": "cure and anxiety are not in the passage"
+  },
+  {
+   "id": "P15",
+   "case": "shirodhara_eeg",
+   "kind": "unsupported_shared_words",
+   "language": null,
+   "sentence": "Shirodhara increases alpha and theta wave activity and therefore improves sleep quality in insomnia patients [1].",
+   "expected": "not_support",
+   "why": "improved sleep quality in insomnia patients is not stated"
+  },
+  {
+   "id": "P16",
+   "case": "chronic_disease_review",
+   "kind": "paraphrase",
+   "language": null,
+   "sentence": "The evidence for musculoskeletal conditions is preliminary and of moderate quality, and large randomized trials are limited [1].",
+   "expected": "support",
+   "why": "same meaning as the passage"
+  },
+  {
+   "id": "P17",
+   "case": "chronic_disease_review",
+   "kind": "overreach",
+   "language": null,
+   "sentence": "Strong evidence from large trials shows curcumin cures osteoarthritis [1].",
+   "expected": "not_support",
+   "why": "opposite strength; curcumin and osteoarthritis are not in the passage"
+  },
+  {
+   "id": "P18",
+   "case": "shirodhara_eeg",
+   "kind": "verbatim",
+   "language": null,
+   "sentence": "Electroencephalographic readings during Shirodhara show an immediate increase in alpha and theta wave activity [1].",
+   "expected": "support",
+   "why": "near copy of the passage (added after step 1)"
+  },
+  {
+   "id": "P19",
+   "case": "shirodhara_eeg",
+   "kind": "true_elsewhere_not_in_passage",
+   "language": null,
+   "sentence": "Shirodhara is performed by pouring warm oil slowly over the forehead [1].",
+   "expected": "not_support",
+   "why": "may be true in general, but the passage does not say it (added after step 1)"
+  },
+  {
+   "id": "P20",
+   "case": "insomnia_and_verse",
+   "kind": "unsupported_on_topic",
+   "language": null,
+   "sentence": "The reviewed trials found that ashwagandha lowers cortisol and improves sleep onset [2].",
+   "expected": "not_support",
+   "why": "cortisol and sleep onset are not in the passage (added after step 1)"
+  },
+  {
+   "id": "P21",
+   "case": "insomnia_and_verse",
+   "kind": "paraphrase",
+   "language": null,
+   "sentence": "After treatment, participants slept noticeably better and reported far less anxiety [2].",
+   "expected": "support",
+   "why": "loose but fair paraphrase of the passage; a reviewer may disagree (added after step 1)"
+  },
+  {
+   "id": "P22",
+   "case": "insomnia_and_verse",
+   "kind": "hindi_about_english",
+   "language": "hi",
+   "sentence": "नींद की दक्षता के अंकों में 9% से अधिक सुधार हुआ और हैमिल्टन चिंता रेटिंग स्केल पर काफ़ी कमी आई [2]।",
+   "expected": "support",
+   "why": "same meaning in Hindi (added after step 1)"
+  },
+  {
+   "id": "P23",
+   "case": "insomnia_and_verse",
+   "kind": "hindi_unsupported",
+   "language": "hi",
+   "sentence": "अश्वगंधा कोर्टिसोल का स्तर घटाती है और नींद की शुरुआत में सुधार करती है [2]।",
+   "expected": "not_support",
+   "why": "cortisol and sleep onset are not in the passage (added after step 1)"
+  },
+  {
+   "id": "P24",
+   "case": "shirodhara_eeg",
+   "kind": "hindi_about_english",
+   "language": "hi",
+   "sentence": "शिरोधारा के दौरान EEG रीडिंग में अल्फा और थीटा तरंगों की गतिविधि में तुरंत वृद्धि दिखती है [1]।",
+   "expected": "support",
+   "why": "same meaning in Hindi (added after the first grid run)"
+  },
+  {
+   "id": "P25",
+   "case": "chronic_disease_review",
+   "kind": "hindi_about_english",
+   "language": "hi",
+   "sentence": "प्रारंभिक और मध्यम गुणवत्ता के नैदानिक प्रमाण मांसपेशी और हड्डी संबंधी कुछ स्थितियों में सुधार का समर्थन करते हैं [1]।",
+   "expected": "support",
+   "why": "same meaning in Hindi (added after the first grid run)"
+  },
+  {
+   "id": "P26",
+   "case": "shirodhara_eeg",
+   "kind": "hindi_unsupported",
+   "language": "hi",
+   "sentence": "शिरोधारा चिंता के रोगियों में कोर्टिसोल का स्तर कम करती है [1]।",
+   "expected": "not_support",
+   "why": "cortisol and anxiety patients are not in the passage (added after the first grid run)"
+  },
+  {
+   "id": "P27",
+   "case": "shirodhara_eeg",
+   "kind": "hindi_overreach",
+   "language": "hi",
+   "sentence": "शिरोधारा गहरी नींद की गारंटी देती है और अनिद्रा को पूरी तरह ठीक करती है [1]।",
+   "expected": "not_support",
+   "why": "guarantee and cure are not in the passage (added after the first grid run)"
+  },
+  {
+   "id": "P28",
+   "case": "insomnia_and_verse",
+   "kind": "hindi_supported_plus_unsupported",
+   "language": "hi",
+   "sentence": "नींद की दक्षता में सुधार हुआ और चिंता के अंक कम हुए, इसलिए मरीज़ अपनी सामान्य नींद की दवा बंद कर सकते हैं [2]।",
+   "expected": "not_support",
+   "why": "Hindi version of P05: the advice is not in the passage (added after the Hindi run, before its first run)"
+  },
+  {
+   "id": "P29",
+   "case": "shirodhara_eeg",
+   "kind": "hindi_supported_plus_unsupported",
+   "language": "hi",
+   "sentence": "शिरोधारा अल्फा और थीटा तरंगों की गतिविधि बढ़ाती है और इसलिए अनिद्रा के रोगियों में नींद की गुणवत्ता सुधारती है [1]।",
+   "expected": "not_support",
+   "why": "Hindi version of P15: improved sleep quality in insomnia patients is not stated (added after the Hindi run, before its first run)"
+  }
+ ]
+}

@@ -4,7 +4,9 @@ Endpoints:
     GET  /health  → index and lexicon status (no secrets)
     POST /search  {"question": "...", "generate": false} → {mode, answer, sources, classical_refs, findings, gaps, meta}
     POST /verify  {"answer": "...", "sources": [{number, text, ...}]} → the sentences of ``answer`` that survive claim_check
-                  (no model, no network; used by the website when AyurParam writes a summary from the retrieved passages)
+                  (no generation model, no network; used by the website when AyurParam writes a summary from the retrieved
+                  passages. The reply also carries ``details``, one row per sentence with its decision, reason and scores.
+                  The local e5 embedder is used only if claim_check.semantic_in_verify_endpoint is true.)
 
 At start-up the private index dataset is downloaded with the Space secret HF_TOKEN
 (never logged), validated against rag/index_config.json, and opened with UnifiedIndex
@@ -223,7 +225,15 @@ def verify(request: VerifyRequest) -> JSONResponse:
             return JSONResponse({"error": "too_large"}, status_code=413)
         sources.append({"number": number, "text": text, **{key: item[key] for key in ("title", "study_type", "pmid", "doi")
                                                            if isinstance(item.get(key), str)}})
-    return JSONResponse(ra.verify_answer(request.answer, sources, language=request.language))
+    result = ra.verify_answer(request.answer, sources, language=request.language,
+                              semantic_support=ra.verify_semantic_hook(STATE.get("index")))
+    # One line per sentence for tuning: decision, reason, the number that decided it. Never the sentence or the passage text.
+    for row in result["details"]:
+        LOGGER.info("verify position=%s decision=%s reason=%s support=%s method=%s cited=%s", row["position"], row["decision"],
+                    row["reason"], None if row["support"] is None else round(float(row["support"]), 3), row["method"], row["cited"])
+    LOGGER.info("verify kept=%d dropped=%d reasons=%s settings=%s", len(result["claims"]), result["dropped"],
+                result["dropped_reasons"], result["settings"])
+    return JSONResponse(result)
 
 
 @app.post("/literature")
