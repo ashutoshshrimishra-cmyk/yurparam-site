@@ -632,30 +632,52 @@ async def add_grounded_answer(
         return _fallback(response, "model_failed", detail=type(error).__name__)
 
 
+def verify_semantic_hook(index: Any, config: Mapping[str, Any] | None = None) -> Any | None:
+    """The embedder-backed support function for ``/verify``, or None while ``claim_check.semantic_in_verify_endpoint`` is off."""
+    rules = (config or ev.load_evidence_config())["claim_check"]
+    return ag.semantic_support_from(index) if rules.get("semantic_in_verify_endpoint") else None
+
+
 def verify_answer(
     answer: str,
     sources: Sequence[Mapping[str, Any]],
     *,
     language: str | None = None,
     semantic_support: Any | None = None,
+    config: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Check a model-written answer against the numbered passages it was written from; no model, no network.
 
     ``sources``: ``{number, text, title?, study_type?, pmid?, doi?}``. Returns the sentences that survive
     ``claim_check.verify_claims`` (each with the numbers it cites) and why the others were dropped. The caller
-    shows only the kept sentences. Sentences about a passage in another language than the claim (an English
-    sentence about a Sanskrit verse) cannot be matched word by word and are dropped unless they quote the verse.
+    shows only the kept sentences. Without ``semantic_support`` a sentence about a passage in another language
+    than the claim (an English sentence about a Sanskrit verse) cannot be matched word by word and is dropped
+    unless it quotes the verse.
+
+    ``details`` has one row per sentence, in order: decision (kept / dropped / abstain), the drop reason, the
+    support number that decided it, its method, and the lexical and semantic scores (``scores``). Meant for
+    logs and tuning, not for display. The numbers are uncalibrated scores, not probabilities. ``settings``
+    says which rules produced them.
     """
     cards = [
         {"number": int(item["number"]), "chunk_id": f"v{int(item['number'])}", "title": item.get("title"),
          "text": f"{item.get('title') or ''}. {item.get('text') or ''}".strip(". "),
+         "body": str(item.get("text") or ""),
          "citation": {"pmid": item.get("pmid"), "doi": item.get("doi")},
          "evidence": {"study_type": item.get("study_type") or "design_not_stated"}}
         for item in sources
     ]
-    verified = verify_claims(answer, cards, claim_language=language, semantic_support=semantic_support)
+    verified = verify_claims(answer, cards, config=config, claim_language=language, semantic_support=semantic_support)
     kept = [item for item in verified["claims"] if item.get("support_method") != "abstain"]   # "not enough evidence" is not an answer
     claims = [{"text": _clean_sentence(item["text"]), "sources": list(item.get("cited") or [])} for item in kept]
+    rows = [{"decision": "abstain" if item.get("support_method") == "abstain" else "kept", **item} for item in verified["claims"]]
+    rows += [{"decision": "dropped", **item} for item in verified["dropped"]]
+    details = [{
+        "position": item.get("position"), "text": item["text"], "cited": list(item.get("cited") or []),
+        "decision": item["decision"], "reason": item.get("reason"), "support": item.get("support"),
+        "method": item.get("support_method"), "scores": item.get("scores"),
+    } for item in sorted(rows, key=lambda row: row.get("position", 0))]
+    rules = (config or ev.load_evidence_config())["claim_check"]
     return {
         "claims": claims,
         "answer": " ".join(item["text"] for item in claims),
@@ -663,6 +685,12 @@ def verify_answer(
         "dropped": len(verified["dropped"]),
         "dropped_reasons": sorted({str(item.get("reason")) for item in verified["dropped"]}),
         "verifier": verified.get("verifier"),
+        "details": details,
+        "settings": {
+            "support_basis": rules.get("support_basis", "cited_text"), "semantic_backstop": bool(rules.get("semantic_backstop", False)),
+            "semantic_available": semantic_support is not None, "min_support": rules["min_support"],
+            "semantic_min_support": rules["semantic_min_support"], "scores_are": "uncalibrated",
+        },
     }
 
 

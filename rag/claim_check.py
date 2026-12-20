@@ -12,7 +12,11 @@ Every sentence a generator writes is a claim. A claim is kept only if it
 
 Everything else is dropped with a reason. When no claim survives, the response falls back
 to the source cards alone. The check is deterministic and lexical: a claim written in a
-different language or script from its source cannot be verified and is dropped.
+different language or script from its source cannot be verified and is dropped, unless an
+embedder is supplied (``semantic_support``). Config ``claim_check.support_basis`` chooses what the lexical
+share is measured against, and ``claim_check.semantic_backstop`` lets the embedder also rescue a same-language
+claim whose lexical share is too low. Both default to the original behaviour. Every kept or dropped
+sentence carries the numbers that decided it (``scores``); they are uncalibrated scores, not probabilities.
 """
 
 from __future__ import annotations
@@ -59,6 +63,46 @@ def _content_words(text: str, stopwords: set[str]) -> list[str]:
 def _supported(word: str, source_words: set[str], source_prefixes: set[str]) -> bool:
     # Prefix match on the first 6 characters tolerates inflection (improve / improved).
     return word in source_words or (len(word) >= 6 and word[:6] in source_prefixes)
+
+
+SUPPORT_BASES = ("cited_text", "body", "best_sentence")
+
+
+def _share(words: Sequence[str], folded_text: str) -> float:
+    """Share of the claim's content words that occur in the (already folded) text."""
+    source_words = set(WORD_RE.findall(folded_text))
+    prefixes = {word[:6] for word in source_words if len(word) >= 6}
+    return sum(_supported(word, source_words, prefixes) for word in words) / len(words)
+
+
+def _body_text(card: Mapping[str, Any]) -> str:
+    """The passage without its title: ``body`` if the card carries one (``/verify`` cards do), else ``text``."""
+    body = card.get("body")
+    return str(body if body is not None else card.get("text") or "")
+
+
+def lexical_scores(words: Sequence[str], cited: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """The three lexical shares of one claim against its cited cards, all in 0..1.
+
+    ``cited_text``: all content words against the whole cited text, title included (the original check);
+    ``body``: the same without titles; ``best_sentence``: the best single body sentence. ``best_source`` is
+    the number of the card that sentence came from. Diagnostic and decision input; uncalibrated.
+    """
+    whole = " ".join(str(card.get("text") or "") for card in cited)
+    bodies = [_body_text(card) for card in cited]
+    best, best_source = 0.0, None
+    for card, body in zip(cited, bodies, strict=True):
+        for sentence in SENTENCE_RE.split(body):
+            if sentence.strip():
+                share = _share(words, _fold(sentence))
+                if share > best:
+                    best, best_source = share, card.get("number")
+    return {
+        "cited_text": _share(words, _fold(whole)),
+        "body": _share(words, _fold(" ".join(bodies))) if any(b.strip() for b in bodies) else 0.0,
+        "best_sentence": best,
+        "best_source": best_source,
+    }
 
 
 DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
@@ -307,6 +351,10 @@ def verify_claims(
     vocab = set(vocabulary or ())
     stopwords = {_fold(w) for w in rules["stopwords_en"] + rules["stopwords_hi"]}
     by_number = {int(source["number"]): source for source in sources}
+    basis = str(rules.get("support_basis", "cited_text"))
+    if basis not in SUPPORT_BASES:
+        raise ValueError(f"claim_check.support_basis must be one of {SUPPORT_BASES}, not {basis!r}")
+    backstop = bool(rules.get("semantic_backstop", False))
     design_words = config["claim_design_words"]
     compatible = config["design_word_compatible"]
     reserved = [re.compile(pattern, re.IGNORECASE) for pattern in rules.get("reserved_label_patterns", [])]
@@ -314,7 +362,7 @@ def verify_claims(
     dropped: list[dict[str, Any]] = []
     fake_ids: list[str] = []
 
-    for claim in split_claims(generated):
+    for position, claim in enumerate(split_claims(generated)):
         numbers = _cited_numbers(claim)
         body = CITATION_RE.sub(" ", claim).translate(DEVANAGARI_DIGITS)
         reason = None
@@ -400,6 +448,7 @@ def verify_claims(
                         reason, evidence = conflict
         support = None
         method = "lexical"
+        scores: dict[str, Any] | None = None
         if not reason and abstain:
             method = "abstain"
             support = 1.0
@@ -411,23 +460,27 @@ def verify_claims(
             if len(words) < int(rules["min_content_words"]):
                 reason = "too_short_to_verify"
             else:
-                source_words = set(WORD_RE.findall(folded_source))
-                prefixes = {word[:6] for word in source_words if len(word) >= 6}
-                support = sum(_supported(word, source_words, prefixes) for word in words) / len(words)
+                scores = lexical_scores(words, cited)
+                support = scores[basis]
                 cross = deva_ratio(body) >= float(rules.get("cross_language_min_deva_ratio", 0.5)) or claim_language in {"hi", "hinglish"}
-                if support < float(rules["min_support"]) and cross:
+                if support < float(rules["min_support"]) and (cross or backstop):
                     if semantic_support is None:
-                        reason = "unverifiable_cross_language"
+                        reason = "unverifiable_cross_language" if cross else "not_supported_by_cited_source"
                     else:
-                        support = float(semantic_support(body, [str(s.get("text") or "") for s in cited]))
+                        texts = cited_texts if basis == "cited_text" else [_body_text(source) for source in cited]
+                        scores["semantic"] = float(semantic_support(body, texts))
+                        support = scores["semantic"]
                         method = "semantic"
                         if support < float(rules["semantic_min_support"]):
                             reason = "not_supported_by_cited_source"
                 elif support < float(rules["min_support"]):
                     reason = "not_supported_by_cited_source"
-        record = {"text": claim, "cited": numbers, "chunk_ids": [source["chunk_id"] for source in cited]}
+        record = {"text": claim, "cited": numbers, "chunk_ids": [source["chunk_id"] for source in cited], "position": position}
+        if scores:
+            record["scores"] = {key: (round(value, 4) if isinstance(value, float) else value) for key, value in scores.items()}
         if reason:
-            dropped.append({**record, "reason": reason, "support": support, **({"evidence": evidence} if evidence else {})})
+            dropped.append({**record, "reason": reason, "support": support, **({"support_method": method} if support is not None else {}),
+                            **({"evidence": evidence} if evidence else {})})
         else:
             kept.append({**record, "support": round(support or 0.0, 3), "support_method": method})
 

@@ -1,0 +1,42 @@
+# /verify claim checker: what was measured (2026-12-20)
+
+Short version: the checker is still **lexical**, and the new switches (title-free basis, e5 backstop, e5 for Hindi at `/verify`) are all **off**. On the 29 hand-labelled pairs none of them was an improvement a person should switch on without looking at the labels first. What changed for real: `/verify` now says **why** each sentence was kept or dropped and with what number, and there is a runner and a test that pin today's behaviour.
+
+## What was measured, and how far it can be trusted
+
+- **Claim sentences are synthetic.** The deployed site had `model_status: not_working` (retrieval-only), so no real AyurParam summary could be collected. The 29 sentences were written by an AI agent as probes: paraphrases, shared words with an unsupported tail, wrong numbers, negations, Hindi, Sanskrit.
+- **Passages are real** (single sentences from the live retrieval of 2026-12-16, with their PMIDs; one SARIT verse, CC-BY-SA-3.0). The publishers' licences for the quoted sentences were not checked; swap them for synthetic text if that matters.
+- **Labels were written by the same agent and have not been reviewed by a person.** P10-P12 need someone who reads Sanskrit, the Hindi sentences need a Hindi reader, P03 and P21 are judgement calls. P24-P29 were added after earlier runs (before their own first run); the file says so.
+- **N = 29 (13 should be kept, 16 should be dropped).** This can show that a change fixes or breaks a known pair. It cannot choose a threshold, and no accuracy figure follows from it. Thresholds stay **uncalibrated**.
+- **The embedder** was the official ONNX export of `intfloat/multilingual-e5-small` (the model in `index_config.json`) run with `onnxruntime`, wrapped so the repo's own `SentenceTransformerEmbedder` code path ran unchanged. It was not compared number by number with the `sentence-transformers` output, so treat the similarities as "very close", not "identical".
+
+Reproduce: `python rag/verify_eval.py --grid` (lexical only) and `python rag/verify_eval.py --grid --embedder` (needs `sentence-transformers` and the model).
+
+## Result (n of N pairs correct; false reject = a pair labelled "keep" that was dropped; false pass = a pair labelled "drop" that was kept)
+
+| Settings | Correct | False rejects | False passes |
+|---|---|---|---|
+| **Today** (`cited_text`, no embedder at `/verify`) | 19 of 29 | 9: P02 P10 P11 P12 P16 P21 P22 P24 P25 | 1: P15 |
+| + e5 for Hindi against English (`semantic_in_verify_endpoint`) | 21 of 29 | 7: P02 P10 P11 P12 P16 P21 P25 | 1: P15 |
+| + e5 backstop for English too (`semantic_backstop`) | 20 of 29 | 6: P10 P11 P12 P16 P21 P25 | 3: P04 P05 P15 |
+| `support_basis: body` (title words not counted) | 21 of 29 (with e5 for Hindi) | 8: adds P03 | 0 |
+| `support_basis: best_sentence` | 21 of 29 (with e5 for Hindi) | 8: adds P03 | 0 |
+
+(`body` and `best_sentence` are shown with e5 for Hindi, as that is the comparison with row 2. Without the embedder both are 19 of 29, 10 false rejects (adds P03), 0 false passes, the same count as today.)
+
+## What this says
+
+1. **Embedding similarity cannot tell a paraphrase from a paraphrase plus an unsupported claim.** The three English paraphrases that the lexical check drops or barely passes (P02, P03, P21) have an e5 cosine of 0.905, 0.870 and 0.857. The English pairs that should be dropped run from 0.808 to 0.904, and the ones with an unsupported tail score about the same as the paraphrases: P05 0.904, P15 0.894, P04 0.885. No threshold separates them. At the existing 0.88 the backstop rescues P02 and lets P04 and P05 through. Net: one more false reject fixed, two more false passes made. **The backstop stays off.**
+2. **The same embedder separated the eight Hindi-against-English pairs** (unsupported 0.791 to 0.863, supported 0.879 to 0.924; margin 0.016). With the existing 0.88, two of three supported Hindi sentences are kept (P25 is 0.879, one thousandth under) and none of five unsupported. That is the only measured gain: 19 to 21 of 29 with no new false pass. It rests on eight pairs and unreviewed labels, and a false pass here would show a user an unsupported Hindi sentence as "checked", so `semantic_in_verify_endpoint` is **off** until a person has reviewed the Hindi labels. The same hook is already used in the grounded-answer path of `/search`.
+3. **Counting title words lets in one unsupported sentence and one vague paraphrase.** P15 ("…improves sleep quality in insomnia patients") passes at 0.67 because "insomnia" is in the title. Without titles P15 is dropped, but P03 ("The narrative review reports better sleep quality…") is dropped too, since "narrative review" is only in the title. One false pass traded for one false reject, so `support_basis` stays `cited_text`.
+4. **English about Sanskrit cannot be verified by these tools.** Lexical share is 0 to 0.25 and e5 gives 0.775 to 0.834 (P10-P12). Whether the three sentences are correct readings of the verse is for a Sanskrit reader.
+5. **Negation and numbers are not an embedding job.** The sentence "did not improve…" (P06) is 0.879 similar to the passage it contradicts. The guards before the support step catch it; the backstop cannot override them (a test checks this).
+6. **P16** is dropped by the study-design guard (the sentence says "randomized trials", the cited record is a review), although the passage says the same. The guard exists to stop a review being described as a trial. It was not changed; relaxing it for words that appear in the source text is an owner decision.
+
+## What would need something else
+
+The failures that remain (P02, P10-P12, P16, P21, P15) are about meaning, not vocabulary. A model that decides whether a passage entails a sentence (a multilingual NLI model, or a judge model) is the usual tool. It is a new model in the Space and it would need the same pairs, with reviewed labels, before anyone trusts it. It was not tried.
+
+## What is logged now
+
+`POST /verify` also returns `details` (one row per sentence: position, text, cited numbers, decision `kept` / `dropped` / `abstain`, reason, the number that decided it, its method, and the scores `cited_text`, `body`, `best_sentence`, `best_source`, `semantic`) and `settings`. The Space logs one line per sentence (position, decision, reason, support, method, cited) and one summary line, never the sentence or passage text. The numbers are uncalibrated scores, not probabilities. The website proxy ignores the new fields.

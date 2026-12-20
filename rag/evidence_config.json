@@ -270,7 +270,11 @@
       "^\\s*(सावधानी|अस्वीकरण)\\s*[:\\-]"
     ],
     "semantic_min_support": 0.88,
-    "semantic_note": "Used only for claims in a different script/language from their sources (Hindi, Hinglish) and only when an embedder is supplied. Threshold is UNCALIBRATED; calibrate on the validation split before relying on it.",
+    "semantic_note": "Used for claims in a different script/language from their sources (Hindi, Hinglish) when an embedder is supplied, and, if semantic_backstop is true, also for same-language claims whose lexical share is below min_support. Threshold is UNCALIBRATED; calibrate on the validation split before relying on it.",
+    "support_basis": "cited_text",
+    "semantic_backstop": false,
+    "semantic_in_verify_endpoint": false,
+    "support_note": "support_basis: cited_text = share of the claim's content words found in the whole cited text, title included (the original check); body = the same without titles; best_sentence = the best single sentence of the cited passages. semantic_in_verify_endpoint: POST /verify on the Space passes the index's embedder to the check. Change these only after rag/verify_eval.py has been run on rag/tests/data/verify_pairs.json and the result is written down (docs/VERIFY_EVAL.md); the pairs can show a regression, they cannot calibrate a threshold.",
     "cross_language_min_deva_ratio": 0.5,
     "absence_claims": {
       "note": "A sentence saying information is absent (\"sample size not stated\", \"नहीं बताया\") is checked against the source text, in any language. If the source does state it, the sentence is dropped as absence_contradicted_by_source; if not, it is kept as absence_verified.",
