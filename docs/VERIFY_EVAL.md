@@ -2,6 +2,8 @@
 
 Short version: the checker is still **lexical**, and the new switches (title-free basis, e5 backstop, e5 for Hindi at `/verify`) are all **off**. On the 29 hand-labelled pairs none of them was an improvement a person should switch on without looking at the labels first. What changed for real: `/verify` now says **why** each sentence was kept or dropped and with what number, and there is a runner and a test that pin today's behaviour.
 
+A multilingual **NLI model** (does the passage entail the sentence?) did much better on the same pairs (25 of 29 against 19, and 13 of 13 against 9 on a second set), but it was only measured, not built in: see "NLI model" below.
+
 ## What was measured, and how far it can be trusted
 
 - **Claim sentences are synthetic.** The deployed site had `model_status: not_working` (retrieval-only), so no real AyurParam summary could be collected. The 29 sentences were written by an AI agent as probes: paraphrases, shared words with an unsupported tail, wrong numbers, negations, Hindi, Sanskrit.
@@ -10,7 +12,7 @@ Short version: the checker is still **lexical**, and the new switches (title-fre
 - **N = 29 (13 should be kept, 16 should be dropped).** This can show that a change fixes or breaks a known pair. It cannot choose a threshold, and no accuracy figure follows from it. Thresholds stay **uncalibrated**.
 - **The embedder** was the official ONNX export of `intfloat/multilingual-e5-small` (the model in `index_config.json`) run with `onnxruntime`, wrapped so the repo's own `SentenceTransformerEmbedder` code path ran unchanged. It was not compared number by number with the `sentence-transformers` output, so treat the similarities as "very close", not "identical".
 
-Reproduce: `python rag/verify_eval.py --grid` (lexical only) and `python rag/verify_eval.py --grid --embedder` (needs `sentence-transformers` and the model).
+Reproduce: `python rag/verify_eval.py --grid` (lexical only), `python rag/verify_eval.py --grid --embedder` (needs `sentence-transformers` and the model), `python tools/verify_nli_eval.py --model-dir DIR` (needs `onnxruntime`, `tokenizers` and a copy of the NLI model).
 
 ## Result (n of N pairs correct; false reject = a pair labelled "keep" that was dropped; false pass = a pair labelled "drop" that was kept)
 
@@ -33,9 +35,27 @@ Reproduce: `python rag/verify_eval.py --grid` (lexical only) and `python rag/ver
 5. **Negation and numbers are not an embedding job.** The sentence "did not improve…" (P06) is 0.879 similar to the passage it contradicts. The guards before the support step catch it; the backstop cannot override them (a test checks this).
 6. **P16** is dropped by the study-design guard (the sentence says "randomized trials", the cited record is a review), although the passage says the same. The guard exists to stop a review being described as a trial. It was not changed; relaxing it for words that appear in the source text is an owner decision.
 
-## What would need something else
+## NLI model (measured, not built in)
 
-The failures that remain (P02, P10-P12, P16, P21, P15) are about meaning, not vocabulary. A model that decides whether a passage entails a sentence (a multilingual NLI model, or a judge model) is the usual tool. It is a new model in the Space and it would need the same pairs, with reviewed labels, before anyone trusts it. It was not tried.
+The remaining failures are about meaning, not vocabulary, so the same pairs were run through a multilingual NLI model: `MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7` (MIT licence), ONNX, on CPU, with `tools/verify_nli_eval.py`. The method was fixed before the first run: premise = the cited passage as the checker sees it (title + text), hypothesis = the sentence without `[n]`, supported when "entailment" is the model's top label. No threshold was tuned. "Guards, then NLI" keeps every rule that runs before the support step (citation, number, negation, quotation, study design) and lets the model replace only the word-overlap step.
+
+| Set | Today (word overlap) | NLI alone | Guards, then NLI |
+|---|---|---|---|
+| 29 main pairs | 19 correct; 9 false rejects, 1 false pass | 25 correct; 2 false rejects (P10 P11), 2 false passes (P09, P23) | 25 correct; 3 false rejects (P10 P11 P16), 1 false pass (P23) |
+| 13 stress sentences (X01-X13) | 9 correct; 3 false rejects, 1 false pass (X08) | not run | 13 correct |
+
+(P09 passes "NLI alone" only because that column ignores the rule that a sentence must cite a passage.)
+
+What it fixed: every English paraphrase (P02, P21), every Hindi-against-English paraphrase (P22, P24, P25, X10, X11), and every sentence with an unsupported part or an unsupported topic (P04, P05, P15, P20, X08: entailment 0.004 to 0.368), including P15, which word overlap passes, and P04 and P05, which the e5 backstop passes. In English it made no false pass on any pair.
+
+What it did not fix, and what to be careful about:
+
+- **A confident Hindi false pass.** P23 ("ashwagandha lowers cortisol and improves sleep onset") was entailed at 0.923 by a passage that says neither. The Hindi sentences written to test whether that was a one-off (X01-X06) were all rejected, so it is one case in eleven Hindi unsupported sentences (P23, P26-P29, X01-X06), not a pattern, but it shows the model can be wrong with high confidence in Hindi. A tuned threshold would not remove it without also removing P21 (0.910), and N is too small to tune on.
+- **Sanskrit.** English sentences about the verse were not entailed (P10 neutral 0.618, P11 contradiction 0.507). The Hindi sentence about the same verse was entailed at 0.944 (P12). The two do not fit together, so P12 is not evidence that the model reads IAST.
+- **P16** is still dropped, by the study-design guard, not by the model.
+- **Cost.** About 100 ms for one sentence against a one-sentence passage, about 0.8 s against a passage eight times longer (2 CPU threads, this container). Peak memory 2 GB in the test process (fp32 model, 1.1 GB file; the 339 MB quantised file was not tried and could behave differently). Not measured on the Space's hardware. The proxy gives the check at most 8 s (D-101).
+
+Nothing was switched on or built in. Using it would mean a new model in the Space, a decision on how to combine it with the word-overlap check (replace it, or require both), and the same pairs again with labels a person has reviewed. The 29 + 13 sentences are written and labelled by the same agent, so they show the direction, not how often the model is right on real AyurParam summaries.
 
 ## What is logged now
 
