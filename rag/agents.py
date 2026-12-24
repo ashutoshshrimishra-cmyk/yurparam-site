@@ -183,7 +183,9 @@ def arbitrate(
                     "agree": overlap >= float(config["agents"]["agreement_min_overlap"]),
                     "display": "single list" if overlap >= float(config["agents"]["agreement_min_overlap"]) else "show both groups, labelled",
                 }
-            groups[collection] = {"groups": shown, "agreement": agreement, "score_scope": f"{collection}-rrf"}
+            scopes = {card.get("score_scope") for cards in shown.values() for card in cards if card.get("score_scope")}
+            scope = scopes.pop() if len(scopes) == 1 else f"{collection}-rrf"
+            groups[collection] = {"groups": shown, "agreement": agreement, "score_scope": scope}
     return {
         "results": groups,
         "bridges": (lexicon_output or {}).get("bridges", []),

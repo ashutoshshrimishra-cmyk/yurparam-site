@@ -81,6 +81,10 @@ class LaneOverrideIndex:
     def embedder(self) -> Any:
         return getattr(self.inner, "embedder", None)
 
+    @property
+    def reranker_status(self) -> str | None:
+        return getattr(self.inner, "reranker_status", None)
+
     def search(self, collection: str, query: str, top_k: int = 10) -> list[Any]:
         hits = self.inner.search(collection, query, top_k=top_k)
         if collection != "classical":

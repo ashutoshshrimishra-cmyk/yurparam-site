@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "index_format": "anvesha-unified-1",
+  "note": "BGE-M3 profile (D-105). Same shape as index_config.json, with BAAI/bge-m3 dense vectors (1024-d, no prefixes). An index built with this file must be served with ANVESHA_INDEX_CONFIG=index_config.bge-m3.json; the start-up check refuses a mismatch either way.",
+  "required_collections": ["classical", "modern"],
+  "embedding": {
+    "provider": "sentence-transformers",
+    "model_id": "BAAI/bge-m3",
+    "dimension": 1024,
+    "query_prefix": "",
+    "passage_prefix": "",
+    "normalize": true,
+    "batch_size": 16,
+    "max_seq_length": 512
+  },
+  "lexical": {
+    "word_tokenizer": "unicode61 remove_diacritics 2",
+    "ngram_tokenizer": "trigram",
+    "ngram_folding": "latin-diacritics-removed-casefolded-romanised-v2"
+  },
+  "reranker": {
+    "provider": "cross-encoder",
+    "model_id": "BAAI/bge-reranker-v2-m3",
+    "note": "Re-scores the top RRF candidates of each collection (D-105). Needs no index rebuild. Loaded only by the API and the CLI; if it cannot load, or a search runs over budget_ms, that search keeps the RRF order. Set provider to none to switch it off.",
+    "max_length": 384,
+    "max_chars": 1500,
+    "candidates": 20,
+    "batch_size": 8,
+    "budget_ms": 4000
+  },
+  "modern_chunking": {
+    "chunk_words": 220,
+    "chunk_overlap": 40,
+    "min_chunk_words": 50
+  },
+  "retrieval": {
+    "rrf_k": 60,
+    "candidates": 50
+  }
+}
