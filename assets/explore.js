@@ -332,10 +332,23 @@
         return bits.filter(Boolean).join(" · ");
       }).join("\n"));
     }
+    const classicalText = classicalRefsText(payload);
+    if (classicalText) parts.push(classicalText);
     if (Array.isArray(payload.gaps) && payload.gaps.length) {
       parts.push(payload.gaps.map((item) => `• ${item}`).join("\n"));
     }
     return parts.join("\n\n") + withheldRecordsText(payload.withheld_records);
+  }
+
+  // Classical passages, numbered after the studies (the same numbers the AyurParam summary cites).
+  function classicalRefsText(payload) {
+    const refs = Array.isArray(payload.classical_refs) ? payload.classical_refs.filter((item) => item && typeof item === "object") : [];
+    if (!refs.length) return "";
+    const offset = Array.isArray(payload.sources) ? payload.sources.length : 0;
+    return "Ayurveda (classical) references:\n" + refs.map((item, i) => {
+      const bits = [`${offset + i + 1}. ${[item.work, item.reference].filter(Boolean).join(" ")}`, item.licence, item.url];
+      return bits.filter(Boolean).join(" · ");
+    }).join("\n");
   }
 
   // Licence-review records: title, journal, year and link only (the proxy never passes abstract text).
