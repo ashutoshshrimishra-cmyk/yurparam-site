@@ -85,7 +85,7 @@ def test_every_sentence_has_a_row_with_decision_reason_and_numbers_and_no_passag
     assert rows[1]["reason"] == "number_not_in_cited_source" and rows[1]["support"] is None
     assert rows[3]["reason"] == "no_citation"
     assert out["dropped"] == 2 and out["dropped_reasons"] == ["no_citation", "number_not_in_cited_source"]
-    assert out["settings"] == {"support_basis": "cited_text", "semantic_backstop": False, "semantic_available": False,
+    assert out["settings"] == {"support_basis": "cited_text", "semantic_backstop": False, "semantic_available": False, "nli_mode": "off",
                                "min_support": 0.6, "semantic_min_support": 0.88, "scores_are": "uncalibrated"}
     blob = json.dumps(out["details"][0]["scores"]) + json.dumps(out["settings"])
     assert "Hamilton" not in blob and "Narrative" not in blob   # numbers only, never passage text
@@ -214,5 +214,5 @@ def test_endpoint_uses_the_embedder_only_when_the_switch_is_on(space, monkeypatc
 
 def test_the_defaults_in_the_config_are_the_original_behaviour():
     rules = load_evidence_config()["claim_check"]
-    assert (rules["support_basis"], rules["semantic_backstop"], rules["semantic_in_verify_endpoint"]) == ("cited_text", False, False)
+    assert (rules["support_basis"], rules["semantic_backstop"], rules["semantic_in_verify_endpoint"], rules["nli_mode"]) == ("cited_text", False, False, "off")
     assert rules["min_support"] == 0.6 and rules["semantic_min_support"] == 0.88

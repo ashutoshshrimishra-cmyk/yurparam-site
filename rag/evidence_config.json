@@ -274,6 +274,18 @@
     "support_basis": "cited_text",
     "semantic_backstop": false,
     "semantic_in_verify_endpoint": false,
+    "nli_mode": "off",
+    "nli": {
+      "model_id": "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7",
+      "revision": "b5113eb38ab63efdd7f280f8c144ea8b13f978ce",
+      "onnx_file": "onnx/model.onnx",
+      "max_tokens": 512,
+      "max_windows": 4,
+      "threads": 2,
+      "max_seconds_per_request": 5.0,
+      "rule": "entailment is the top label (no tuned threshold)"
+    },
+    "nli_note": "nli_mode: off = word overlap decides (today); replace = after every guard has passed, an NLI model decides alone (entailment must be the top label); and = a sentence must pass the word-overlap/semantic steps AND be entailed. Only 'replace' was measured (docs/VERIFY_EVAL.md, D-103: 25 of 29 pairs and 13 of 13 stress sentences against 19 and 9 today, labels by an AI agent and not reviewed, one confident Hindi false pass). 'and' is not measured. The Space loads the pinned model at start-up only when the mode is not off; it needs onnxruntime. If the model is not loaded, the passage is too long to check or max_seconds_per_request is spent, the sentence is dropped as nli_not_run: the check fails closed, it does not fall back to word overlap. Uncalibrated.",
     "support_note": "support_basis: cited_text = share of the claim's content words found in the whole cited text, title included (the original check); body = the same without titles; best_sentence = the best single sentence of the cited passages. semantic_in_verify_endpoint: POST /verify on the Space passes the index's embedder to the check. Change these only after rag/verify_eval.py has been run on rag/tests/data/verify_pairs.json and the result is written down (docs/VERIFY_EVAL.md); the pairs can show a regression, they cannot calibrate a threshold.",
     "cross_language_min_deva_ratio": 0.5,
     "absence_claims": {
