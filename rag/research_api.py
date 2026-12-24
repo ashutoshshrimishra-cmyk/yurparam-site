@@ -638,6 +638,20 @@ def verify_semantic_hook(index: Any, config: Mapping[str, Any] | None = None) ->
     return ag.semantic_support_from(index) if rules.get("semantic_in_verify_endpoint") else None
 
 
+def verify_nli_hook(model: Any, config: Mapping[str, Any] | None = None) -> Any | None:
+    """The NLI function for ``/verify`` (one per request, its time budget starts now), or None while ``claim_check.nli_mode`` is "off".
+
+    With the mode on and no model loaded the hook still exists and answers "skipped", so the sentence is dropped
+    (``nli_not_run``) instead of being checked by a weaker rule than the one that was switched on.
+    """
+    rules = (config or ev.load_evidence_config())["claim_check"]
+    if rules.get("nli_mode", "off") == "off":
+        return None
+    import nli_support
+
+    return nli_support.entailment_hook(model, max_seconds=float((rules.get("nli") or {}).get("max_seconds_per_request", 5.0)))
+
+
 def verify_answer(
     answer: str,
     sources: Sequence[Mapping[str, Any]],
@@ -645,6 +659,7 @@ def verify_answer(
     language: str | None = None,
     semantic_support: Any | None = None,
     config: Mapping[str, Any] | None = None,
+    entailment: Any | None = None,
 ) -> dict[str, Any]:
     """Check a model-written answer against the numbered passages it was written from; no model, no network.
 
@@ -667,7 +682,7 @@ def verify_answer(
          "evidence": {"study_type": item.get("study_type") or "design_not_stated"}}
         for item in sources
     ]
-    verified = verify_claims(answer, cards, config=config, claim_language=language, semantic_support=semantic_support)
+    verified = verify_claims(answer, cards, config=config, claim_language=language, semantic_support=semantic_support, entailment=entailment)
     kept = [item for item in verified["claims"] if item.get("support_method") != "abstain"]   # "not enough evidence" is not an answer
     claims = [{"text": _clean_sentence(item["text"]), "sources": list(item.get("cited") or [])} for item in kept]
     rows = [{"decision": "abstain" if item.get("support_method") == "abstain" else "kept", **item} for item in verified["claims"]]
@@ -688,7 +703,8 @@ def verify_answer(
         "details": details,
         "settings": {
             "support_basis": rules.get("support_basis", "cited_text"), "semantic_backstop": bool(rules.get("semantic_backstop", False)),
-            "semantic_available": semantic_support is not None, "min_support": rules["min_support"],
+            "semantic_available": semantic_support is not None, "nli_mode": rules.get("nli_mode", "off") if entailment is not None else "off",
+            "min_support": rules["min_support"],
             "semantic_min_support": rules["semantic_min_support"], "scores_are": "uncalibrated",
         },
     }

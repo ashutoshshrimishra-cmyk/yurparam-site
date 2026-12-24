@@ -13,7 +13,7 @@ Every sentence a generator writes is a claim. A claim is kept only if it
 Everything else is dropped with a reason. When no claim survives, the response falls back
 to the source cards alone. The check is deterministic and lexical: a claim written in a
 different language or script from its source cannot be verified and is dropped, unless an
-embedder is supplied (``semantic_support``). Config ``claim_check.support_basis`` chooses what the lexical
+embedder is supplied (``semantic_support``) or the optional NLI check is on (``claim_check.nli_mode``). Config ``claim_check.support_basis`` chooses what the lexical
 share is measured against, and ``claim_check.semantic_backstop`` lets the embedder also rescue a same-language
 claim whose lexical share is too low. Both default to the original behaviour. Every kept or dropped
 sentence carries the numbers that decided it (``scores``); they are uncalibrated scores, not probabilities.
@@ -66,6 +66,13 @@ def _supported(word: str, source_words: set[str], source_prefixes: set[str]) -> 
 
 
 SUPPORT_BASES = ("cited_text", "body", "best_sentence")
+NLI_MODES = ("off", "replace", "and")
+NLI_LABELS = ("entailment", "neutral", "contradiction")
+
+
+def nli_entails(verdict: Mapping[str, Any]) -> bool:
+    """The measured rule, no tuned threshold: "entailment" is the top label."""
+    return max(NLI_LABELS, key=lambda label: float(verdict.get(label, 0.0))) == "entailment"
 
 
 def _share(words: Sequence[str], folded_text: str) -> float:
@@ -337,8 +344,14 @@ def verify_claims(
     claim_language: str | None = None,
     semantic_support: Callable[[str, Sequence[str]], float] | None = None,
     vocabulary: Iterable[str] | None = None,
+    entailment: Callable[[str, str], Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """``sources``: numbered cards ``{number, chunk_id, text, citation?, evidence?}``.
+
+    ``entailment`` (optional, used only if ``claim_check.nli_mode`` is "replace" or "and"): ``(premise, hypothesis)`` →
+    NLI probabilities, or ``{"skipped": why}`` (see nli_support.py). "replace": after every guard has passed, "entailment is
+    the top label" decides in place of the word-overlap and semantic steps. "and": a sentence must pass those steps and be
+    entailed. A skipped check drops the sentence (``nli_not_run``). Without the hook nothing changes.
 
     Claims in another language from their (English) sources cannot be checked word by
     word. For those claims only (Devanagari, or ``claim_language`` hinglish/hi), and only
@@ -355,6 +368,10 @@ def verify_claims(
     if basis not in SUPPORT_BASES:
         raise ValueError(f"claim_check.support_basis must be one of {SUPPORT_BASES}, not {basis!r}")
     backstop = bool(rules.get("semantic_backstop", False))
+    nli_mode = str(rules.get("nli_mode", "off"))
+    if nli_mode not in NLI_MODES:
+        raise ValueError(f"claim_check.nli_mode must be one of {NLI_MODES}, not {nli_mode!r}")
+    nli_active = nli_mode != "off" and entailment is not None
     design_words = config["claim_design_words"]
     compatible = config["design_word_compatible"]
     reserved = [re.compile(pattern, re.IGNORECASE) for pattern in rules.get("reserved_label_patterns", [])]
@@ -463,7 +480,7 @@ def verify_claims(
                 scores = lexical_scores(words, cited)
                 support = scores[basis]
                 cross = deva_ratio(body) >= float(rules.get("cross_language_min_deva_ratio", 0.5)) or claim_language in {"hi", "hinglish"}
-                if support < float(rules["min_support"]) and (cross or backstop):
+                if support < float(rules["min_support"]) and (cross or backstop) and not (nli_active and nli_mode == "replace"):
                     if semantic_support is None:
                         reason = "unverifiable_cross_language" if cross else "not_supported_by_cited_source"
                     else:
@@ -475,6 +492,17 @@ def verify_claims(
                             reason = "not_supported_by_cited_source"
                 elif support < float(rules["min_support"]):
                     reason = "not_supported_by_cited_source"
+                if nli_active and (nli_mode == "replace" or not reason):
+                    # Every guard has passed. "replace": the model alone decides; "and": the word-overlap result stands first.
+                    verdict = entailment(" ".join(cited_texts), CITATION_RE.sub(" ", claim).strip())   # type: ignore[misc]
+                    if "skipped" in verdict:
+                        reason, evidence = "nli_not_run", str(verdict["skipped"])
+                        scores["nli"] = {"skipped": str(verdict["skipped"])}
+                    else:
+                        scores["nli"] = {label: round(float(verdict.get(label, 0.0)), 4) for label in NLI_LABELS}
+                        support = float(verdict.get("entailment", 0.0))
+                        method = "nli" if nli_mode == "replace" else f"{method}+nli"
+                        reason = None if nli_entails(verdict) else "not_entailed_by_cited_source"
         record = {"text": claim, "cited": numbers, "chunk_ids": [source["chunk_id"] for source in cited], "position": position}
         if scores:
             record["scores"] = {key: (round(value, 4) if isinstance(value, float) else value) for key, value in scores.items()}

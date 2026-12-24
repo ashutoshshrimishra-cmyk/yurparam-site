@@ -6,7 +6,8 @@ Endpoints:
     POST /verify  {"answer": "...", "sources": [{number, text, ...}]} → the sentences of ``answer`` that survive claim_check
                   (no generation model, no network; used by the website when AyurParam writes a summary from the retrieved
                   passages. The reply also carries ``details``, one row per sentence with its decision, reason and scores.
-                  The local e5 embedder is used only if claim_check.semantic_in_verify_endpoint is true.)
+                  The local e5 embedder is used only if claim_check.semantic_in_verify_endpoint is true, and an NLI model
+                  only if claim_check.nli_mode is "replace" or "and"; both are off by default.)
 
 At start-up the private index dataset is downloaded with the Space secret HF_TOKEN
 (never logged), validated against rag/index_config.json, and opened with UnifiedIndex
@@ -95,6 +96,24 @@ def start_generator() -> None:
     LOGGER.info("generator %s", STATE["generator_status"])
 
 
+def start_nli() -> None:
+    """Optional NLI model for /verify. Loaded only when claim_check.nli_mode is not "off"; if it cannot load, /verify drops the
+    sentences it would have checked (``nli_not_run``) and /health says why. Never stops the API."""
+    STATE["nli"], STATE["nli_status"] = None, "off (claim_check.nli_mode is off)"
+    try:
+        rules = ra.ev.load_evidence_config()["claim_check"]
+        if rules.get("nli_mode", "off") == "off":
+            return
+        import nli_support
+
+        STATE["nli"] = nli_support.load_from_config(rules["nli"])
+        STATE["nli_status"] = f"on ({rules['nli_mode']}, {rules['nli']['model_id']}@{str(rules['nli']['revision'])[:8]})"
+    except Exception as error:  # noqa: BLE001 - optional; the sentences are dropped, not passed, while it is down
+        STATE["nli"], STATE["nli_status"] = None, f"unavailable: {type(error).__name__}"
+        LOGGER.exception("NLI model could not be loaded")
+    LOGGER.info("nli %s", STATE["nli_status"])
+
+
 def start() -> None:
     started = time.perf_counter()
     start_generator()
@@ -119,6 +138,7 @@ def start() -> None:
     except Exception as error:  # noqa: BLE001 - /health reports it; no stack trace to clients
         STATE["error"] = f"{type(error).__name__}: {error}"
         LOGGER.exception("start-up failed")
+    start_nli()
 
 
 LITERATURE: dict[str, Any] = {"searcher": None}
@@ -192,6 +212,7 @@ def health() -> dict[str, Any]:
         "classical_lanes": STATE.get("lanes"),
         "mode": "retrieval_only",
         "generator": STATE.get("generator_status"),
+        "nli": STATE.get("nli_status"),
     }
 
 
@@ -226,7 +247,8 @@ def verify(request: VerifyRequest) -> JSONResponse:
         sources.append({"number": number, "text": text, **{key: item[key] for key in ("title", "study_type", "pmid", "doi")
                                                            if isinstance(item.get(key), str)}})
     result = ra.verify_answer(request.answer, sources, language=request.language,
-                              semantic_support=ra.verify_semantic_hook(STATE.get("index")))
+                              semantic_support=ra.verify_semantic_hook(STATE.get("index")),
+                              entailment=ra.verify_nli_hook(STATE.get("nli")))
     # One line per sentence for tuning: decision, reason, the number that decided it. Never the sentence or the passage text.
     for row in result["details"]:
         LOGGER.info("verify position=%s decision=%s reason=%s support=%s method=%s cited=%s", row["position"], row["decision"],
