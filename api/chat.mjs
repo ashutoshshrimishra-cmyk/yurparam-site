@@ -199,12 +199,22 @@ export function sanitizeResearch(payload) {
       .map((item) => ({
         classical_term: text(item.classical_term, 120),
         modern_term: text(item.modern_term, 120),
-        label: ["direct", "partial", "distinct", "conflicting", "unclear"].includes(item.label) ? item.label : "unclear"
+        label: ["direct", "partial", "distinct", "conflicting", "unclear"].includes(item.label) ? item.label : "unclear",
+        ...bridgeConfidence(item.confidence)
       })),
     withheld_records: withheldRecords(payload.withheld_records),
     search_log: searchLog(payload.meta?.search_log),
     emergency: emergencyFlag(payload.emergency)
   };
+}
+
+// Evidence support of an approved bridge (D-107): a number and a band only; nothing else from upstream.
+function bridgeConfidence(value) {
+  if (!value || typeof value !== "object") return {};
+  const score = Number(value.score);
+  if (!Number.isFinite(score) || score < 0 || score > 1) return {};
+  const band = ["high", "medium", "low"].includes(value.band) ? value.band : null;
+  return band ? { confidence: { score: Math.round(score * 100) / 100, band } } : {};
 }
 
 // The fixed retrieval line. When upstream claims a grounded answer, that line travels separately; if it is missing,

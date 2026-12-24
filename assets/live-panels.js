@@ -427,11 +427,12 @@
     });
     if (bridges.length) {
       var lines = bridges.slice(0, 6).map(function (b) {
-        var a = str(b.term || b.classical_term || b.source), t = str(b.target_term || b.modern_term || b.target), rel = str(b.relation);
-        return a && t ? a + " \u2192 " + t + (rel ? " (" + rel + ")" : "") : "";
+        var a = str(b.term || b.classical_term || b.source), t = str(b.target_term || b.modern_term || b.target), rel = str(b.relation || b.label);
+        var c = b.confidence && typeof b.confidence === "object" && ["high", "medium", "low"].indexOf(b.confidence.band) >= 0 ? b.confidence.band : "";
+        return a && t ? a + " \u2192 " + t + (rel ? " (" + rel + ")" : "") + (c ? ", evidence support " + c : "") : "";
       }).filter(Boolean);
       g.appendChild(card(h, "Approved concept bridges", lines.join("; ") || bridges.length + " reviewer-approved mapping(s)",
-        "Only mappings approved by an expert reviewer are shown."));
+        "Only mappings approved by an expert reviewer are shown. Evidence support counts how much of the evidence shown mentions both terms; it is a fixed rule, not a check that the mapping is correct."));
     }
     var log = d.search_log;
     if (log && typeof log === "object") {

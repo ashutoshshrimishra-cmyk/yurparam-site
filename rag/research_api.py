@@ -517,7 +517,8 @@ def build_response(
         "gaps": gaps,
         "gap_candidates": gap_candidates,
         # Reviewer-approved bridges only; proposals (lexicon, AyurParam) are never shown.
-        "concept_bridges": [] if pipeline.get("route") == "emergency" else cm.bridges_for(question, concept_mappings, config),
+        "concept_bridges": [] if pipeline.get("route") == "emergency" else cm.with_confidence(
+            cm.bridges_for(question, concept_mappings, config), displayed, classical_refs, config),
         "withheld_records": None if pipeline.get("route") == "emergency" else withheld_records,
         "emergency": pipeline.get("emergency") if pipeline.get("route") == "emergency" else None,
         "evidence_matrix": matrix,
