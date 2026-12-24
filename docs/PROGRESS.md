@@ -138,3 +138,12 @@ Note: MASTER_PLAN's M5 is the summary generator; this brief is logged as the cla
 - **BGE-M3:** `rag/index_config.bge-m3.json`, `ANVESHA_INDEX_CONFIG`, `embedding.max_seq_length`; added to `tools/deploy_rag_space.py`.
 - **Tests run:** `rag/tests/test_reranker.py` 10 passed (new). `npm test` 166/166. Python suite with `--continue-on-collection-errors`: 329 passed, the same 4 failures as before this change (licence-registry tests), 16 files not collected because `indic_transliteration` is not installed in this container, so `test_agents.py`, `test_evidence_and_claims.py` and `test_grounded_answer.py` (both edited) were **not run**. ruff not run (not installed).
 - **Not done / unverified:** no model downloaded (Hugging Face is not reachable from this container); reranker speed and RAM on EC2 unmeasured; no BGE-M3 index built; nothing deployed.
+
+## 2026-12-24 (later) — Full test run, confidence on bridges, classical references in chat
+
+- **Tests:** installed `rag/requirements-dev.txt` (owner's yes). pytest 669 passed, 23 skipped (pinned SARIT file not cached, no sentence-transformers, no fastapi); npm 166/166; `ruff check rag` clean. `ruff` on `tools/` still reports 8 style errors in `tools/build_evidence_map.py` (from the other branch's work; left as is to avoid a conflict).
+- **Stale licence tests:** five tests updated to the owner's cleared lanes (D-106).
+- **Concept bridges:** `confidence {score, band, basis}` (D-107); proxy passes score and band; explorer shows the band.
+- **Chat references:** `/chat` and the explorer drawer listed only modern sources; classical passages (`classical_refs`) are now listed under them, numbered after the studies (the numbers the AyurParam summary cites). Cache versions bumped (`explore.js?v=3`, `live-panels.js?v=7`).
+- **Local smoke test:** `node server.js`: `/`, `/chat`, `/explore`, assets and evidence maps 200; unknown path 404; `/api/chat` greeting answered.
+- **Sanskrit OCR (owner asked about an IIT Bombay tool):** nothing from IIT Bombay is in the repository; OCR here is Tesseract `san` + Vidyut (`tools/ocr_pdf.py`, `tools/sanskrit_vidyut.py`). The closest IIT Bombay work found is the post-OCR correction benchmark (Maheshwari et al., arXiv 2211.07980, github.com/ayushbits/pe-ocr-sanskrit): data and training scripts, no trained model and no licence stated, so it was not added. The Jamnagar (Gulabkunverba Society, 1949) Caraka edition stays excluded (CHARAKA_SOURCES.md: rights reserved, US copyright to 2044).
