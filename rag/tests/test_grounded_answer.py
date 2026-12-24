@@ -54,7 +54,7 @@ class FakeGenerator:
 
 
 def generator_config(**generation):
-    config = {**gen.load_generator_config(), "enabled": True}
+    config = {**gen.load_generator_config(), "enabled": True, "provider": "local_peft"}
     config["generation"] = {**config["generation"], **generation}
     return config
 

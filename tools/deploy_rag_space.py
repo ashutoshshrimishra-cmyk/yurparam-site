@@ -27,7 +27,7 @@ RAG_FILES = [
     "lexicon.py", "query_rules.py", "research_api.py", "research_prompt.py", "retriever.py", "text_normalize.py",
     "unified_index.py", "nli_support.py", "literature_vocab.py", "literature_sources.py", "literature_search.py", "research_gaps.py",
     "literature_config.json", "literature_concepts.json",
-    "classical_display.json", "classical_sources.json", "evidence_config.json", "generator_config.json", "index_config.json",
+    "classical_display.json", "classical_sources.json", "evidence_config.json", "generator_config.json", "index_config.json", "index_config.bge-m3.json",
     "gap_engine_config.json", "study_extraction_config.json", "lexicon_sources.json", "query_config.json", "research_api_config.json", "source_candidates.json", "pinned_sources.json",
 ]
 

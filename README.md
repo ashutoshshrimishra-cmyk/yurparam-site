@@ -381,11 +381,11 @@ The Explorer searches PubMed, Europe PMC, OpenAlex and Crossref live (`POST /lit
 
 ### 10.9 Grounded answers (AyurParam writes from the retrieved sources)
 
-Normal questions can get an answer written by AyurParam, **only from the sources the search found**, instead of just a list. It is **off by default**: nothing changes until you switch it on. Design and rules: `docs/RESEARCH_API.md` ("Grounded answer"), decisions D-91 to D-95.
+Normal questions can get an answer written by AyurParam, **only from the sources the search found**, instead of just a list. It is **switched on in `rag/generator_config.json`** (provider `gradio_space`, D-104), but nothing changes until the Space URL is set on the RAG host and the Vercel switch below is on. Design and rules: `docs/RESEARCH_API.md` ("Grounded answer"), decisions D-91 to D-95 and D-104.
 
 - **Flow:** question → RAG `/search` → the displayed modern sources → AyurParam (research Space) writes → `rag/claim_check.py` keeps only sentences that cite a displayed source and pass the checks → the page shows the label, the answer and the sources.
 - **`mode` in the response:** `grounded_answer` (label + checked answer) or `retrieval_only` (today's output). Nothing retrieved, an emergency question, a model error or timeout (for example the ZeroGPU quota is used up), or no sentence surviving the check all give `retrieval_only`; the model is not called when there are no sources.
-- **To switch it on:** (1) start the research Space (`app_research.py`); (2) on the RAG host set `ANVESHA_GENERATOR_SPACE_URL=https://<space-host>.hf.space` and `HF_TOKEN`, and in `rag/generator_config.json` set `"enabled": true, "provider": "gradio_space"`, then restart the API (`/health` shows `generator`); (3) on Vercel set `AYURPARAM_GROUNDED_ANSWER=1` (optional `AYURPARAM_GROUNDED_TIMEOUT_MS`, default 25000 on top of the retrieval timeout) and redeploy. To switch it off again, remove any one of the three.
+- **To switch it on:** (1) start the research Space (`app_research.py`); (2) on the RAG host set `ANVESHA_GENERATOR_SPACE_URL=https://<space-host>.hf.space` and `HF_TOKEN`, (`rag/generator_config.json` already has `"enabled": true, "provider": "gradio_space"`), then restart the API (`/health` shows `generator`); (3) on Vercel set `AYURPARAM_GROUNDED_ANSWER=1` (optional `AYURPARAM_GROUNDED_TIMEOUT_MS`, default 25000 on top of the retrieval timeout) and redeploy. To switch it off again, remove any one of the three (or set `"enabled": false`).
 - **What "checked" means:** a deterministic word-level check (citation, numbers, identifiers, design words, negation and direction against the best-matching source sentence). Its thresholds are uncalibrated and it is not an accuracy measure. It does not catch every wrong sentence; for example a sentence that is mostly supported but adds one wrong clause can pass.
 
 ### 10.10 Two lanes, the AyurParam summary and sample questions
@@ -402,6 +402,13 @@ node --env-file=.env.local tools/check_demo_questions.mjs
 ```
 
 When running `npm test` in a shell that exported `.env.local`, the tests clear these switches themselves; if you see a failure in `tests/node/server.test.mjs`, run `env -u AYURPARAM_MODEL_WRITES_ANSWER -u AYURPARAM_CLASSICAL_SECOND_PASS -u AYURPARAM_GROUNDED_ANSWER npm test`.
+
+### 10.11 Reranker and BGE-M3 (hybrid RAG)
+
+Search was already hybrid: SQLite FTS5 words, character n-grams and dense vectors, fused by RRF. Two additions (D-105):
+
+- **Reranker (on in `rag/index_config.json`):** `BAAI/bge-reranker-v2-m3` re-scores the top 20 RRF candidates of each collection. No index rebuild. It downloads on first start (about 2.3 GB, in the Hugging Face cache) and needs about 2.5 GB of free RAM; that and its speed on the EC2 machine are **not measured yet**. A search that takes longer than `budget_ms` (4000), or any reranker error, keeps the RRF order. `/health` shows `reranker`. To switch it off: `"provider": "none"`, restart. Try it locally: `python rag/unified_index.py search --index-dir <index> "ashwagandha sleep"` (add `--no-rerank` to compare).
+- **BGE-M3 dense vectors (profile, not the default):** `rag/index_config.bge-m3.json` (`BAAI/bge-m3`, 1024-d, no prefixes). Build a new index with `python rag/unified_index.py --config rag/index_config.bge-m3.json build …` (a GPU is much faster; Kaggle works), upload it as a new revision, then on the RAG host set `ANVESHA_INDEX_CONFIG=index_config.bge-m3.json` and `ANVESHA_INDEX_REVISION`, and restart. The start-up check refuses an e5 index under the BGE-M3 profile and the other way round.
 
 ## 11. Infrastructure limits
 

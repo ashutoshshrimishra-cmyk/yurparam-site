@@ -130,3 +130,11 @@ Note: MASTER_PLAN's M5 is the summary generator; this brief is logged as the cla
 - **Claims and gaps:** negation, a reversed "reduced … compared with", a number word in the claim, and a clause after ";" no longer pass. An uncited "sources do not address" sentence is kept. Gap text says "labelled as" an RCT in the metadata. Coverage stopwords include common English and Hindi function words. `classical_withheld` counts unique chunks. Retracted and preprint flags are on the source card.
 - **Not done:** romanised-shloka detection in the unified index (it mislabelled ordinary English). The generator stays off. Emergency wording is not approved. The Charaka Sū 5.79 line in explore.html was not changed.
 - **Tests:** pytest 442 passed; npm 51/51; ruff clean.
+
+## 2026-12-24 — Generator on, reranker, BGE-M3 profile (branch `claude/project-thread-xr69nx`, from `feature/research-explorer-ui` at `d037f76`)
+
+- **Generator:** `rag/generator_config.json` `enabled: true`, provider `gradio_space` (D-104). Tests that exercise `local_peft` now set that provider themselves.
+- **Reranker:** `unified_index.py` (`CrossEncoderReranker`, `score_in_batches` with a time budget, `safe_make_reranker`, `SearchHit.rrf_rank`, `open_unified_index(load_reranker=…)`, CLI `search --no-rerank`); `index_config.json` `reranker` block; `/health` shows `reranker`; `agents.py` takes `score_scope` from the cards; `LaneOverrideIndex.reranker_status` (D-105).
+- **BGE-M3:** `rag/index_config.bge-m3.json`, `ANVESHA_INDEX_CONFIG`, `embedding.max_seq_length`; added to `tools/deploy_rag_space.py`.
+- **Tests run:** `rag/tests/test_reranker.py` 10 passed (new). `npm test` 166/166. Python suite with `--continue-on-collection-errors`: 329 passed, the same 4 failures as before this change (licence-registry tests), 16 files not collected because `indic_transliteration` is not installed in this container, so `test_agents.py`, `test_evidence_and_claims.py` and `test_grounded_answer.py` (both edited) were **not run**. ruff not run (not installed).
+- **Not done / unverified:** no model downloaded (Hugging Face is not reachable from this container); reranker speed and RAM on EC2 unmeasured; no BGE-M3 index built; nothing deployed.

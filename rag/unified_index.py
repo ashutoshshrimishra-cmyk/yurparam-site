@@ -22,11 +22,13 @@ import argparse
 import hashlib
 import json
 import logging
+import os
 import re
 import shutil
 import sqlite3
 import subprocess
 import sys
+import time
 import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -76,7 +78,17 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def load_config(path: Path = DEFAULT_CONFIG) -> dict[str, Any]:
+def config_path() -> Path:
+    """index_config.json, or the file named by ANVESHA_INDEX_CONFIG (for example index_config.bge-m3.json)."""
+    named = os.environ.get("ANVESHA_INDEX_CONFIG", "").strip()
+    if not named:
+        return DEFAULT_CONFIG
+    path = Path(named)
+    return path if path.is_absolute() else DEFAULT_CONFIG.with_name(named)
+
+
+def load_config(path: Path | None = None) -> dict[str, Any]:
+    path = config_path() if path is None else path
     config = json.loads(path.read_text(encoding="utf-8"))
     for key in ("schema_version", "index_format", "required_collections", "embedding", "lexical", "modern_chunking"):
         if key not in config:
@@ -106,6 +118,8 @@ class SentenceTransformerEmbedder:
             raise RuntimeError("Install sentence-transformers or set embedding.provider to 'none'") from exc
         self.config = dict(embedding)
         self.model = SentenceTransformer(str(embedding["model_id"]), device="cpu")
+        if embedding.get("max_seq_length"):
+            self.model.max_seq_length = int(embedding["max_seq_length"])   # BGE-M3 allows 8192; chunks are ~220 words
         get_dimension = getattr(self.model, "get_embedding_dimension", None) or self.model.get_sentence_embedding_dimension
         dimension = get_dimension()
         if dimension != embedding["dimension"]:
@@ -146,6 +160,82 @@ def make_embedder(embedding: Mapping[str, Any]) -> Embedder | None:
     if provider == "sentence-transformers":
         return SentenceTransformerEmbedder(embedding)
     raise ValueError(f"Unknown embedding provider {provider!r}")
+
+
+# --- Reranker ------------------------------------------------------------------------------
+# A cross-encoder re-scores the top RRF candidates of one collection against the query. It does not
+# change the index, so it needs no rebuild and is not part of the manifest check. Any failure (model
+# missing, error, over the time budget) keeps the RRF order for that search.
+
+
+class RerankUnavailable(RuntimeError):
+    """The reranker could not score this search; the caller keeps the RRF order."""
+
+
+class Reranker(Protocol):
+    def describe(self) -> dict[str, Any]: ...
+
+    def score(self, query: str, texts: Sequence[str]) -> list[float]: ...
+
+
+class CrossEncoderReranker:
+    """sentence-transformers CrossEncoder on CPU (default BAAI/bge-reranker-v2-m3, multilingual)."""
+
+    def __init__(self, settings: Mapping[str, Any]) -> None:
+        try:
+            from sentence_transformers import CrossEncoder
+        except ImportError as exc:  # pragma: no cover - depends on the environment
+            raise RuntimeError("Install sentence-transformers or set reranker.provider to 'none'") from exc
+        self.config = dict(settings)
+        self.model = CrossEncoder(
+            str(settings["model_id"]), device="cpu", max_length=int(settings.get("max_length", 384))
+        )
+
+    def describe(self) -> dict[str, Any]:
+        return {key: self.config.get(key) for key in ("provider", "model_id", "max_length")}
+
+    def score(self, query: str, texts: Sequence[str]) -> list[float]:
+        return score_in_batches(
+            lambda pairs: self.model.predict(pairs, batch_size=len(pairs), show_progress_bar=False),
+            query, texts, self.config,
+        )
+
+
+def score_in_batches(predict: Any, query: str, texts: Sequence[str], settings: Mapping[str, Any]) -> list[float]:
+    """Score (query, text) pairs batch by batch; give up once the time budget is spent."""
+    batch = max(1, int(settings.get("batch_size", 8)))
+    max_chars = int(settings.get("max_chars", 1500))
+    budget = float(settings.get("budget_ms", 4000)) / 1000
+    started = time.perf_counter()
+    scores: list[float] = []
+    for start in range(0, len(texts), batch):
+        if scores and time.perf_counter() - started > budget:
+            raise RerankUnavailable(f"over the {budget:.1f} s rerank budget after {len(scores)} of {len(texts)} pairs")
+        pairs = [(query, str(text)[:max_chars]) for text in texts[start : start + batch]]
+        scores.extend(float(value) for value in predict(pairs))
+    return scores
+
+
+def make_reranker(settings: Mapping[str, Any] | None) -> Reranker | None:
+    provider = (settings or {}).get("provider") or "none"
+    if provider == "none":
+        return None
+    if provider == "cross-encoder":
+        return CrossEncoderReranker(settings or {})
+    raise ValueError(f"Unknown reranker provider {provider!r}")
+
+
+def safe_make_reranker(settings: Mapping[str, Any] | None) -> tuple[Reranker | None, str]:
+    """(reranker, status) and never raises, so the API starts without it."""
+    provider = (settings or {}).get("provider") or "none"
+    if provider == "none":
+        return None, "off (reranker.provider is none)"
+    try:
+        reranker = make_reranker(settings)
+    except Exception as error:  # noqa: BLE001 - optional; searches keep the RRF order
+        LOGGER.exception("reranker could not be loaded")
+        return None, f"off: {type(error).__name__}: {error}"
+    return reranker, f"on ({(settings or {}).get('model_id')})"
 
 
 # --- text folding for character n-grams -------------------------------------------------
@@ -678,6 +768,7 @@ class SearchHit:
     score_scope: str
     chunk: dict[str, Any]
     matched_by: list[str]
+    rrf_rank: int | None = None   # the position before reranking (None when not reranked)
 
 
 class Collection:
@@ -685,6 +776,7 @@ class Collection:
         self.name = str(info["name"])
         self.connection = sqlite3.connect(directory / "lexical.sqlite3", check_same_thread=False)
         self.embedder = embedder
+        self.last_rerank_error: str | None = None
         self.dense = None
         if info.get("dense"):
             import faiss
@@ -704,7 +796,10 @@ class Collection:
         ).fetchall()
         return [str(row[0]) for row in rows]
 
-    def search(self, query: str, top_k: int, candidates: int, rrf_k: int) -> list[SearchHit]:
+    def search(
+        self, query: str, top_k: int, candidates: int, rrf_k: int,
+        reranker: Reranker | None = None, rerank_candidates: int = 0,
+    ) -> list[SearchHit]:
         rankings = {
             "words": self._fts("words", make_fts_query(query), candidates),
             "ngrams": self._fts("ngrams", make_ngram_query(query), candidates),
@@ -719,7 +814,8 @@ class Collection:
             for rank, chunk_id in enumerate(ranking, start=1):
                 fused[chunk_id] = fused.get(chunk_id, 0.0) + 1.0 / (rrf_k + rank)
                 matched.setdefault(chunk_id, []).append(method)
-        ordered = sorted(fused, key=lambda chunk_id: (-fused[chunk_id], chunk_id))[:top_k]
+        pool_size = max(top_k, rerank_candidates) if reranker is not None else top_k
+        ordered = sorted(fused, key=lambda chunk_id: (-fused[chunk_id], chunk_id))[:pool_size]
         records = {}
         if ordered:
             placeholders = ",".join("?" for _ in ordered)
@@ -727,19 +823,42 @@ class Collection:
                 f"SELECT chunk_id, record FROM chunks WHERE chunk_id IN ({placeholders})", ordered
             ):
                 records[str(chunk_id)] = json.loads(record)
+        if reranker is not None and len(ordered) > 1:
+            try:
+                scores = reranker.score(query, [str(records[chunk_id].get("text") or "") for chunk_id in ordered])
+                if len(scores) != len(ordered):
+                    raise RerankUnavailable(f"reranker returned {len(scores)} scores for {len(ordered)} candidates")
+            except Exception as error:  # noqa: BLE001 - any failure keeps the RRF order
+                self.last_rerank_error = f"{type(error).__name__}: {error}"
+                LOGGER.warning("%s: rerank skipped, keeping RRF order (%s)", self.name, self.last_rerank_error)
+            else:
+                self.last_rerank_error = None
+                rrf_rank = {chunk_id: position for position, chunk_id in enumerate(ordered, start=1)}
+                by_score = dict(zip(ordered, scores, strict=True))
+                reranked = sorted(ordered, key=lambda chunk_id: (-by_score[chunk_id], rrf_rank[chunk_id]))[:top_k]
+                return [
+                    SearchHit(rank, by_score[chunk_id], f"{self.name}-rerank", records[chunk_id], matched[chunk_id],
+                              rrf_rank[chunk_id])
+                    for rank, chunk_id in enumerate(reranked, start=1)
+                ]
         return [
             SearchHit(rank, fused[chunk_id], f"{self.name}-rrf", records[chunk_id], matched[chunk_id])
-            for rank, chunk_id in enumerate(ordered, start=1)
+            for rank, chunk_id in enumerate(ordered[:top_k], start=1)
         ]
 
 
 class UnifiedIndex:
     """A validated, loaded index. Search one collection at a time; never merge scores."""
 
-    def __init__(self, index_dir: Path, config: Mapping[str, Any], manifest: Mapping[str, Any], embedder: Embedder | None):
+    def __init__(
+        self, index_dir: Path, config: Mapping[str, Any], manifest: Mapping[str, Any], embedder: Embedder | None,
+        reranker: Reranker | None = None, reranker_status: str = "off (not loaded)",
+    ):
         self.index_dir = index_dir
         self.config = config
         self.manifest = manifest
+        self.reranker = reranker
+        self.reranker_status = reranker_status
         self.collections = {
             name: Collection(index_dir / "collections" / name, info, embedder)
             for name, info in manifest["collections"].items()
@@ -755,8 +874,10 @@ class UnifiedIndex:
         if not query.strip():
             raise ValueError("query must not be empty")
         retrieval = self.config.get("retrieval") or {}
+        rerank_candidates = int((self.config.get("reranker") or {}).get("candidates", 20))
         return self.collections[collection].search(
-            query, top_k, max(int(retrieval.get("candidates", 50)), top_k), int(retrieval.get("rrf_k", 60))
+            query, top_k, max(int(retrieval.get("candidates", 50)), top_k), int(retrieval.get("rrf_k", 60)),
+            reranker=self.reranker, rerank_candidates=rerank_candidates,
         )
 
     def close(self) -> None:
@@ -769,8 +890,14 @@ def open_unified_index(
     config: Mapping[str, Any] | None = None,
     embedder: Embedder | None = None,
     verify_checksums: bool = True,
+    reranker: Reranker | None = None,
+    load_reranker: bool = False,
 ) -> UnifiedIndex:
-    """Validate, then load. Raises IndexStartupError instead of serving a mismatched index."""
+    """Validate, then load. Raises IndexStartupError instead of serving a mismatched index.
+
+    The reranker is loaded only with ``load_reranker=True`` (the API and the CLI), so tests and
+    scripts never download a model; a reranker that cannot load leaves search on RRF order.
+    """
     config = load_config() if config is None else config
     problems = validate_manifest(index_dir, config, verify_checksums=verify_checksums)
     if problems:
@@ -780,7 +907,14 @@ def open_unified_index(
         embedder = make_embedder(config["embedding"])
     if embedder is not None and embedding_signature(embedder.describe()) != embedding_signature(config["embedding"]):
         raise IndexStartupError(["Loaded embedder does not match config embedding settings"])
-    return UnifiedIndex(index_dir, config, manifest, embedder)
+    if reranker is not None:
+        status = f"on ({reranker.describe().get('model_id')})"
+    elif load_reranker:
+        reranker, status = safe_make_reranker(config.get("reranker"))
+    else:
+        status = "off (not loaded)"
+    LOGGER.info("reranker %s", status)
+    return UnifiedIndex(index_dir, config, manifest, embedder, reranker, status)
 
 
 # --- CLI --------------------------------------------------------------------------------
@@ -866,11 +1000,12 @@ def run_check(args: argparse.Namespace) -> int:
 
 
 def run_search(args: argparse.Namespace) -> int:
-    index = open_unified_index(args.index_dir, load_config(args.config))
+    index = open_unified_index(args.index_dir, load_config(args.config), load_reranker=not args.no_rerank)
     try:
         output = {
             name: [
                 {"rank": hit.rank, "score": round(hit.score, 6), "score_scope": hit.score_scope, "matched_by": hit.matched_by,
+                 "rrf_rank": hit.rrf_rank,
                  "chunk_id": hit.chunk["chunk_id"], "title": hit.chunk["title"], "text": hit.chunk["text"][:240]}
                 for hit in index.search(name, args.query, args.top_k)
             ]
@@ -884,7 +1019,7 @@ def run_search(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    parser.add_argument("--config", type=Path, default=None, help="Default: index_config.json or ANVESHA_INDEX_CONFIG")
     parser.add_argument("--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR"), default="INFO")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -911,6 +1046,7 @@ def build_parser() -> argparse.ArgumentParser:
     search = sub.add_parser("search", help="Search every collection separately")
     search.add_argument("--index-dir", type=Path, required=True)
     search.add_argument("--top-k", type=int, default=5)
+    search.add_argument("--no-rerank", action="store_true", help="Keep the RRF order (do not load the reranker)")
     search.add_argument("query")
     search.set_defaults(handler=run_search)
     return parser
