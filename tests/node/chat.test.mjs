@@ -61,7 +61,8 @@ const RAG_BODY = {
   findings: [{ text: "TEST finding.", source: 1, kind: "verbatim_from_source" }],
   gaps: ["TEST gap"],
   gap_candidates: [{ category: "methodological", rule_id: "MET-1", statement: "TEST statement", evidence_ids: ["S1"], status: "verified", coverage: { x: 1 } }],
-  concept_bridges: [{ classical_term: "TESTnidra", modern_term: "TEST sleep", label: "partial", reviewer: "internal" }],
+  concept_bridges: [{ classical_term: "TESTnidra", modern_term: "TEST sleep", label: "partial", reviewer: "internal",
+                      confidence: { score: 0.734, band: "high", basis: { modern_sources: [1] } } }],
   meta: {
     request_id: "secret-internal",
     search_log: { date: "2026-12-14T00:00:00+00:00", databases: [{ name: "Europe PMC", collection: "modern", index_query: "TEST" }],
@@ -307,7 +308,8 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     assert.equal(res.payload.emergency, null);
     assert.equal(res.payload.gap_candidates[0].status, "candidate");          // "verified" from upstream is not trusted
     assert.equal(res.payload.gap_candidates[0].coverage, undefined);
-    assert.deepEqual(res.payload.concept_bridges, [{ classical_term: "TESTnidra", modern_term: "TEST sleep", label: "partial" }]);
+    assert.deepEqual(res.payload.concept_bridges, [{ classical_term: "TESTnidra", modern_term: "TEST sleep", label: "partial",
+                                                     confidence: { score: 0.73, band: "high" } }]);
     assert.deepEqual(res.payload.search_log.counts, { screened: 6, included: 2, excluded: 4 });
     assert.equal(res.payload.search_log.screening, undefined);
     assert.equal(res.payload.sources[0].study_type, "rct");
