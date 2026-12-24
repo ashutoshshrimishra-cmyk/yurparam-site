@@ -153,7 +153,7 @@ def test_table_builder_on_synthetic_tei():
     rows, report = vt.build_table(CA_TEI.encode(), {"fetched_at": "TEST"}, verify_pin=False)
     assert report["rows_match_source_verse_numbers"] in (True, False)
     assert all(r["source_url"] is None or r["source_url"].startswith("https://github.com/sarit/") for r in rows)
-    assert all(r["licence"]["lane_status"] == "review" for r in rows)
+    assert all(r["licence"]["lane_status"] == "cleared" for r in rows)  # owner cleared the lanes on 14 Dec 2026 (D-106)
     assert registry  # registry readable
 
 
