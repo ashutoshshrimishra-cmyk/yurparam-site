@@ -344,8 +344,32 @@
     return found.slice(0, 4);
   }
 
+  // Same rule as wantedSides in api/topic.mjs: "only Ayurveda" / "modern science mat batao" hides Modern Science, and the
+  // other way round. Both sides when the question says neither.
+  const NO_MODERN = /\b(only|sirf|just|keval|bas)\s+(an?\s+)?(ayurved\w*|classical|shastra\w*)|\b(no|without|not|exclude|skip|bina)\s+(any\s+)?modern|\bmodern\s+(science\s+|research\s+|studies\s+)?(mat|nahi|nahin|nhi|na|not|ko\s+chhod\w*)\b/i;
+  const NO_AYURVEDA = /\b(only|sirf|just|keval|bas)\s+(the\s+)?(modern|science|scientific|research)\b|\b(no|without|not|exclude|skip|bina)\s+(any\s+)?ayurved\w*|\bayurved\w*\s+(mat|nahi|nahin|nhi|na|not)\b/i;
+  const DEPTH = /\b(deep|deeply|depth|in[- ]depth|details?|detailed|elaborat\w*|thorough\w*|explain (fully|completely|everything)|vistar|vistaar|vistrit|vishtar|poora|pura samjha\w*)\b|विस्तार|विस्तृत/i;
+  function wantedSides(question) {
+    const noModern = NO_MODERN.test(String(question || ""));
+    const noAyurveda = NO_AYURVEDA.test(String(question || ""));
+    return noModern && noAyurveda ? { ayurveda: true, modern: true } : { ayurveda: !noAyurveda, modern: !noModern };
+  }
+
   function appendAnswer(text, payload, question) {
     payload = payload || {};
+    // One side only when the reader asked for it: the other side's sources are left out before numbering.
+    const sides = wantedSides(question);
+    const citedVerseOnly = (sentence, p) => {
+      const nums = (sentence.match(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g) || []).flatMap((m) => m.slice(1, -1).split(/\s*[,–-]\s*/).map(Number));
+      const studiesCount = (p.sources || []).length;
+      return nums.length > 0 && nums.every((n) => n > studiesCount);
+    };
+    if (!sides.ayurveda) {
+      // Drop AyurParam's sentences that cite only verses, then the verses themselves.
+      text = String(text || "").split(/(?<=[.!?])\s+/).filter((t) => !citedVerseOnly(t, payload)).join(" ");
+      payload = { ...payload, classical_refs: [] };
+    }
+    if (!sides.modern) payload = { ...payload, sources: [] };
     const message = document.createElement("article");
     message.className = "drawer-message drawer-message--assistant";
     message.append(createAssistantAvatar());
@@ -412,7 +436,7 @@
 
     // A chat answer: no "Question:" or "Answer:" labels (the question is already in the user's own bubble).
 
-    label("According to Ayurveda:", "drawer-ref-head drawer-ref-head--first");
+    if (sides.ayurveda) label("According to Ayurveda:", "drawer-ref-head drawer-ref-head--first");
     const citesVerse = (s) => (s.match(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g) || []).some((m) => m.slice(1, -1).split(/\s*[,–-]\s*/)
       .some((n) => (byNumber.get(Number(n)) || {}).kind === "verse"));
     if (ayurveda.length && verses.length && !ayurveda.some(citesVerse)) {
@@ -420,12 +444,14 @@
       const nums = verses.slice(0, 6).map((v, i) => numberOf("verse", i)).filter(Boolean);
       ayurveda.push(`This is AyurParam's reading of the verses [${nums.join(", ")}].`);
     }
-    if (ayurveda.length) citedParagraph(ayurveda.join(" "));
+    if (!sides.ayurveda) { /* nothing on the Ayurveda side */ }
+    else if (ayurveda.length) citedParagraph(ayurveda.join(" "));
     else if (verses.length) verses.slice(0, 3).forEach((v, i) => citedParagraph(`${[v.work, v.reference].filter(Boolean).join(", ")}${v.gist ? ` ${v.gist.charAt(0).toLowerCase()}${v.gist.slice(1)}`.replace(/\.$/, "") : " is the classical passage found for this question"} [${numberOf("verse", i)}].`));
     else label(searchDown ? SEARCH_DOWN : "No classical verse was found for this question.", "drawer-ref-lead");
 
-    label("According to Modern Science:", "drawer-ref-head");
-    if (modern.length) modern.forEach((s) => citedParagraph(s));
+    if (sides.modern) label("According to Modern Science:", `drawer-ref-head${sides.ayurveda ? "" : " drawer-ref-head--first"}`);
+    if (!sides.modern) { /* nothing on the Modern Science side */ }
+    else if ((sides.ayurveda ? modern : sentences).length) (sides.ayurveda ? modern : sentences).forEach((s) => citedParagraph(s));
     else if (studies.length) studies.slice(0, 3).forEach((s, i) => citedParagraph(`${STUDY_KIND_WORDS[studyKindOf(s)] || "A study"}${s.year ? ` (${s.year})` : ""} on this question: "${String(s.title || "").replace(/\.\s*$/, "")}" [${numberOf("study", i)}].`));
     else label(searchDown ? SEARCH_DOWN : "No modern study was found for this question.", "drawer-ref-lead");
 
@@ -992,6 +1018,9 @@
     if (mentor && NEW_TOPIC.test(question.trim())) return "review";
     if (mentor) return "follow-up";
     if (RESEARCH_WORDS.test(question)) return "review";
+    // "only Ayurveda …", "explain deeply …": the reader wants an answer, not a research review.
+    const sides = wantedSides(question);
+    if (!sides.ayurveda || !sides.modern || DEPTH.test(question)) return "";
     const words = question.trim().split(/\s+/).length;
     if (askedForTopic && words <= 6 && !QUICK_START.test(question.trim())) return "review";
     return "";

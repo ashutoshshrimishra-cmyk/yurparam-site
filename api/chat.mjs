@@ -5,7 +5,7 @@ import { searchPubmed } from "./pubmed.mjs";
 import { IAST_MARK, englishTokens, keepOnTopicVerses, mergeLanes, numberedPassages, planPasses, termGlossary } from "./lanes.mjs";
 import {
   EXPLAIN_LABEL, GREETING_LINE, SUGGESTED_QUESTIONS, explainQuestion, suggestionsFor, extractProfile, greetingQuestion,
-  keepOnTopicStudies, plainAnswer, verseSummary, verseTerms, withProfile
+  fixTypos, keepOnTopicStudies, plainAnswer, verseSummary, verseTerms, wantedSides, wantsDepth, withProfile
 } from "./topic.mjs";
 
 export const DEFAULT_CHAT_API_URL = "https://25f3001314-ayurparam-api.hf.space/gradio_api/call/chat";
@@ -441,7 +441,10 @@ export const BRAIN_PREFIX = "तुम आचार्य हो";
 export function researchMessage(question, sources) {
   const ask = String(question ?? "").trim();
   const context = String(sources ?? "").trim();
-  if (!context) return `${BRAIN_PREFIX}, और तुम्हें केवल नीचे लिखा काम करना है। कोई अतिरिक्त वाक्य मत लिखो, 6 वाक्यों से ज़्यादा नहीं।\n\n${ask}`;
+  // "deeply" / "in detail" / "vistar se": up to 12 sentences that explain the mechanism and each term. Otherwise 6.
+  const deep = wantsDepth(ask);
+  const most = deep ? 12 : 6;
+  if (!context) return `${BRAIN_PREFIX}, और तुम्हें केवल नीचे लिखा काम करना है। कोई अतिरिक्त वाक्य मत लिखो, ${most} वाक्यों से ज़्यादा नहीं।\n\n${ask}`;
   return `${BRAIN_PREFIX}, लेकिन तुम्हारा उत्तर केवल नीचे दिए गए शोध-स्रोतों पर आधारित होना चाहिए।
 
 सुरक्षा और प्रमाण नियम / Safety and evidence rules:
@@ -451,7 +454,7 @@ export function researchMessage(question, sources) {
 - किसी व्यक्ति का diagnosis मत करो और dosage, prescription, या treatment plan मत दो।
 - Emergency के संकेत हों तो तुरंत स्थानीय emergency service से संपर्क करने को कहो; भारत में 112 और qualified doctor की सलाह बताओ।
 - प्रश्न जिस भाषा में है, उसी भाषा में सरल उत्तर दो।
-- उत्तर छोटा रखो: ज़्यादा से ज़्यादा 6 वाक्य, कोई वाक्य दोहराओ मत।
+${deep ? "- पाठक ने विस्तार से पूछा है: ज़्यादा से ज़्यादा 12 वाक्य। हर शब्द (जैसे dosha, agni) का अर्थ और काम करने का तरीका (mechanism) समझाओ, पर केवल स्रोतों से, हर तथ्य के बाद [n]। कोई वाक्य दोहराओ मत।" : "- उत्तर छोटा रखो: ज़्यादा से ज़्यादा 6 वाक्य, कोई वाक्य दोहराओ मत।"}
 
 स्रोत / Sources:
 ${context}
@@ -485,7 +488,7 @@ export function searchQuestion(question) {
 
 // A small model can fall into a loop ("1. What is X? 2. Why is X important? ..." again and again). Keep the answer up to the
 // first sentence that repeats, drop the questions it writes to itself, and keep at most 6 sentences.
-export function tidyModelText(text) {
+export function tidyModelText(text, { maxSentences = 6 } = {}) {
   let flat = String(text ?? "").replace(/\r/g, "").replace(/\s+/g, " ").trim();
   if (!flat) return "";
   // The model sometimes repeats our note on word meanings or the reader; it is not part of the answer.
@@ -517,11 +520,12 @@ export function tidyModelText(text) {
     if (repeats) continue;
     keptWords.push(words);
     kept.push(part);
-    if (kept.length >= 6) break;
+    if (kept.length >= maxSentences) break;
   }
   // A bare number left at the end ("… and prosperity. 0.") is model noise, not part of the answer.
   const out = kept.join(" ").trim().replace(/(^|[.!?])\s*\d{1,3}\s*[.)]?\s*$/, "$1").trim();
-  return out.length > 1200 ? `${out.slice(0, 1197).replace(/\s+\S*$/, "")}...` : out;
+  const cap = maxSentences > 6 ? 2600 : 1200;
+  return out.length > cap ? `${out.slice(0, cap - 3).replace(/\s+\S*$/, "")}...` : out;
 }
 
 // The Space exposes /chat (one `message`). A notebook app (for example a temporary *.gradio.live link) may expose
@@ -599,7 +603,7 @@ async function callResearchModel(question, sources, env, connectGradio, timeoutM
     const work = (async () => {
       const client = await connectGradio(new URL(config.apiUrl).origin, options);
       const raw = (await predictAny(client, researchMessage(question, sources), question, sources))?.data?.[0];
-      return typeof raw === "string" ? tidyModelText(raw) : raw;
+      return typeof raw === "string" ? tidyModelText(raw, { maxSentences: wantsDepth(question) ? 12 : 6 }) : raw;
     })();
     work.catch(() => {}); // a late failure after the deadline must not become an unhandled rejection
     const deadline = new Promise((_, reject) => {
@@ -733,7 +737,7 @@ async function askModelWithRetry(question, sourcesText, env, connectGradio, logg
 const busy = (result) => ({ ...result, model_status: "not_working", answer: `${MODEL_NO_RESPONSE_LINE}\n\n${plainAnswer(result)}`.trim() });
 
 async function writeAnswerFromSources(question, result, rag, fetchImpl, env, connectGradio, logger, left) {
-  const passages = numberedPassages(result);
+  const passages = numberedPassages(result, { maxChars: wantsDepth(question) ? 4500 : 3000 });
   if (!passages.items.length) {
     const nothing = { ...result, suggestions: SUGGESTED_QUESTIONS };
     if (!switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER") || result.emergency) return nothing;
@@ -790,7 +794,7 @@ export function createChatHandler({
 
     let question;
     try {
-      question = extractQuestion(req.body);
+      question = fixTypos(extractQuestion(req.body));
     } catch (error) {
       if (error instanceof ChatRequestError) {
         send(res, error.statusCode, { error: error.message });
@@ -850,12 +854,20 @@ export function createChatHandler({
         const checked = switchOff(env, "AYURPARAM_TOPIC_CHECK") ? found : keepOnTopicStudies(searchFor, keepOnTopicVerses(searchFor, found));
         // No study on the topic in the index: PubMed itself is asked (only the question's English topic words are sent).
         // On unless AYURPARAM_PUBMED_FALLBACK is 0/false/off/no.
-        let lanes = checked;
-        if (!checked.emergency && !(checked.sources || []).length && !switchOff(env, "AYURPARAM_PUBMED_FALLBACK") && left() > 15_000) {
-          const pubmed = await searchPubmed(searchFor, { fetchImpl, ms: Math.min(8000, Math.floor((left() - 10_000) / 2)), logger });
+        // The reader may ask for one side only ("only Ayurveda", "modern science mat batao"): the other side is not shown,
+        // not given to AyurParam, and PubMed is not asked.
+        const sides = wantedSides(question);
+        let lanes = {
+          ...checked,
+          ...(sides.modern ? {} : { sources: [], findings: [] }),
+          ...(sides.ayurveda ? {} : { classical_refs: [] }),
+          ...(sides.modern && sides.ayurveda ? {} : { sides })
+        };
+        if (sides.modern && !checked.emergency && !(checked.sources || []).length && !switchOff(env, "AYURPARAM_PUBMED_FALLBACK") && left() > 15_000) {
+          const pubmed = await searchPubmed(searchFor, { fetchImpl, max: wantsDepth(question) ? 5 : 3, ms: Math.min(8000, Math.floor((left() - 10_000) / 2)), logger });
           if (pubmed.studies.length) {
             logger.info?.(`PubMed search: ${pubmed.query} -> ${pubmed.studies.length} studies`);
-            lanes = { ...checked, sources: pubmed.studies, findings: [...(checked.findings || []), ...pubmed.findings], modern_from: "pubmed" };
+            lanes = { ...lanes, sources: pubmed.studies, findings: [...(lanes.findings || []), ...pubmed.findings], modern_from: "pubmed" };
           }
         }
         // The page asks for the AyurParam answer in a second request (POST /api/summary), so the model gets a whole
@@ -959,7 +971,7 @@ export function summaryInput(body) {
   }
   if (!payload || typeof payload !== "object") throw new ChatRequestError(400, "Request body must be a JSON object");
   if (byteLength(JSON.stringify(payload)) > MAX_SUMMARY_BODY_BYTES) throw new ChatRequestError(413, "Request body is too large");
-  const question = cleanQuestion(typeof payload.question === "string" ? payload.question : "");
+  const question = fixTypos(cleanQuestion(typeof payload.question === "string" ? payload.question : ""));
   if (!question || question.length > MAX_QUESTION_CHARS) throw new ChatRequestError(400, `A question of 1 to ${MAX_QUESTION_CHARS} characters is required`);
   const research = payload.research && typeof payload.research === "object" ? payload.research : {};
   const sources = (Array.isArray(research.sources) ? research.sources : []).slice(0, 12)
