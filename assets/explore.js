@@ -443,12 +443,13 @@
   // The AyurParam answer for the chat panel, in plain words; "" when there is none.
   function summaryText(reply) {
     if (!reply) return "";
-    const clean = (t) => String(t || "").replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, "").trim();
+    // The chat's own footer already says it is not for medical decisions, so no "Not medical advice" line per answer.
+    const clean = (t) => String(t || "").replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, "").replace(/\s*Not medical advice\.?/gi, "").trim();
     if (reply.model_status === "working" && reply.answer) {
-      return clean(reply.answer) + (reply.mode === "model" ? "\n\nGeneral background. Not medical advice." : "");
+      return clean(reply.answer) + (reply.mode === "model" ? "\n\nGeneral background." : "");
     }
     if (reply.model_status === "unchecked" && reply.model_text) {
-      return clean(reply.model_text) + "\n\nNot medical advice.";
+      return clean(reply.model_text);
     }
     return "";
   }
@@ -462,9 +463,9 @@
     if ((payload.model_status === "not_working" || payload.model_status === "unchecked") && answer.includes("\n\n")) answer = answer.slice(answer.indexOf("\n\n") + 2).trim();
     answer = answer.split("\n").filter((line) => !/^Ask again in a minute/i.test(line.trim())).join("\n").trim();
     if (/^Retrieved \d+ modern/i.test(answer) && payload.verse_summary) answer = payload.verse_summary;
-    answer = answer.replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, "");
+    answer = answer.replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, "").replace(/\s*Not medical advice\.?/gi, "");
     if (answer) parts.push(answer);
-    if (payload.mode === "model") parts.push("General background, not checked against sources. Not medical advice.");
+    if (payload.mode === "model") parts.push("General background, not checked against sources.");
     if (!sources.length && !refs.length) return answer || "Not found.";
     const list = sourcesText(payload);
     if (list) parts.push(list);
