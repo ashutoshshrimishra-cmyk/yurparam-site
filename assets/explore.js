@@ -46,6 +46,31 @@
   let signInHideTimer;
   let chatBackdropTimer;
   let chatPending = false;
+  // While a reply is being fetched the send button is a Stop button: pressing it cancels every request of that reply.
+  let chatStop = null;
+  class StoppedError extends Error {}
+  const stopped = () => Boolean(chatStop && chatStop.signal.aborted);
+  function followStop(stop) {
+    if (!chatStop) return;
+    if (chatStop.signal.aborted) stop.abort();
+    else chatStop.signal.addEventListener("abort", () => stop.abort(), { once: true });
+  }
+  function setChatBusy(busy) {
+    chatPending = busy;
+    if (busy) chatStop = new AbortController();
+    drawerSendButton.disabled = false;
+    drawerSendButton.classList.toggle("is-stop", busy);
+    drawerSendButton.setAttribute("aria-label", busy ? "Stop the answer" : "Send question");
+    drawerSendButton.title = busy ? "Stop" : "";
+    drawerChatInput.disabled = busy;
+    if (busy && drawerSuggestions) { drawerSuggestions.hidden = true; drawerSuggestions.textContent = ""; }   // old chips go at once
+    if (!busy) drawerChatInput.focus();
+  }
+  function showStopped(typingMessage) {
+    if (typingMessage) typingMessage.remove();
+    chatThread.querySelectorAll('[aria-label="AyurParam is writing this step"]').forEach((dots) => dots.remove());
+    appendChatMessage("Stopped. You can ask again.", "assistant");
+  }
   let askPending = false;
   let lastChatTrigger = chatLauncher;
   const chatTransitionDuration = 1500;
@@ -593,6 +618,7 @@
     const stop = new AbortController();
     const timer = window.setTimeout(() => stop.abort(), 30000);
     try {
+      followStop(stop);
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -739,6 +765,8 @@
       const started = Date.now();
       const stop = new AbortController();
       const timer = window.setTimeout(() => stop.abort(), 58000);
+      followStop(stop);
+      if (stopped()) throw new StoppedError();
       try {
         const response = await fetch("/api/mentor", {
           method: "POST",
@@ -751,6 +779,7 @@
         if (reply && reply.model_status === "working" && reply.text) return reply.text;
         if (reply && reply.model_status === "off") return "";
       } catch (error) {
+        if (stopped()) throw new StoppedError();
         console.warn("AyurParam mentor step failed", step, error);
       } finally {
         window.clearTimeout(timer);
@@ -1161,19 +1190,14 @@
 
   async function runAction(label, run) {
     if (chatPending) return;
-    chatPending = true;
-    drawerSendButton.disabled = true;
-    drawerChatInput.disabled = true;
-    drawerSuggestions.hidden = true;
+    setChatBusy(true);
     appendChatMessage(label, "user");
     try { await run(); }
-    catch (error) { console.error("AyurParam mentor action failed", error); }
-    finally {
-      chatPending = false;
-      drawerSendButton.disabled = false;
-      drawerChatInput.disabled = false;
-      drawerChatInput.focus();
+    catch (error) {
+      if (stopped()) showStopped(chatThread.querySelector("[aria-label=\"AyurParam is responding\"]"));
+      else console.error("AyurParam mentor action failed", error);
     }
+    finally { setChatBusy(false); }
   }
 
   async function getChatAnswer(question) {
@@ -1181,7 +1205,8 @@
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ data: [question, []], summary: "later", ...(profile.prakriti || profile.age ? { profile } : {}) })
+      body: JSON.stringify({ data: [question, []], summary: "later", ...(profile.prakriti || profile.age ? { profile } : {}) }),
+      ...(chatStop ? { signal: chatStop.signal } : {})
     });
 
     const responseText = await response.text();
@@ -1218,6 +1243,8 @@
       const started = Date.now();
       const stop = new AbortController();
       const timer = window.setTimeout(() => stop.abort(), 58000);
+      followStop(stop);
+      if (stopped()) return null;
       try {
         const response = await fetch("/api/summary", {
           method: "POST",
@@ -1303,10 +1330,7 @@
     const question = cleanQuestion(rawQuestion);
     if (!question || chatPending) return;
 
-    chatPending = true;
-    drawerSendButton.disabled = true;
-    drawerChatInput.disabled = true;
-    drawerSuggestions.hidden = true;
+    setChatBusy(true);
     appendChatMessage(question, "user");
     drawerChatInput.value = "";
     drawerChatInput.style.height = "";
@@ -1317,12 +1341,8 @@
     if (mentorMode === "follow-up") {
       typingMessage.remove();
       try { await runMentorFollowUp(question); }
-      finally {
-        chatPending = false;
-        drawerSendButton.disabled = false;
-        drawerChatInput.disabled = false;
-        drawerChatInput.focus();
-      }
+      catch (error) { if (stopped()) showStopped(chatThread.querySelector("[aria-label=\"AyurParam is responding\"]")); else console.error(error); }
+      finally { setChatBusy(false); }
       return;
     }
 
@@ -1339,6 +1359,7 @@
         // One message for the whole answer: the moving dots stay until AyurParam answers (or gives up), then one
         // bubble shows AyurParam's answer on top and the verses and studies under it.
         const reply = await fetchSummary(question, payload);
+        if (stopped()) throw new StoppedError();
         const text = summaryText(reply);
         const found = (payload.sources || []).length || (payload.classical_refs || []).length;
         typingMessage.remove();
@@ -1354,6 +1375,7 @@
         appendChatMessage(answer, "assistant");
       }
     } catch (error) {
+      if (stopped()) { showStopped(typingMessage.isConnected ? typingMessage : chatThread.querySelector("[aria-label=\"AyurParam is responding\"]")); return; }
       console.error("AyurParam chat request failed", error);
       if (mentorMode === "review") {
         // The search failed: the mentor still runs, and says that no verse or study was found.
@@ -1365,13 +1387,11 @@
       const reply = await fetchSummary(question, { sources: [], findings: [], classical_refs: [] }).catch(() => null);
       const text = summaryText(reply);
       typingMessage.remove();
+      if (stopped()) { showStopped(null); return; }
       if (text) appendAnswer(text, { sources: [], classical_refs: [], research_status: "unavailable" }, question);
       else appendChatMessage("I could not get a response right now. Please try again in a little while.", "error");
     } finally {
-      chatPending = false;
-      drawerSendButton.disabled = false;
-      drawerChatInput.disabled = false;
-      drawerChatInput.focus();
+      setChatBusy(false);
     }
   }
 
@@ -1535,6 +1555,7 @@
 
   drawerChatForm?.addEventListener("submit", (event) => {
     event.preventDefault();
+    if (chatPending) { if (chatStop) chatStop.abort(); return; }   // the Stop button
     submitChatQuestion(drawerChatInput.value);
   });
 
