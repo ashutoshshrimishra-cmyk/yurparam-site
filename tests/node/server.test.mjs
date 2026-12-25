@@ -32,7 +32,7 @@ let base;
 let app;
 let savedUrl;
 // A shell that exported .env.local must not change what these tests see: the optional switches are cleared and restored.
-const SWITCHES = ["AYURPARAM_MODEL_WRITES_ANSWER", "AYURPARAM_CLASSICAL_SECOND_PASS", "AYURPARAM_GROUNDED_ANSWER",
+const SWITCHES = ["AYURPARAM_MODEL_WRITES_ANSWER", "AYURPARAM_CLASSICAL_SECOND_PASS", "AYURPARAM_GROUNDED_ANSWER", "AYURPARAM_PUBMED_FALLBACK",
   "AYURPARAM_MODEL_TIMEOUT_MS", "AYURPARAM_TOTAL_BUDGET_MS", "AYURPARAM_GROUNDED_TIMEOUT_MS"];
 const savedSwitches = {};
 
@@ -42,6 +42,7 @@ before(async () => {
     delete process.env[name];
   }
   process.env.AYURPARAM_CLASSICAL_SECOND_PASS = "0";   // on by default; these tests check one search
+  process.env.AYURPARAM_PUBMED_FALLBACK = "0";         // the upstream here is a fake; without this the test calls PubMed itself
   const gradioPort = await listen(fakeGradio);
   savedUrl = process.env.AYURPARAM_RAG_API_URL;
   process.env.AYURPARAM_RAG_API_URL = `http://127.0.0.1:${gradioPort}`;
