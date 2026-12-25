@@ -20,7 +20,7 @@
   var D = document, W = window;
   var NOT_FOUND = "Not found.";
   var WRITING_NOTE = "AyurParam is writing a simple explanation…";
-  var UNCHECKED_NOTE = "(Written by AyurParam from the verses and studies below; not every sentence could be matched to them word for word. Not medical advice.)";
+  var UNCHECKED_NOTE = "(Written by AyurParam. Not medical advice.)";
   var MAX_REFS = 5, MAX_FINDINGS = 5, MAX_STUDIES = 8, MAX_GAPS = 3;
 
   /* ---------- small helpers ---------- */

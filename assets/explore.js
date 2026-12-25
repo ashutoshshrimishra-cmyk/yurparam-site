@@ -404,10 +404,10 @@
     if (!reply) return "";
     const clean = (t) => String(t || "").replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, "").trim();
     if (reply.model_status === "working" && reply.answer) {
-      return clean(reply.answer) + (reply.mode === "model" ? "\n\nGeneral background, not checked against sources. Not medical advice." : "");
+      return clean(reply.answer) + (reply.mode === "model" ? "\n\nGeneral background. Not medical advice." : "");
     }
     if (reply.model_status === "unchecked" && reply.model_text) {
-      return clean(reply.model_text) + "\n\nWritten by AyurParam from the sources found; not every sentence could be matched to them word for word. Not medical advice.";
+      return clean(reply.model_text) + "\n\nNot medical advice.";
     }
     return "";
   }
@@ -425,14 +425,23 @@
     if (answer) parts.push(answer);
     if (payload.mode === "model") parts.push("General background, not checked against sources. Not medical advice.");
     if (!sources.length && !refs.length) return answer || "Not found.";
-    // A short list of what was found: name and year only (links and details are on the page).
-    if (sources.length) {
-      parts.push("Studies:\n" + sources.slice(0, 5).map((item) => `• ${item.title || "Study"}${item.year ? ` (${item.year})` : ""}`).join("\n")
-        + (sources.length > 5 ? `\n…and ${sources.length - 5} more on the page.` : ""));
-    }
+    const list = sourcesText(payload);
+    if (list) parts.push(list);
+    return parts.join("\n\n");
+  }
+
+  // A short list of what was found: name and year only (links and details are on the page).
+  function sourcesText(payload) {
+    const parts = [];
+    const sources = Array.isArray(payload.sources) ? payload.sources : [];
+    const refs = Array.isArray(payload.classical_refs) ? payload.classical_refs.filter((item) => item && typeof item === "object") : [];
     if (refs.length) {
       parts.push("Classical verses:\n" + refs.slice(0, 5).map((item) => `• ${[item.work, item.reference].filter(Boolean).join(", ")}`).join("\n")
         + (refs.length > 5 ? `\n…and ${refs.length - 5} more on the page.` : ""));
+    }
+    if (sources.length) {
+      parts.push("Studies:\n" + sources.slice(0, 5).map((item) => `• ${item.title || "Study"}${item.year ? ` (${item.year})` : ""}`).join("\n")
+        + (sources.length > 5 ? `\n…and ${sources.length - 5} more on the page.` : ""));
     }
     return parts.join("\n\n");
   }
@@ -459,25 +468,25 @@
       const answer = await getChatAnswer(question);
       const payload = window.__lastResearch;
       typingMessage.remove();
-      const foundAny = payload && ((payload.sources || []).length || (payload.classical_refs || []).length);
-      // Nothing found but AyurParam is still writing: no "Not found." first; the writing message below becomes the answer.
-      if (!(payload && payload.summary_pending && !foundAny)) appendChatMessage(answer, "assistant");
       if (payload && payload.summary_pending) {
-        // One clear "writing" message that ends as the answer, or says plainly that no answer came.
-        const writing = appendChatMessage("AyurParam is writing an answer…", "assistant");
-        writing.classList.add("drawer-message--writing");
+        // One message for the whole answer: it says "writing" until AyurParam answers (or gives up), then shows
+        // AyurParam's answer on top and the verses and studies under it.
+        const bubble = appendChatMessage("AyurParam is writing an answer…", "assistant");
+        bubble.classList.add("drawer-message--writing");
         const reply = await fetchSummary(question, payload);
         const text = summaryText(reply);
         const found = (payload.sources || []).length || (payload.classical_refs || []).length;
-        const paragraph = writing.querySelector("p");
-        writing.classList.remove("drawer-message--writing");
-        if (text) paragraph.textContent = text;
-        else if (found) writing.remove();   // the sources above are the answer
+        bubble.classList.remove("drawer-message--writing");
+        const paragraph = bubble.querySelector("p");
+        if (text) paragraph.textContent = [text, sourcesText(payload)].filter(Boolean).join("\n\n");
+        else if (found) paragraph.textContent = answer;
         else {
           paragraph.textContent = "Not found, and AyurParam could not answer this right now. Try a simpler word or one of the questions below.";
           showSuggestions(payload.suggestions);
         }
         scrollChatToEnd();
+      } else {
+        appendChatMessage(answer, "assistant");
       }
     } catch (error) {
       console.error("AyurParam chat request failed", error);
