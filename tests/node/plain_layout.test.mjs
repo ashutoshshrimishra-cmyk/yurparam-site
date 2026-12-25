@@ -251,3 +251,20 @@ describe("plain-layout: studies that were found and set aside", () => {
     assert.equal(w.__plainLayout.pageLimits(d).length, 1);
   });
 });
+
+describe("plain-layout: an answer the sentence check rejected", () => {
+  it("the note says the check failed, not only that it is not medical advice", () => {
+    const w = load();
+    const d = { model_status: "unchecked", model_text: "Ojas is the essence of all the dhatus [1].", sources: [], classical_refs: [], findings: [] };
+    const answer = w.__plainLayout.plainAnswer(d);
+    assert.match(answer, /^Ojas is the essence of all the dhatus\./, "the text itself is shown, citation numbers stripped");
+    assert.match(answer, /could not be checked against the sources shown here/i, "and the reader is told the check did not pass");
+    assert.match(answer, /may not support what it says/i, "and that the sources may not back it");
+  });
+
+  it("an answer that passed the check carries no such note", () => {
+    const w = load();
+    const d = { mode: "grounded_answer", grounded_claims: [{ text: "Sleep is praised in the verses [1]." }], sources: [], classical_refs: [], findings: [] };
+    assert.equal(w.__plainLayout.plainAnswer(d), "Sleep is praised in the verses.");
+  });
+});
