@@ -583,3 +583,35 @@ describe("chat handler, PubMed when the index has no study", () => {
     assert.ok(pubmedUrls.every((u) => !/ayurveda/i.test(decodeURIComponent(u))));
   });
 });
+
+describe("chat handler, a PubMed study about another topic", () => {
+  // PubMed ranks by its own relevance and answered "Agni?" with a trial of breathing exercises in haemodialysis. The
+  // index lane went through keepOnTopicStudies; this lane did not, so the page listed that study under the question.
+  const pubmedFetch = (title, abstract) => async (url) => {
+    if (String(url).startsWith("https://eutils.ncbi.nlm.nih.gov/")) {
+      if (url.includes("esearch")) return { ok: true, json: async () => ({ esearchresult: { idlist: ["222"] } }) };
+      if (url.includes("esummary")) return { ok: true, json: async () => ({ result: { 222: { uid: "222", title, source: "TEST Journal", pubdate: "2024",
+        authors: [{ name: "TEST A" }], articleids: [{ idtype: "doi", value: "10.1/test" }], pubtype: ["Journal Article"] } } }) };
+      return { ok: true, text: async () => `<PubmedArticle><PMID Version="1">222</PMID><AbstractText>${abstract}</AbstractText></PubmedArticle>` };
+    }
+    const body = { answer: "TEST", sources: [], findings: [], classical_refs: [] };
+    return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
+  };
+  const ask = async (fetchImpl) => call(
+    createChatHandler({ fetchImpl, connectGradio: fakeGradio(), env: { AYURPARAM_RAG_API_URL: "https://example-rag.hf.space", AYURPARAM_RAG_TOKEN: "TEST-RAG-TOKEN" }, logger: { ...silentLogger, info() {} } }),
+    { method: "POST", body: { data: ["What does Ayurveda say about good sleep?"] } });
+
+  it("is set aside, not listed under the question", async () => {
+    const res = await ask(pubmedFetch("TEST breathing exercises in haemodialysis", "TEST unrelated abstract."));
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.payload.sources, [], "a study that names another topic is not shown as modern evidence");
+    assert.notEqual(res.payload.modern_from, "pubmed", "and the page is not told the modern lane came from PubMed");
+    assert.ok(!(res.payload.findings || []).some((f) => /unrelated/.test(f.text || "")), "its abstract is not quoted either");
+  });
+
+  it("a study that does name the topic is still kept", async () => {
+    const res = await ask(pubmedFetch("TEST sleep in older adults", "TEST adults need 7 hours."));
+    assert.deepEqual(res.payload.sources.map((s) => s.pmid), ["222"]);
+    assert.equal(res.payload.modern_from, "pubmed");
+  });
+});
