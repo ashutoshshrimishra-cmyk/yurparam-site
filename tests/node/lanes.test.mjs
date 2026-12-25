@@ -21,6 +21,7 @@ import {
   modernQuery,
   numberedPassages,
   classicalOnTopic,
+  keepOnTopicVerses,
   planPasses,
   retrievalLine
 } from "../../api/lanes.mjs";
@@ -683,6 +684,12 @@ describe("AyurParam answer in a second request (/api/summary)", () => {
     assert.ok(suggestionsFor("Ashwagandha ke kya fayde hain?").every((q) => /ashwagandha|rasayana/i.test(q)));
     assert.notDeepEqual(suggestionsFor("fgersgt"), suggestionsFor("xyzzy"));
     assert.ok(!suggestionsFor("What is Dinacharya?").includes("What is Dinacharya?"));
+  });
+
+  it("verses that do not name the question's term are dropped (Brahma Muhurta)", () => {
+    const refs = [{ text: "ghṛtaṃ tailaṃ pathyam" }, { text: "brāhme muhūrte uttiṣṭhet svastho rakṣārtham āyuṣaḥ" }];
+    assert.equal(keepOnTopicVerses("What is Brahma Muhurta?", { classical_refs: refs }).classical_refs.length, 1);
+    assert.equal(keepOnTopicVerses("hello there", { classical_refs: refs }).classical_refs.length, 2);   // no known term: unchanged
   });
 
   it("a pasted list number or code fence is not part of the question", () => {

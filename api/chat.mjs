@@ -1,7 +1,7 @@
 // Proxy between the website and the AyurParam Gradio Space.
 // Shared by the Vercel function (default export) and the local server (server.js).
 
-import { IAST_MARK, englishTokens, mergeLanes, numberedPassages, planPasses, termGlossary } from "./lanes.mjs";
+import { IAST_MARK, englishTokens, keepOnTopicVerses, mergeLanes, numberedPassages, planPasses, termGlossary } from "./lanes.mjs";
 import {
   EXPLAIN_LABEL, GREETING_LINE, SUGGESTED_QUESTIONS, explainQuestion, suggestionsFor, extractProfile, greetingQuestion,
   keepOnTopicStudies, plainAnswer, verseSummary, withProfile
@@ -768,7 +768,7 @@ export function createChatHandler({
         }
         const found = await completeLanes(searchFor, result, rag, fetchImpl, env, connectGradio, logger, left);
         // On unless AYURPARAM_TOPIC_CHECK is 0/false/off/no.
-        const lanes = switchOff(env, "AYURPARAM_TOPIC_CHECK") ? found : keepOnTopicStudies(searchFor, found);
+        const lanes = switchOff(env, "AYURPARAM_TOPIC_CHECK") ? found : keepOnTopicStudies(searchFor, keepOnTopicVerses(searchFor, found));
         // The page asks for the AyurParam answer in a second request (POST /api/summary), so the model gets a whole
         // request's time instead of what the search left over. Until then the answer is a plain line from the sources.
         const later = wantsSummaryLater(req.body) && switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER") && !lanes.emergency && lanes.mode !== "grounded_answer";
