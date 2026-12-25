@@ -164,7 +164,11 @@
     [/not enough evidence to answer it/i,
       "No source that was found covers the question well enough to answer it."],
     [/cover only part of the question/i,
-      "The sources that were found are related, but cover only part of your question."]
+      "The sources that were found are related, but cover only part of your question."],
+    // api/topic.mjs writes this when a retrieved study is about something else. NOT_A_GAP matched both "matched a
+    // word of the question" and "not shown", so the reader was never told that studies had been found and set aside.
+    [/matched a word of the question but (were|was) about another topic/i,
+      "{n} study(ies) matched a word of your question but were about another topic, so they are not shown."]
   ];
   function isLimit(text) {
     for (var i = 0; i < LIMIT_WORDS.length; i++) if (LIMIT_WORDS[i][0].test(text)) return true;
