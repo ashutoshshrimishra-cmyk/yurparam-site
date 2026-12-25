@@ -184,7 +184,7 @@ describe("chat handler, clinical Space (no AYURPARAM_RAG_API_URL)", () => {
     const res = await call(handler, { method: "POST", body: { data: ["hi, वात दोष क्या है?"] } });
     assert.equal(res.statusCode, 200);
     assert.equal(calls.filter((c) => c.kind === "predict").length, 1);
-    assert.equal(calls.find((c) => c.kind === "predict").payload.message, "hi, वात दोष क्या है?");
+    assert.equal(calls.find((c) => c.kind === "predict").payload[0], "hi, वात दोष क्या है?");
   });
 
   it("answers keyboard mash itself and does not call the model", async () => {
@@ -219,7 +219,7 @@ describe("chat handler, clinical Space (no AYURPARAM_RAG_API_URL)", () => {
     assert.deepEqual(res.payload, { answer: "Dinacharya is a daily routine.", mode: "model" });
     assert.equal(calls[0].origin, new URL(DEFAULT_CHAT_API_URL).origin);
     // The Space's /chat endpoint takes one input (message); client-sent history is dropped.
-    assert.deepEqual(calls[1], { kind: "predict", endpoint: "/chat", payload: { message: "Dinacharya?" } });
+    assert.deepEqual(calls[1], { kind: "predict", endpoint: "/chat", payload: ["Dinacharya?", []] });
   });
 
   it("sends HF_TOKEN only to *.hf.space, never back to the browser", async () => {

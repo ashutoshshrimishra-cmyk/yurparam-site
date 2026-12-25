@@ -398,6 +398,13 @@ function modelTimeoutMs(env) {
   return Number.isInteger(raw) && raw >= 1000 ? Math.min(raw, 170_000) : DEFAULT_MODEL_TIMEOUT_MS;
 }
 
+// gr.ChatInterface wires chat(message, history) to two inputs: the textbox and a State holding the history.
+// Gradio checks the count before the function runs, so a call carrying the message alone is refused with
+// "An event handler (chat) didn't receive enough input values (needed: 2, got: 1)" and never reaches the model.
+// The history goes empty on purpose: every question carries its own sources and must not be coloured by an
+// earlier turn. Sent positionally because ChatInterface does not list the history State in its API description.
+export const chatArgs = (message) => [message, []];
+
 // The Space's app reads a message that begins with this as a complete prompt (rules + sources + question) and answers it
 // greedily. Anything else it wraps in the page's own short Aacharya prompt and samples, which is not what this path wants.
 export const BRAIN_PREFIX = "तुम आचार्य हो";
@@ -439,7 +446,7 @@ async function callResearchModel(question, sources, env, connectGradio, timeoutM
       const client = await connectGradio(new URL(config.apiUrl).origin, options);
       let out;
       try {
-        out = await client.predict("/chat", { message: researchMessage(question, sources) });
+        out = await client.predict("/chat", chatArgs(researchMessage(question, sources)));
       } catch (firstError) {
         if (!/No endpoint matching/i.test(firstError?.message || "")) throw firstError;
         out = await client.predict("/research", { question, sources });
@@ -709,7 +716,7 @@ export function createChatHandler({
         const client = await connectGradio(new URL(config.apiUrl).origin, options);
         let result;
         try {
-          result = await client.predict("/chat", { message: question });
+          result = await client.predict("/chat", chatArgs(question));
         } catch (firstError) {
           if (!/No endpoint matching/i.test(firstError?.message || "")) throw firstError;
           result = await client.predict("/research", { question, sources: "" });
