@@ -142,3 +142,90 @@ def bridges_for(question: str, mappings: Iterable[Mapping[str, Any]], config: Ma
         return []
     return [m for m in displayable(mappings)
             if et.coverage(m["classical_term"], terms, config) == 1.0 or et.coverage(m["modern_term"], terms, config) == 1.0]
+
+
+# --- Evidence support ("confidence") for an approved bridge --------------------------------
+# A deterministic, uncalibrated rule over the evidence shown for this question (D-107). It says how
+# much of the displayed evidence mentions each side of the bridge; it never approves, changes or
+# hides a mapping, and it is not a measure of whether the mapping is true.
+
+CONFIDENCE_DEFAULTS: dict[str, Any] = {
+    "weights": {"reviewed": 0.2, "classical": 0.3, "modern": 0.5},
+    "target_classical": 2,
+    "target_modern": 3,
+    "design_weights": {
+        "meta_analysis": 1.0, "systematic_review": 1.0, "rct": 0.9, "clinical_trial": 0.75, "observational": 0.5,
+        "review": 0.4, "case_report": 0.3, "design_not_stated": 0.2, "trial_protocol": 0.1, "methods": 0.1,
+        "commentary": 0.1, "correction_notice": 0.0,
+    },
+    "bands": {"high": 0.7, "medium": 0.4},
+}
+
+
+def confidence_settings(config: Mapping[str, Any] | None) -> dict[str, Any]:
+    given = dict((config or {}).get("concept_confidence") or {})
+    merged = {**CONFIDENCE_DEFAULTS, **given}
+    merged["weights"] = {**CONFIDENCE_DEFAULTS["weights"], **dict(given.get("weights") or {})}
+    merged["design_weights"] = {**CONFIDENCE_DEFAULTS["design_weights"], **dict(given.get("design_weights") or {})}
+    merged["bands"] = {**CONFIDENCE_DEFAULTS["bands"], **dict(given.get("bands") or {})}
+    return merged
+
+
+def _mentions(term: str, text: str, config: Mapping[str, Any] | None) -> bool:
+    return bool(term and text) and et.coverage(term, text, config) == 1.0
+
+
+def bridge_confidence(
+    bridge: Mapping[str, Any],
+    modern_cards: Sequence[Mapping[str, Any]],
+    classical_refs: Sequence[Mapping[str, Any]],
+    config: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Score 0-1 and a band from the displayed modern cards and classical passages.
+
+    ``modern_cards`` are the cards behind ``sources`` (text, title, study type); ``classical_refs``
+    are the displayed classical passages. Every number used is returned in ``basis``.
+    """
+    rules = confidence_settings(config)
+    weights, designs = rules["weights"], rules["design_weights"]
+    modern_hits = []
+    for number, card in enumerate(modern_cards, start=1):
+        text = f"{card.get('title') or ''} {card.get('text') or ''}"
+        if _mentions(str(bridge.get("modern_term") or ""), text, config):
+            study_type = str((card.get("evidence") or {}).get("study_type") or card.get("study_type") or "design_not_stated")
+            modern_hits.append({"source": number, "study_type": study_type,
+                                "weight": float(designs.get(study_type, designs["design_not_stated"]))})
+    classical_hits = [
+        str(ref.get("reference") or "") for ref in classical_refs
+        if _mentions(str(bridge.get("classical_term") or ""), str(ref.get("text") or ""), config)
+    ]
+    classical_part = min(1.0, len(classical_hits) / max(1, int(rules["target_classical"])))
+    best_design = max((hit["weight"] for hit in modern_hits), default=0.0)
+    modern_part = best_design * min(1.0, len(modern_hits) / max(1, int(rules["target_modern"])))
+    reviewed = 1.0 if bridge.get("reviewer") or bridge.get("label") in LABELS else 0.0
+    score = round(weights["reviewed"] * reviewed + weights["classical"] * classical_part + weights["modern"] * modern_part, 2)
+    band = "high" if score >= rules["bands"]["high"] else "medium" if score >= rules["bands"]["medium"] else "low"
+    return {
+        "score": score,
+        "band": band,
+        "text_key": f"concept.confidence.{band}",
+        "note_key": "concept.confidence.note",
+        "basis": {
+            "classical_passages": len(classical_hits),
+            "classical_references": classical_hits[:6],
+            "modern_sources": [hit["source"] for hit in modern_hits][:12],
+            "best_modern_design": max(modern_hits, key=lambda hit: hit["weight"])["study_type"] if modern_hits else None,
+            "parts": {"reviewed": reviewed, "classical": round(classical_part, 3), "modern": round(modern_part, 3)},
+        },
+        "generated_by": "rules:concept_mapping.bridge_confidence (uncalibrated)",
+    }
+
+
+def with_confidence(
+    bridges: Iterable[Mapping[str, Any]],
+    modern_cards: Sequence[Mapping[str, Any]],
+    classical_refs: Sequence[Mapping[str, Any]],
+    config: Mapping[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    return [{**bridge, "confidence": bridge_confidence(bridge, modern_cards, classical_refs, config)} for bridge in bridges]
+

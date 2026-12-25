@@ -92,13 +92,14 @@ def test_public_export_withholds_pending_sources_and_footnote_fields(caraka_pass
     }
 
 
-def test_registry_holds_ah_and_sushruta_in_review():
+def test_registry_lanes_follow_the_owner_decision():
+    """All 13 classical sources were cleared by the owner on 14 Dec 2026, with attribution shown (D-106)."""
     registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
     lanes = {source["source_id"]: source["licence_lane"] for source in registry["sources"]}
-    caraka = lanes.pop("sarit_carakasamhita")
-    assert caraka["status"] == "review" and caraka["redistribution_allowed"] is False  # reopened 12 Dec 2026
-    assert {lane["status"] for lane in lanes.values()} == {"review"} and len(lanes) == 12
-    assert not any(lane["redistribution_allowed"] for lane in lanes.values())
+    assert len(lanes) == 13 and "sarit_carakasamhita" in lanes
+    assert {lane["status"] for lane in lanes.values()} == {"cleared"}
+    assert all(lane["redistribution_allowed"] for lane in lanes.values())
+    assert all(str(lane.get("note", "")).startswith("Owner decision") for lane in lanes.values())
 
 
 def test_write_public_export_files(tmp_path, caraka_passages):
