@@ -298,7 +298,9 @@
   function noStudyLine(payload) {
     const stats = (payload && typeof payload.search_stats === "object" && payload.search_stats) || {};
     const setAside = Number.isInteger(stats.studies_off_topic) ? stats.studies_off_topic : 0;
-    if (setAside < 1) return "No modern study was found for this question.";
+    // "in the sources that were searched" is the whole claim this page can make. The modern index is a pilot subset of
+    // Europe PMC, so a bare "no modern study was found" reads as "no research exists", which it never checked.
+    if (setAside < 1) return "No modern study for this question was found in the sources that were searched.";
     return setAside === 1
       ? "One study matched a word of your question but was about another topic, so it is not shown."
       : `${setAside} studies matched a word of your question but were about another topic, so they are not shown.`;
@@ -429,7 +431,7 @@
     label("According to Ayurveda:", "drawer-ref-head");
     if (ayurveda.length) citedParagraph(ayurveda.join(" "));
     else if (verses.length) verses.slice(0, 3).forEach((v, i) => citedParagraph(`${[v.work, v.reference].filter(Boolean).join(", ")}${v.gist ? ` ${v.gist.charAt(0).toLowerCase()}${v.gist.slice(1)}`.replace(/\.$/, "") : " is the classical passage found for this question"} [${numberOf("verse", i)}].`));
-    else label(searchDown ? SEARCH_DOWN : "No classical verse was found for this question.", "drawer-ref-lead");
+    else label(searchDown ? SEARCH_DOWN : "No classical verse for this question was found in the sources that were searched.", "drawer-ref-lead");
 
     label("According to Modern Science:", "drawer-ref-head");
     if (modern.length) modern.forEach((s) => citedParagraph(s));
