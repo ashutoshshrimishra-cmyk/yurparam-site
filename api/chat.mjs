@@ -579,7 +579,7 @@ async function writeAnswerFromSources(question, result, rag, fetchImpl, env, con
     const nothing = { ...result, suggestions: SUGGESTED_QUESTIONS };
     if (!switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER") || result.emergency) return nothing;
     const written = await askModelWithRetry(explainQuestion(question), "", env, connectGradio, logger, left);
-    if (!written) return { ...nothing, model_status: "not_working", answer: `${MODEL_NO_RESPONSE_LINE}\n\nNo source was found for this question. Try one of the suggested questions.` };
+    if (!written) return { ...nothing, model_status: "not_working", answer: `${MODEL_NO_RESPONSE_LINE}\n\nNot found. Try one of the suggested questions.` };
     return { ...nothing, mode: "model", answer_label: EXPLAIN_LABEL, answer: written.slice(0, 4000), model_status: "working" };
   }
   if (!switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER")) return result;
