@@ -292,6 +292,18 @@
     if (title) a.title = title;
     return a;
   }
+  // "Nothing was found" and "something was found and set aside" are different facts, and this panel stated the first
+  // for both. api/topic.mjs drops a retrieved study when it matched a word of the question but is about another
+  // topic, and records that in payload.search_stats; say which of the two actually happened.
+  function noStudyLine(payload) {
+    const stats = (payload && typeof payload.search_stats === "object" && payload.search_stats) || {};
+    const setAside = Number.isInteger(stats.studies_off_topic) ? stats.studies_off_topic : 0;
+    if (setAside < 1) return "No modern study was found for this question.";
+    return setAside === 1
+      ? "One study matched a word of your question but was about another topic, so it is not shown."
+      : `${setAside} studies matched a word of your question but were about another topic, so they are not shown.`;
+  }
+
   function numberedSources(payload) {
     const studies = (Array.isArray(payload.sources) ? payload.sources : []).filter((item) => item && typeof item === "object");
     const verses = (Array.isArray(payload.classical_refs) ? payload.classical_refs : []).filter((item) => item && typeof item === "object");
@@ -422,7 +434,7 @@
     label("According to Modern Science:", "drawer-ref-head");
     if (modern.length) modern.forEach((s) => citedParagraph(s));
     else if (studies.length) studies.slice(0, 3).forEach((s, i) => citedParagraph(`${STUDY_KIND_WORDS[studyKindOf(s)] || "A study"}${s.year ? ` (${s.year})` : ""} on this question: "${String(s.title || "").replace(/\.\s*$/, "")}" [${numberOf("study", i)}].`));
-    else label(searchDown ? SEARCH_DOWN : "No modern study was found for this question.", "drawer-ref-lead");
+    else label(searchDown ? SEARCH_DOWN : noStudyLine(payload), "drawer-ref-lead");
 
     if (verses.length || studies.length) {
       label("References", "drawer-answer-label");
