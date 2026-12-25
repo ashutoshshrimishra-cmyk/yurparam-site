@@ -353,7 +353,8 @@
     window.__lastResearch = payload;
     // Question ideas only where they help: after a greeting or when nothing was found (not under every answer).
     const foundSomething = (payload.sources || []).length || (payload.classical_refs || []).length;
-    if (payload.mode === "greeting" || !foundSomething) window.setTimeout(() => showSuggestions(payload.suggestions), 0);
+    // While AyurParam is still writing, no ideas yet: they come only if no answer and nothing found.
+    if (payload.mode === "greeting" || (!foundSomething && !payload.summary_pending)) window.setTimeout(() => showSuggestions(payload.suggestions), 0);
     const text = formatChatPayload(payload);
     if (!text.trim()) {
       throw new Error(payload.error || "No evidence was found for this question.");
@@ -467,25 +468,22 @@
     try {
       const answer = await getChatAnswer(question);
       const payload = window.__lastResearch;
-      typingMessage.remove();
       if (payload && payload.summary_pending) {
-        // One message for the whole answer: it says "writing" until AyurParam answers (or gives up), then shows
-        // AyurParam's answer on top and the verses and studies under it.
-        const bubble = appendChatMessage("AyurParam is writing an answer…", "assistant");
-        bubble.classList.add("drawer-message--writing");
+        // One message for the whole answer: the moving dots stay until AyurParam answers (or gives up), then one
+        // bubble shows AyurParam's answer on top and the verses and studies under it.
         const reply = await fetchSummary(question, payload);
         const text = summaryText(reply);
         const found = (payload.sources || []).length || (payload.classical_refs || []).length;
-        bubble.classList.remove("drawer-message--writing");
-        const paragraph = bubble.querySelector("p");
-        if (text) paragraph.textContent = [text, sourcesText(payload)].filter(Boolean).join("\n\n");
-        else if (found) paragraph.textContent = answer;
+        typingMessage.remove();
+        if (text) appendChatMessage([text, sourcesText(payload)].filter(Boolean).join("\n\n"), "assistant");
+        else if (found) appendChatMessage(answer, "assistant");
         else {
-          paragraph.textContent = "Not found, and AyurParam could not answer this right now. Try a simpler word or one of the questions below.";
+          appendChatMessage("Not found, and AyurParam could not answer this right now. Try a simpler word or one of the questions below.", "assistant");
           showSuggestions(payload.suggestions);
         }
         scrollChatToEnd();
       } else {
+        typingMessage.remove();
         appendChatMessage(answer, "assistant");
       }
     } catch (error) {

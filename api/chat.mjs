@@ -1,7 +1,7 @@
 // Proxy between the website and the AyurParam Gradio Space.
 // Shared by the Vercel function (default export) and the local server (server.js).
 
-import { IAST_MARK, englishTokens, mergeLanes, numberedPassages, planPasses } from "./lanes.mjs";
+import { IAST_MARK, englishTokens, keepOnTopicVerses, mergeLanes, numberedPassages, planPasses, termGlossary } from "./lanes.mjs";
 import {
   EXPLAIN_LABEL, GREETING_LINE, SUGGESTED_QUESTIONS, explainQuestion, suggestionsFor, extractProfile, greetingQuestion,
   keepOnTopicStudies, plainAnswer, verseSummary, withProfile
@@ -459,12 +459,25 @@ ${ask}
 उत्तर / Answer:`;
 }
 
+// The question for the model, with the meaning of its Hindi or Sanskrit words, so that it answers about the right thing
+// ("sahad" is honey, not a drink). The search is not changed.
+export function withGlossary(question, original = question) {
+  const meanings = termGlossary(original);
+  if (!meanings.length) return question;
+  return `${question}\n\n(Word meanings: ${meanings.join("; ")}. Answer about this only, using the sources.)`;
+}
+
 // A small model can fall into a loop ("1. What is X? 2. Why is X important? ..." again and again). Keep the answer up to the
 // first sentence that repeats, drop the questions it writes to itself, and keep at most 6 sentences.
 export function tidyModelText(text) {
   const flat = String(text ?? "").replace(/\r/g, "").replace(/\s+/g, " ").trim();
   if (!flat) return "";
-  const parts = flat.split(/(?<=[.!?।])\s+|\s+(?=\d+\.\s)/).map((part) => part.replace(/^\d+\.\s*/, "").trim()).filter(Boolean);
+  // A word or short phrase said three times in a row ("Sahadevi, Sahadevi, Sahadevi"): the text is cut before it.
+  const loop = flat.match(/(^|[\s,;:(])((?:[\p{L}\p{M}\d'-]+\s*){1,4}?)(?:[\s,;]+\2){2,}/u);
+  const cutText = loop ? flat.slice(0, loop.index).replace(/[\s,;:(]+$/, "") : flat;
+  let parts = cutText.split(/(?<=[.!?।])\s+|\s+(?=\d+\.\s)/).map((part) => part.replace(/^\d+\.\s*/, "").trim()).filter(Boolean);
+  // A sentence left without its end by the cut is dropped.
+  if (loop && parts.length && !/[.!?।]$/.test(parts[parts.length - 1])) parts = parts.slice(0, -1);
   const seen = new Set();
   const kept = [];
   const keptWords = [];
@@ -633,6 +646,7 @@ async function askModelWithRetry(question, sourcesText, env, connectGradio, logg
     try {
       const written = await callResearchModel(question, sourcesText, env, connectGradio, Math.min(modelTimeoutMs(env), room));
       if (typeof written !== "string" || !written.trim()) throw new Error("the model returned no text");
+      if (written.trim().split(/\s+/).length < 3) throw new Error("the model returned too little text to be an answer");
       return written.trim();
     } catch (error) {
       lastError = error;
@@ -745,7 +759,7 @@ export function createChatHandler({
       try {
         const started = Date.now();
         const left = budgetLeft(env, started);
-        const asked = greeted ? greetingQuestion(question) : question;
+        const asked = withGlossary(greeted ? greetingQuestion(question) : question, question);
         const searchFor = greeted ? question.trim().replace(/[.!?।]+$/g, "").trim() : question;
         const result = await askResearchWithFallback(searchFor, rag, readGroundedConfig(env, rag), fetchImpl, logger);
         if (result.rejected) {
@@ -754,7 +768,7 @@ export function createChatHandler({
         }
         const found = await completeLanes(searchFor, result, rag, fetchImpl, env, connectGradio, logger, left);
         // On unless AYURPARAM_TOPIC_CHECK is 0/false/off/no.
-        const lanes = switchOff(env, "AYURPARAM_TOPIC_CHECK") ? found : keepOnTopicStudies(searchFor, found);
+        const lanes = switchOff(env, "AYURPARAM_TOPIC_CHECK") ? found : keepOnTopicStudies(searchFor, keepOnTopicVerses(searchFor, found));
         // The page asks for the AyurParam answer in a second request (POST /api/summary), so the model gets a whole
         // request's time instead of what the search left over. Until then the answer is a plain line from the sources.
         const later = wantsSummaryLater(req.body) && switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER") && !lanes.emergency && lanes.mode !== "grounded_answer";
@@ -892,7 +906,7 @@ export function createSummaryHandler({ fetchImpl = globalThis.fetch, env = proce
     const left = budgetLeft(env, Date.now());
     // The model may use most of this request: 48 s unless AYURPARAM_MODEL_TIMEOUT_MS says otherwise.
     const modelEnv = String(env.AYURPARAM_MODEL_TIMEOUT_MS || "").trim() ? env : { ...env, AYURPARAM_MODEL_TIMEOUT_MS: String(SUMMARY_MODEL_TIMEOUT_MS) };
-    const asked = withProfile(input.greeted ? greetingQuestion(input.question) : input.question, extractProfile(req.body));
+    const asked = withProfile(withGlossary(input.greeted ? greetingQuestion(input.question) : input.question, input.question), extractProfile(req.body));
     try {
       const out = await writeAnswerFromSources(asked, input.result, rag, fetchImpl, modelEnv, connectGradio, logger, left);
       const keep = ["mode", "answer", "answer_label", "grounded_claims", "model_status", "model_text"];
