@@ -2969,3 +2969,8 @@ body.chat-resizing .chat-drawer { transition: none !important; }
 .drawer-ref > a { display: inline-block; margin: 0 0 6px 14px; font-size: 14px; }
 .drawer-ref-list { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.5; }
 .drawer-ref-list li { margin: 2px 0; }
+
+/* Research mentor */
+.drawer-mentor-title { font-weight: 700; color: #0f4f47; margin-bottom: 4px !important; }
+.drawer-kind { color: #64748b; font-size: 13px; }
+.drawer-answer .drawer-typing-dots { display: inline-flex; margin: 4px 0 8px; }

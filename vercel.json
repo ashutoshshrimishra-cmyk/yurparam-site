@@ -46,6 +46,10 @@
       "dest": "/api/summary.mjs"
     },
     {
+      "src": "/api/mentor",
+      "dest": "/api/mentor.mjs"
+    },
+    {
       "src": "/api/health",
       "dest": "/api/health.mjs"
     },
