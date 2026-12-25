@@ -371,9 +371,13 @@
       sentence.split(/(\[\d+(?:\s*[,–-]\s*\d+)*\])/).forEach((part) => {
         const cite = part.match(/^\[(.+)\]$/);
         if (!cite) { if (part) p.append(document.createTextNode(part)); return; }
-        cite[1].split(/\s*[,–-]\s*/).map(Number).filter((n) => byNumber.has(n)).forEach((n) => {
+        const known = cite[1].split(/\s*[,–-]\s*/).map(Number).filter((n) => byNumber.has(n));
+        // "[1, 2]": one pair of brackets, each number its own link.
+        if (known.length) p.append(document.createTextNode("["));
+        known.forEach((n, k) => {
+          if (k) p.append(document.createTextNode(", "));
           const entry = byNumber.get(n);
-          const mark = `[${entry.shown}]`;
+          const mark = `${entry.shown}`;
           if (entry.kind === "study") {
             const href = studyLink(entry.item);
             p.append(href ? anchorTo(href, mark, entry.item.title || "") : document.createTextNode(mark));
@@ -389,6 +393,7 @@
             p.append(button);
           }
         });
+        if (known.length) p.append(document.createTextNode("]"));
       });
       bubble.append(p);
     };
@@ -397,24 +402,24 @@
     const tidy = String(text || "").trim()
       .replace(/\s*\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g, (all, inner) => (inner.split(/\s*[,–-]\s*/).some((n) => byNumber.has(Number(n))) ? all : ""))
       .replace(/\s+([.,;:!?])/g, "$1");
-    const sentences = tidy ? tidy.split(/(?<=[.!?])\s+(?=[A-Z\[(])/) : [];
+    // Split into sentences; a "sentence" that is only a number ("0.") is model noise and is dropped.
+    const sentences = (tidy ? tidy.split(/(?<=[.!?])\s+(?=[A-Z\[(\d])/) : []).filter((s) => !/^\W*\d{1,3}\W*$/.test(s));
     const citesStudy = (s) => (s.match(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g) || []).some((m) => m.slice(1, -1).split(/\s*[,–-]\s*/)
       .some((n) => (byNumber.get(Number(n)) || {}).kind === "study"));
     const ayurveda = sentences.filter((s) => !citesStudy(s));
     const modern = sentences.filter(citesStudy);
     const numberOf = (kind, index) => [...byNumber.entries()].find(([, e]) => e.kind === kind && e.index === index)?.[0];
 
-    if (question) {
-      const q = document.createElement("p");
-      q.className = "drawer-answer-question";
-      const b = document.createElement("strong");
-      b.textContent = "Question: ";
-      q.append(b, document.createTextNode(question));
-      bubble.append(q);
-    }
-    label("Answer:", "drawer-answer-label");
+    // A chat answer: no "Question:" or "Answer:" labels (the question is already in the user's own bubble).
 
-    label("According to Ayurveda:", "drawer-ref-head");
+    label("According to Ayurveda:", "drawer-ref-head drawer-ref-head--first");
+    const citesVerse = (s) => (s.match(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g) || []).some((m) => m.slice(1, -1).split(/\s*[,–-]\s*/)
+      .some((n) => (byNumber.get(Number(n)) || {}).kind === "verse"));
+    if (ayurveda.length && verses.length && !ayurveda.some(citesVerse)) {
+      // AyurParam wrote from the verses but put no number on them: say which verses it read, so every line has its source.
+      const nums = verses.slice(0, 6).map((v, i) => numberOf("verse", i)).filter(Boolean);
+      ayurveda.push(`This is AyurParam's reading of the verses [${nums.join(", ")}].`);
+    }
     if (ayurveda.length) citedParagraph(ayurveda.join(" "));
     else if (verses.length) verses.slice(0, 3).forEach((v, i) => citedParagraph(`${[v.work, v.reference].filter(Boolean).join(", ")}${v.gist ? ` ${v.gist.charAt(0).toLowerCase()}${v.gist.slice(1)}`.replace(/\.$/, "") : " is the classical passage found for this question"} [${numberOf("verse", i)}].`));
     else label(searchDown ? SEARCH_DOWN : "No classical verse was found for this question.", "drawer-ref-lead");
