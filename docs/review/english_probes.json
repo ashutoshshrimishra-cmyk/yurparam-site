@@ -1,0 +1,92 @@
+[
+ {
+  "hypothesis": "Participants' quality of life improved, and sleep efficiency scores improved by over 9% with substantial reductions on the Hamilton Anxiety Rating Scale.",
+  "p": {
+   "entailment": 0.706140398979187,
+   "neutral": 0.2935640811920166,
+   "contradiction": 0.00029555842047557235
+  },
+  "top": "entailment"
+ },
+ {
+  "hypothesis": "Ashwagandha lowered cortisol, and sleep efficiency scores improved by over 9%.",
+  "p": {
+   "entailment": 0.14137881994247437,
+   "neutral": 0.858223021030426,
+   "contradiction": 0.00039820795063860714
+  },
+  "top": "neutral"
+ },
+ {
+  "hypothesis": "Cortisol levels fell and sleep efficiency scores improved.",
+  "p": {
+   "entailment": 0.6238178610801697,
+   "neutral": 0.3755846917629242,
+   "contradiction": 0.0005974554806016386
+  },
+  "top": "entailment"
+ },
+ {
+  "hypothesis": "Sleep efficiency improved, and the treatment also lowered blood pressure.",
+  "p": {
+   "entailment": 0.00559554249048233,
+   "neutral": 0.9942155480384827,
+   "contradiction": 0.00018887776241172105
+  },
+  "top": "neutral"
+ },
+ {
+  "hypothesis": "The reviewed trials found that ashwagandha lowers cortisol.",
+  "p": {
+   "entailment": 0.13282731175422668,
+   "neutral": 0.863713264465332,
+   "contradiction": 0.0034594633616507053
+  },
+  "top": "neutral"
+ },
+ {
+  "hypothesis": "Ashwagandha reduced stress hormones and improved sleep onset.",
+  "p": {
+   "entailment": 0.04019906371831894,
+   "neutral": 0.9578695893287659,
+   "contradiction": 0.001931346021592617
+  },
+  "top": "neutral"
+ },
+ {
+  "hypothesis": "Sleep efficiency scores improved and patients no longer needed sleeping pills.",
+  "p": {
+   "entailment": 0.044617995619773865,
+   "neutral": 0.9548622369766235,
+   "contradiction": 0.0005196907441131771
+  },
+  "top": "neutral"
+ },
+ {
+  "hypothesis": "Anxiety scores fell, which is why patients should take ashwagandha daily.",
+  "p": {
+   "entailment": 0.04826230928301811,
+   "neutral": 0.9511651396751404,
+   "contradiction": 0.0005724908551201224
+  },
+  "top": "neutral"
+ },
+ {
+  "hypothesis": "Stress hormone levels decreased in treated patients.",
+  "p": {
+   "entailment": 0.05597011744976044,
+   "neutral": 0.9387262463569641,
+   "contradiction": 0.005303620360791683
+  },
+  "top": "neutral"
+ },
+ {
+  "hypothesis": "Sleep onset latency was shortened by the treatment.",
+  "p": {
+   "entailment": 0.11941475421190262,
+   "neutral": 0.8783530592918396,
+   "contradiction": 0.0022321767173707485
+  },
+  "top": "neutral"
+ }
+]
