@@ -4,7 +4,7 @@
 import { IAST_MARK, englishTokens, mergeLanes, numberedPassages, planPasses } from "./lanes.mjs";
 import {
   EXPLAIN_LABEL, GREETING_LINE, SUGGESTED_QUESTIONS, explainQuestion, extractProfile, greetingQuestion,
-  keepOnTopicStudies, plainAnswer, withProfile
+  keepOnTopicStudies, plainAnswer, verseSummary, withProfile
 } from "./topic.mjs";
 
 export const DEFAULT_CHAT_API_URL = "https://25f3001314-ayurparam-api.hf.space/gradio_api/call/chat";
@@ -38,6 +38,11 @@ function byteLength(value) {
   return Buffer.byteLength(value, "utf8");
 }
 
+// Pasted text can carry a list number or code fences ("2. ```What is agni?"): they are not part of the question.
+export function cleanQuestion(value) {
+  return String(value ?? "").replace(/`{3,}[a-z]*/gi, " ").replace(/^\s*(\d+[.)]|[-*•])\s+/, "").replace(/\s+/g, " ").trim();
+}
+
 // Vercel hands the function an already-parsed object for JSON requests, and a string or
 // Buffer otherwise. The local server always passes a parsed object.
 export function extractQuestion(body) {
@@ -66,7 +71,7 @@ export function extractQuestion(body) {
   if (typeof question !== "string") {
     throw new ChatRequestError(400, `A question of 1 to ${MAX_QUESTION_CHARS} characters is required`);
   }
-  const trimmed = question.trim();
+  const trimmed = cleanQuestion(question);
   if (!trimmed || trimmed.length > MAX_QUESTION_CHARS) {
     throw new ChatRequestError(400, `A question of 1 to ${MAX_QUESTION_CHARS} characters is required`);
   }
@@ -133,6 +138,10 @@ export function readGroundedConfig(env = process.env, rag = null) {
 }
 
 const text = (value, max) => (typeof value === "string" ? value.slice(0, max) : null);
+// Journal titles can carry markup such as <i>Prakriti</i> or &amp;; the page shows plain text, so the tags are removed here.
+const plainTitle = (value) => (typeof value !== "string" ? value : value.replace(/<[^>]*>/g, "")
+  .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ")
+  .replace(/&amp;/g, "&").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim());
 const int = (value) => (Number.isInteger(value) ? value : null);
 const httpsUrl = (value) => {
   if (typeof value !== "string") return null;
@@ -154,7 +163,7 @@ export function sanitizeResearch(payload) {
       .filter((item) => item && typeof item === "object")
       .map((item) => ({
         number: int(item.number),
-        title: text(item.title, 500),
+        title: text(plainTitle(item.title), 500),
         journal: text(item.journal, 200),
         year: int(item.year),
         study_type: typeof item.study_type === "string" && /^[a-z_]{1,40}$/.test(item.study_type) ? item.study_type : null,
@@ -380,11 +389,14 @@ async function askResearchWithFallback(question, rag, grounded, fetchImpl, logge
 export const MODEL_NO_RESPONSE_LINE = "AyurParam model did not respond; showing retrieved evidence only.";
 export const MODEL_UNCHECKED_LINE = "AyurParam's summary could not be checked against the retrieved passages, so it is not shown; showing retrieved evidence only.";
 export const DEFAULT_MODEL_TIMEOUT_MS = 35_000;
+export const SUMMARY_MODEL_TIMEOUT_MS = 48_000;
+const MAX_SUMMARY_BODY_BYTES = 64_000;
 export const SECOND_PASS_TIMEOUT_MS = 12_000;
 const PLANNER_TIMEOUT_MS = 10_000;
 const VERIFY_TIMEOUT_MS = 8_000;
 
 const switchOn = (env, name) => /^(1|true|on|yes)$/i.test(String(env[name] || "").trim());
+const switchOff = (env, name) => /^(0|false|off|no)$/i.test(String(env[name] || "").trim());
 
 // Returns a function that says how many ms of the request budget are left.
 function budgetLeft(env, started) {
@@ -483,7 +495,7 @@ async function modelSearchTerms(question, lane, env, connectGradio, logger, time
 // returns the first result unchanged. Always adds `lanes` (counts, and what a second search looked for).
 async function completeLanes(question, result, rag, fetchImpl, env, connectGradio, logger, left) {
   if (result.emergency || result.rejected) return result;
-  if (!switchOn(env, "AYURPARAM_CLASSICAL_SECOND_PASS")) return mergeLanes(result);
+  if (switchOff(env, "AYURPARAM_CLASSICAL_SECOND_PASS")) return mergeLanes(result);   // on unless set to 0/false/off/no
   const plan = planPasses(question, result);
   let classicalQ = plan.classical;
   let modernQ = plan.modern;
@@ -591,7 +603,7 @@ async function writeAnswerFromSources(question, result, rag, fetchImpl, env, con
       await verifySummary(written, passages, question, rag, fetchImpl, Math.min(VERIFY_TIMEOUT_MS, Math.max(2000, left()))),
       new Set(passages.items.map((item) => item.number))
     );
-    if (!checked) return withNotice(result, MODEL_UNCHECKED_LINE, "unchecked");
+    if (!checked) return { ...withNotice(result, MODEL_UNCHECKED_LINE, "unchecked"), model_text: written.slice(0, 4000) };
     logger.info?.(`AyurParam summary kept: ${checked.claims.length} checked sentence(s)`);
     return {
       ...result,
@@ -604,7 +616,7 @@ async function writeAnswerFromSources(question, result, rag, fetchImpl, env, con
     };
   } catch (error) {
     logger.warn?.(`AyurParam summary could not be checked: ${error?.message || error}`);
-    return withNotice(result, MODEL_UNCHECKED_LINE, "unchecked");
+    return { ...withNotice(result, MODEL_UNCHECKED_LINE, "unchecked"), model_text: written.slice(0, 4000) };
   }
 }
 
@@ -677,8 +689,17 @@ export function createChatHandler({
         }
         const found = await completeLanes(searchFor, result, rag, fetchImpl, env, connectGradio, logger, left);
         // On unless AYURPARAM_TOPIC_CHECK is 0/false/off/no.
-        const lanes = /^(0|false|off|no)$/i.test(String(env.AYURPARAM_TOPIC_CHECK || "").trim()) ? found : keepOnTopicStudies(searchFor, found);
-        const out = await writeAnswerFromSources(withProfile(asked, extractProfile(req.body)), lanes, rag, fetchImpl, env, connectGradio, logger, left);
+        const lanes = switchOff(env, "AYURPARAM_TOPIC_CHECK") ? found : keepOnTopicStudies(searchFor, found);
+        // The page asks for the AyurParam answer in a second request (POST /api/summary), so the model gets a whole
+        // request's time instead of what the search left over. Until then the answer is a plain line from the sources.
+        const later = wantsSummaryLater(req.body) && switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER") && !lanes.emergency && lanes.mode !== "grounded_answer";
+        const written = later
+          ? { ...lanes, answer: numberedPassages(lanes).items.length ? plainAnswer(lanes) : "Not found.", model_status: "pending", summary_pending: true,
+              ...(numberedPassages(lanes).items.length ? {} : { suggestions: SUGGESTED_QUESTIONS }) }
+          : await writeAnswerFromSources(withProfile(asked, extractProfile(req.body)), lanes, rag, fetchImpl, env, connectGradio, logger, left);
+        // A plain line about the found verses, from their words, for the page to show when there is no checked summary.
+        const verses = verseSummary(written.classical_refs);
+        const out = verses ? { ...written, verse_summary: verses } : written;
         send(res, 200, greeted ? { ...out, answer: `${GREETING_LINE}\n\n${out.answer || ""}`.trim() } : out);
       } catch (error) {
         if (isTimeout(error)) {
@@ -736,6 +757,85 @@ export function createChatHandler({
       send(res, 502, { error: "The model service is unavailable right now. Please try again shortly." });
     } finally {
       clearTimeout(timer);
+    }
+  };
+}
+
+function wantsSummaryLater(body) {
+  let payload = body;
+  if (Buffer.isBuffer(payload)) payload = payload.toString("utf8");
+  if (typeof payload === "string") { try { payload = JSON.parse(payload); } catch { return false; } }
+  return Boolean(payload && typeof payload === "object" && payload.summary === "later");
+}
+
+// The research fields the page sends back to /api/summary, cut to what the model reads. Anything else is dropped.
+export function summaryInput(body) {
+  let payload = body;
+  if (Buffer.isBuffer(payload)) payload = payload.toString("utf8");
+  if (typeof payload === "string") {
+    if (byteLength(payload) > MAX_SUMMARY_BODY_BYTES) throw new ChatRequestError(413, "Request body is too large");
+    try { payload = JSON.parse(payload); } catch { throw new ChatRequestError(400, "Request body must be valid JSON"); }
+  }
+  if (!payload || typeof payload !== "object") throw new ChatRequestError(400, "Request body must be a JSON object");
+  if (byteLength(JSON.stringify(payload)) > MAX_SUMMARY_BODY_BYTES) throw new ChatRequestError(413, "Request body is too large");
+  const question = cleanQuestion(typeof payload.question === "string" ? payload.question : "");
+  if (!question || question.length > MAX_QUESTION_CHARS) throw new ChatRequestError(400, `A question of 1 to ${MAX_QUESTION_CHARS} characters is required`);
+  const research = payload.research && typeof payload.research === "object" ? payload.research : {};
+  const sources = (Array.isArray(research.sources) ? research.sources : []).slice(0, 12)
+    .filter((item) => item && typeof item === "object")
+    .map((item, index) => ({ number: Number.isInteger(item.number) ? item.number : index + 1, title: text(item.title, 500), journal: text(item.journal, 200),
+      year: int(item.year), pmid: text(item.pmid, 20), study_type: text(item.study_type, 40) }));
+  const findings = (Array.isArray(research.findings) ? research.findings : []).slice(0, 12)
+    .filter((item) => item && typeof item.text === "string" && Number.isInteger(item.source))
+    .map((item) => ({ text: item.text.slice(0, 700), source: item.source }));
+  const classical = (Array.isArray(research.classical_refs) ? research.classical_refs : []).slice(0, 8)
+    .filter((item) => item && typeof item === "object" && typeof item.text === "string")
+    .map((item) => ({ work: text(item.work, 120), reference: text(item.reference, 120), text: item.text.slice(0, 1200) }));
+  return { question, greeted: isGreeting(question), result: { sources, findings, classical_refs: classical, gaps: [] } };
+}
+
+// POST /api/summary: AyurParam writes the answer from the passages the page already shows. It has the whole request
+// budget for this (the search ran in /api/chat). Same rules as before: checked sentences are shown as the answer; text
+// the check could not match is returned as model_text and the page labels it; no passages -> labelled background.
+export function createSummaryHandler({ fetchImpl = globalThis.fetch, env = process.env, logger = console, connectGradio = defaultConnectGradio } = {}) {
+  return async function handler(req, res) {
+    if (req.method !== "POST") {
+      res.setHeader?.("Allow", "POST");
+      send(res, 405, { error: "Method not allowed" });
+      return;
+    }
+    let input;
+    try {
+      input = summaryInput(req.body);
+    } catch (error) {
+      if (error instanceof ChatRequestError) { send(res, error.statusCode, { error: error.message }); return; }
+      throw error;
+    }
+    let rag;
+    try {
+      rag = readRagConfig(env);
+    } catch (error) {
+      logger.error("AyurParam research proxy is misconfigured:", error.message);
+      send(res, 500, { error: "The summary service is not configured." });
+      return;
+    }
+    if (!rag || !switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER")) {
+      send(res, 200, { model_status: "off" });
+      return;
+    }
+    const left = budgetLeft(env, Date.now());
+    // The model may use most of this request: 48 s unless AYURPARAM_MODEL_TIMEOUT_MS says otherwise.
+    const modelEnv = String(env.AYURPARAM_MODEL_TIMEOUT_MS || "").trim() ? env : { ...env, AYURPARAM_MODEL_TIMEOUT_MS: String(SUMMARY_MODEL_TIMEOUT_MS) };
+    const asked = withProfile(input.greeted ? greetingQuestion(input.question) : input.question, extractProfile(req.body));
+    try {
+      const out = await writeAnswerFromSources(asked, input.result, rag, fetchImpl, modelEnv, connectGradio, logger, left);
+      const keep = ["mode", "answer", "answer_label", "grounded_claims", "model_status", "model_text"];
+      const reply = Object.fromEntries(keep.filter((key) => out[key] !== undefined).map((key) => [key, out[key]]));
+      if (!reply.model_status) reply.model_status = out === input.result ? "off" : "working";
+      send(res, 200, reply);
+    } catch (error) {
+      logger.error("AyurParam summary failed:", error?.message ?? String(error));
+      send(res, 200, { model_status: "not_working" });
     }
   };
 }

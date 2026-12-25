@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { EXPLAIN_LABEL, SUGGESTED_QUESTIONS, keepOnTopicStudies, topicStems } from "../../api/topic.mjs";
+import { EXPLAIN_LABEL, SUGGESTED_QUESTIONS, keepOnTopicStudies, plainAnswer, topicStems, verseSummary, verseTerms } from "../../api/topic.mjs";
 import {
   BRAIN_PREFIX,
   MODEL_NO_RESPONSE_LINE,
   MODEL_UNCHECKED_LINE,
+  cleanQuestion,
   createChatHandler,
+  createSummaryHandler,
   researchMessage
 } from "../../api/chat.mjs";
 import {
@@ -18,13 +20,14 @@ import {
   mergeLanes,
   modernQuery,
   numberedPassages,
+  classicalOnTopic,
   planPasses,
   retrievalLine
 } from "../../api/lanes.mjs";
 
 const silentLogger = { error() {}, warn() {}, info() {} };
 // The topic check is on by default; these tests use TEST titles that name no topic, so they switch it off.
-const RAG_ENV = { AYURPARAM_RAG_API_URL: "https://example-rag.hf.space", AYURPARAM_RAG_TOKEN: "TEST-RAG-TOKEN", AYURPARAM_TOPIC_CHECK: "0" };
+const RAG_ENV = { AYURPARAM_RAG_API_URL: "https://example-rag.hf.space", AYURPARAM_RAG_TOKEN: "TEST-RAG-TOKEN", AYURPARAM_TOPIC_CHECK: "0", AYURPARAM_CLASSICAL_SECOND_PASS: "0" };
 const ON = { AYURPARAM_CLASSICAL_SECOND_PASS: "1" };
 const MODEL_ON = { AYURPARAM_MODEL_WRITES_ANSWER: "1" };
 
@@ -193,11 +196,16 @@ describe("both lanes through the proxy", () => {
     assert.equal(res.payload.lanes.modern.second_pass, false);
   });
 
-  it("without the switch nothing is searched twice", async () => {
+  it("with the switch set to 0 nothing is searched twice", async () => {
     const { res, searched } = await run({ question: "ashwagandha and sleep", env: {}, search: () => body({ modern: 2 }) });
     assert.equal(searched.length, 1);
     assert.equal(res.payload.classical_refs.length, 0);
     assert.ok(res.payload.gaps.some((line) => /No classical passage/.test(line)));   // still said plainly
+  });
+
+  it("the second search is on when the switch is not set", async () => {
+    const { searched } = await run({ question: "ashwagandha and sleep", env: { AYURPARAM_CLASSICAL_SECOND_PASS: "" }, search: () => body({ modern: 2 }) });
+    assert.equal(searched.length, 2);
   });
 
   it("IAST question with no study: a modern search written in English", async () => {
@@ -371,7 +379,8 @@ describe("AyurParam summary in the middle", () => {
     const { handler } = make({ search: () => body({ modern: 1, classical: 2 }), gradio: { predict: async () => { throw new Error("boom"); } } });
     const res = await call(handler, "ashwagandha sleep");
     assert.ok(res.payload.answer.startsWith(`${MODEL_NO_RESPONSE_LINE}\n\n`));
-    assert.match(res.payload.answer, /Classical texts: 2 passage\(s\) found in TESTWORK/);
+    assert.match(res.payload.answer, /2 classical verses from TESTWORK/);
+    assert.ok(!/Ask again/.test(res.payload.answer));
     assert.match(res.payload.answer, /Modern research, in short: TEST sleep quality improved\. \[1\]/);
     assert.ok(!res.payload.answer.includes("This is a retrieval result"));
   });
@@ -391,14 +400,15 @@ describe("AyurParam summary in the middle", () => {
     assert.ok(!bad[0].args.message.includes("prakriti"), bad[0].args.message);
   });
 
-  it("when the check is unavailable or keeps nothing, the model text is not shown", async () => {
+  it("when the check is unavailable or keeps nothing, the model text is not the answer; it travels apart as model_text", async () => {
     for (const verify of [undefined, () => ({ status: 500, body: {} }), () => ({ body: { claims: [], answer: "" } }),
       () => verified("TEST claim [7].", [7]), () => ({ body: "nonsense" })]) {
       const { handler } = make({ search: () => body({ modern: 1 }), verify, gradio: { answer: "TEST MODEL ONLY TEXT [1]." } });
       const res = await call(handler, "ashwagandha sleep");
       assert.equal(res.statusCode, 200);
       assert.ok(res.payload.answer.startsWith(MODEL_UNCHECKED_LINE), res.payload.answer);
-      assert.ok(!JSON.stringify(res.payload).includes("TEST MODEL ONLY TEXT"));
+      assert.ok(!res.payload.answer.includes("TEST MODEL ONLY TEXT"));
+      assert.equal(res.payload.model_text, "TEST MODEL ONLY TEXT [1].");   // the page shows it with its own label
       assert.equal(res.payload.mode, "retrieval_only");
       assert.equal(res.payload.model_status, "unchecked");
     }
@@ -437,6 +447,33 @@ describe("classical links", () => {
   });
 });
 
+describe("plain summary of the verses", () => {
+  const refs = [
+    { work: "Carakasaṃhitā", text: "aśvagandhāghṛtaṃ balyaṃ rasāyanam uttamam" },
+    { work: "Carakasaṃhitā", text: "aśvagandhā kṣīreṇa pītā nidrāṃ karoti" }
+  ];
+  it("names the ideas the verses use, in plain words, most frequent first", () => {
+    assert.deepEqual(verseTerms(refs).slice(0, 2), ["ashwagandha (aśvagandhā)", "rejuvenation (rasāyana)"]);
+    const line = verseSummary(refs);
+    assert.match(line, /^The 2 classical verses from Carakasaṃhitā speak about ashwagandha/);
+    assert.match(line, /not a full translation/);
+  });
+  it("is empty without verses, and the busy answer has no count-only line or 'ask again'", () => {
+    assert.equal(verseSummary([]), "");
+    const text = plainAnswer({ classical_refs: refs, sources: [], findings: [] });
+    assert.ok(!/passage\(s\)|Ask again/.test(text));
+    assert.match(text, /no study on this topic was found/);
+  });
+  it("a study title's markup is shown as plain text", async () => {
+    const search = () => ({ ...body({ modern: 1 }), sources: [{ number: 1, title: "Role of <i>Prakriti</i> &amp; yoga", year: 2024 }] });
+    const res = await call(createChatHandler({ fetchImpl: fakeRag({ search }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger }), "yoga");
+    assert.equal(res.payload.sources[0].title, "Role of Prakriti & yoga");
+  });
+  it("a skewer (śūlaka) is not read as pain", () => {
+    assert.ok(!verseTerms([{ text: "hāridra-śūlaka-prota-pācitam" }]).includes("pain (śūla)"));
+  });
+});
+
 describe("topic check (AYURPARAM_TOPIC_CHECK)", () => {
   const CSR = { number: 1, title: "Prakriti phenotyping in Central Serous Retinopathy (CSR): case series on Ayurvedic therapeutic outcomes in Vata individuals.", year: 2025, pmid: "41488094" };
   const SLEEP = { number: 2, title: "Effect of Ashwagandha on sleep quality: a randomised trial", year: 2024, pmid: "2" };
@@ -455,6 +492,17 @@ describe("topic check (AYURPARAM_TOPIC_CHECK)", () => {
     assert.ok(topicStems("good sleep").includes("insomn"));
     const nothing = keepOnTopicStudies("What does Ayurveda say?", result);
     assert.equal(nothing.sources.length, 2);
+  });
+
+  it("a herb's Latin name and a Hinglish question still count as the topic", () => {
+    const withania = { number: 1, title: "Withania somnifera root extract and stress in adults", pmid: "11" };
+    const knee = { number: 2, title: "Curcumin in knee osteoarthritis: a meta-analysis", pmid: "12" };
+    const other = { number: 3, title: "Tulsi in fever", pmid: "13" };
+    const hinglish = keepOnTopicStudies("Ashwagandha ke kya fayde hain?", { sources: [withania, other], findings: [], gaps: [] });
+    assert.deepEqual(hinglish.sources.map((s) => s.pmid), ["11"]);
+    const turmeric = keepOnTopicStudies("Turmeric for joint pain", { sources: [knee, other], findings: [], gaps: [] });
+    assert.deepEqual(turmeric.sources.map((s) => s.pmid), ["12"]);
+    for (const word of ["kya", "fayde", "hain"]) assert.ok(!topicStems("Ashwagandha ke kya fayde hain?").includes(word));
   });
 
   it("when every study is off topic, the gap says so", () => {
@@ -540,5 +588,69 @@ describe("the message sent to the AyurParam Space", () => {
     assert.deepEqual(seen, ["/chat", "/chat"]);
     assert.equal(res.payload.model_status, "not_working");
     assert.ok(res.payload.answer.startsWith(MODEL_NO_RESPONSE_LINE));
+  });
+});
+
+describe("AyurParam answer in a second request (/api/summary)", () => {
+  const ENV = { ...RAG_ENV, ...MODEL_ON };
+  const verified = () => ({ body: { claims: [{ text: "TEST sleep quality improved [1].", sources: [1] }], answer: "TEST sleep quality improved [1].", answer_label: "TEST label" } });
+  it("with summary: later, /api/chat searches only, gives a plain line and says the answer is pending", async () => {
+    const gradioCalls = [];
+    const handler = createChatHandler({ fetchImpl: fakeRag({ search: () => body({ modern: 1, classical: 2 }) }), connectGradio: fakeGradio({ calls: gradioCalls }), env: ENV, logger: silentLogger });
+    const res = fakeResponse();
+    await handler({ method: "POST", body: { data: ["ashwagandha sleep"], summary: "later" } }, res);
+    assert.equal(gradioCalls.length, 0);
+    assert.equal(res.payload.summary_pending, true);
+    assert.equal(res.payload.model_status, "pending");
+    assert.match(res.payload.answer, /2 classical verses from TESTWORK/);
+  });
+
+  it("/api/summary asks the model with the whole budget and returns the checked answer", async () => {
+    const gradioCalls = [];
+    const handler = createSummaryHandler({ fetchImpl: fakeRag({ search: () => ({}), verify: () => verified() }), connectGradio: fakeGradio({ calls: gradioCalls }), env: ENV, logger: silentLogger });
+    const res = fakeResponse();
+    const research = body({ modern: 1, classical: 1 });
+    await handler({ method: "POST", body: { question: "ashwagandha sleep", research, profile: { prakriti: "vata" } } }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(gradioCalls.length, 1);
+    assert.ok(gradioCalls[0].args.message.includes("vata prakriti"));
+    assert.equal(res.payload.mode, "grounded_answer");
+    assert.equal(res.payload.model_status, "working");
+    assert.ok(!("sources" in res.payload));
+  });
+
+  it("/api/summary: model busy -> not_working; switch off -> off; bad input -> 400", async () => {
+    const busyHandler = createSummaryHandler({ fetchImpl: fakeRag({ search: () => ({}) }), connectGradio: fakeGradio({ predict: async () => { throw new Error("quota"); } }),
+      env: { ...ENV, AYURPARAM_TOTAL_BUDGET_MS: "12000" }, logger: silentLogger });
+    let res = fakeResponse();
+    await busyHandler({ method: "POST", body: { question: "ashwagandha", research: body({ classical: 1 }) } }, res);
+    assert.equal(res.payload.model_status, "not_working");
+    const offHandler = createSummaryHandler({ fetchImpl: fakeRag({ search: () => ({}) }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger });
+    res = fakeResponse();
+    await offHandler({ method: "POST", body: { question: "ashwagandha", research: {} } }, res);
+    assert.equal(res.payload.model_status, "off");
+    res = fakeResponse();
+    await offHandler({ method: "POST", body: { research: {} } }, res);
+    assert.equal(res.statusCode, 400);
+  });
+
+  it("Hinglish and English questions get Sanskrit terms for the verses and English words for the studies", () => {
+    assert.equal(classicalQuery("Ghee ke kya fayde hain?"), "ghṛta");
+    assert.equal(modernQuery("Ghee ke kya fayde hain?"), "ghee");
+    assert.equal(modernQuery("Haldi ke fayde"), "turmeric");
+    assert.equal(classicalQuery("Haldi ke fayde"), "haridrā");
+    assert.equal(classicalQuery("Turmeric for joint pain"), "haridrā sandhi sandhivāta śūla vedanā");
+    assert.equal(modernQuery("What does Ayurveda say about digestion?"), "");   // plain English: the first search was already English
+    assert.equal(iastHints("tell me about sleep"), "nidrā");
+  });
+
+  it("a pasted list number or code fence is not part of the question", () => {
+    assert.equal(cleanQuestion("2. ```\nWhat does Ayurveda say about digestion (agni)?"), "What does Ayurveda say about digestion (agni)?");
+  });
+
+  it("verses that name none of the question's terms get one more classical search", () => {
+    assert.equal(classicalOnTopic("Dinacharya ke niyam kya hain?", [{ text: "viṣayapravaṇaṃ sattvaṃ niyamātmikā" }]), false);
+    assert.equal(classicalOnTopic("Turmeric for joint pain", [{ text: "haridrā-vahninā" }]), true);
+    assert.equal(planPasses("Dinacharya ke niyam kya hain?", { sources: [], classical_refs: [{ text: "niyamātmikā" }] }).classical, "dinacaryā");
   });
 });

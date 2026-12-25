@@ -1,7 +1,7 @@
 // Helpers for the chat answer: keep only studies on the question's topic, a short plain fallback answer when the model
 // is busy, the reader's prakriti and age group, and what to show when nothing is found.
 
-import { englishTokens } from "./lanes.mjs";
+import { HINGLISH_FILLER, englishTokens } from "./lanes.mjs";
 
 // English words that mean the same topic. A study is kept when its title has the question's word or one of these.
 const SAME_TOPIC = {
@@ -18,20 +18,61 @@ const SAME_TOPIC = {
   diabetes: ["diabet", "glyc", "glucose"],
   obesity: ["obes", "weight"],
   hair: ["hair", "alopecia"],
-  joint: ["joint", "arthrit"],
-  arthritis: ["arthrit", "joint"]
+  joint: ["joint", "arthrit", "osteoarth", "rheumat"],
+  arthritis: ["arthrit", "joint", "rheumat"],
+  // Herbs: the plant's Latin name is what study titles use.
+  ashwagandha: ["ashwagandha", "withania"],
+  aswagandha: ["ashwagandha", "withania"],
+  turmeric: ["turmeric", "curcum"],
+  haldi: ["turmeric", "curcum"],
+  curcumin: ["curcum", "turmeric"],
+  tulsi: ["tulsi", "ocimum", "basil"],
+  brahmi: ["brahmi", "bacopa"],
+  guduchi: ["guduchi", "tinospora"],
+  giloy: ["guduchi", "tinospora", "giloy"],
+  neem: ["neem", "azadirachta"],
+  amla: ["amla", "emblica", "phyllanthus"],
+  ginger: ["ginger", "zingiber"],
+  adrak: ["ginger", "zingiber"],
+  shatavari: ["shatavari", "asparagus"],
+  triphala: ["triphala"],
+  agni: ["digest", "gastro", "agni"],
+  nind: ["sleep", "insomnia"],
+  ghee: ["ghee", "clarif", "ghrita", "ghrta"],
+  honey: ["honey"],
+  shahad: ["honey"],
+  garlic: ["garlic", "allium"],
+  lahsun: ["garlic", "allium"],
+  meditation: ["medita", "mindful"],
+  dhyan: ["medita", "mindful"],
+  yoga: ["yoga"],
+  fever: ["fever", "pyrex"],
+  bukhar: ["fever"],
+  cough: ["cough"],
+  khansi: ["cough"],
+  constipation: ["constip", "bowel"],
+  kabz: ["constip", "bowel"],
+  methi: ["fenugr", "trigon"],
+  fenugreek: ["fenugr", "trigon"],
+  dincharya: ["routine", "lifestyle", "dinach"],
+  dinacharya: ["routine", "lifestyle", "dinach"],
+  neend: ["sleep", "insomnia"]
 };
 
 // Words that ask a question but do not name its topic.
 const NOT_TOPIC = new Set(["ayurveda", "ayurvedic", "say", "says", "tell", "about", "good", "best", "according", "explain",
-  "meaning", "mean", "means", "help", "helps", "way", "ways", "tips", "benefit", "benefits", "use", "uses", "role"]);
+  "meaning", "mean", "means", "help", "helps", "way", "ways", "tips", "benefit", "benefits", "use", "uses", "role",
+  // Hinglish question words ("Ashwagandha ke kya fayde hain?")
+  "kya", "hai", "hain", "hota", "hote", "hoti", "fayde", "faayde", "fayda", "faida", "labh", "laabh", "nuksan", "nuksaan",
+  "kaise", "kaisa", "kaisi", "kab", "kyon", "kyun", "kyu", "batao", "bataiye", "bare", "baare", "mein", "aur", "liye", "kuch",
+  "koi", "karta", "karte", "karne", "sakte", "chahiye", "wala", "wale", "ayurved", "pain", "problem", "problems"]);
 
 const stem = (word) => (word.length > 6 ? word.slice(0, 6) : word);
 
 export function topicStems(question) {
   const out = new Set();
   for (const word of englishTokens(question)) {
-    if (NOT_TOPIC.has(word)) continue;
+    if (NOT_TOPIC.has(word) || HINGLISH_FILLER.has(word)) continue;
     out.add(stem(word));
     for (const [key, words] of Object.entries(SAME_TOPIC)) {
       if (word.startsWith(key) || key.startsWith(word)) words.forEach((w) => out.add(stem(w)));
@@ -69,22 +110,98 @@ function stats(found, kept, passages) {
   return { studies_found: found, studies_shown: kept, studies_off_topic: found - kept, passages_found: passages };
 }
 
+// Plain words for common terms in the classical verses. Matched on the verse text with accents removed, at the start of a
+// word (Sanskrit words take endings and join into compounds, so "ghṛtena" and "aśvagandhāghṛtam" both count as ghee).
+// This only says which ideas the verses name; it is not a translation.
+const VERSE_TERMS = [
+  [/asvagandh/, "ashwagandha (aśvagandhā)"],
+  [/(^|[^a-z])haridr/, "turmeric (haridrā)"],
+  [/(^|[^a-z])rasayan/, "rejuvenation (rasāyana)"],
+  [/ghrt/, "ghee (ghṛta)"],
+  [/(^|[^a-z])sarpi/, "ghee (sarpis)"],
+  [/(^|[^a-z])tail/, "oil (taila)"],
+  [/(^|[^a-z])ksir/, "milk (kṣīra)"],
+  [/(^|[^a-z])paya[sh]/, "milk (payas)"],
+  [/(^|[^a-z])madhu(?!r)/, "honey (madhu)"],
+  [/(^|[^a-z])curn/, "powder (cūrṇa)"],
+  [/(^|[^a-z])kalk/, "paste (kalka)"],
+  [/(^|[^a-z])kvath/, "decoction (kvātha)"],
+  [/(^|[^a-z])nidr/, "sleep (nidrā)"],
+  [/(^|[^a-z])svapn/, "sleep (svapna)"],
+  [/(^|[^a-z])agni|agneh|analam?(?![a-z])|jatharagn/, "digestive fire (agni)"],
+  [/(^|[^a-z])pacan/, "digestion (pācana)"],
+  [/(^|[^a-z])ajirn/, "indigestion (ajīrṇa)"],
+  [/(^|[^a-z])grahan/, "digestive disorder (grahaṇī)"],
+  [/(^|[^a-z])ahar/, "food (āhāra)"],
+  [/(^|[^a-z])pathy/, "suitable diet (pathya)"],
+  [/(^|[^a-z])bal(a|y)/, "strength (bala)"],
+  [/(^|[^a-z])vrsy/, "vitality (vṛṣya)"],
+  [/(^|[^a-z])mams/, "meat or muscle (māṃsa)"],
+  [/(^|[^a-z])medh/, "intellect and memory (medhā)"],
+  [/(^|[^a-z])smrt/, "memory (smṛti)"],
+  [/(^|[^a-z])ayu[sh]/, "long life (āyus)"],
+  [/(^|[^a-z])jar(a|ah|am)(?![a-z])/, "old age (jarā)"],
+  [/(^|[^a-z])oja/, "vital strength (ojas)"],
+  [/(^|[^a-z])vat(a|ah|am|asya|aja|aharam)(?![a-z])/, "vāta"],
+  [/(^|[^a-z])pitt/, "pitta"],
+  [/(^|[^a-z])(kaph|slesm)/, "kapha"],
+  [/(^|[^a-z])sandhi/, "joints (sandhi)"],
+  [/(^|[^a-z])(sotha|sopha)/, "swelling (śotha)"],
+  [/(^|[^a-z])sul(a|am|ah)(?![a-z])|vedan/, "pain (śūla)"],
+  [/(^|[^a-z])jvar/, "fever (jvara)"],
+  [/(^|[^a-z])kas(a|ah|am)(?![a-z])/, "cough (kāsa)"],
+  [/(^|[^a-z])svas(a|ah|am)(?![a-z])/, "breathing trouble (śvāsa)"],
+  [/(^|[^a-z])prameh/, "urinary disorders (prameha)"],
+  [/(^|[^a-z])kusth/, "skin disease (kuṣṭha)"],
+  [/(^|[^a-z])abhyang/, "oil massage (abhyaṅga)"],
+  [/(^|[^a-z])vyayam/, "exercise (vyāyāma)"],
+  [/(^|[^a-z])snan/, "bathing (snāna)"],
+  [/(^|[^a-z])dinacar/, "daily routine (dinacaryā)"],
+  [/(^|[^a-z])(hrd|hrday)/, "heart (hṛdaya)"],
+  [/(^|[^a-z])manas/, "mind (manas)"]
+];
+const foldVerse = (value) => String(value || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+// The plain ideas the found verses name, most frequent first (counted once per verse), up to `max`.
+export function verseTerms(classicalRefs, max = 6) {
+  const counts = new Map();
+  for (const ref of Array.isArray(classicalRefs) ? classicalRefs : []) {
+    const text = foldVerse(ref && ref.text);
+    if (!text) continue;
+    const seen = new Set();
+    for (const [pattern, plain] of VERSE_TERMS) {
+      if (!seen.has(plain) && pattern.test(text)) { seen.add(plain); counts.set(plain, (counts.get(plain) || 0) + 1); }
+    }
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, max).map(([plain]) => plain);
+}
+
+// One plain sentence about the found verses, from the words they use. "" when there are no verses.
+export function verseSummary(classicalRefs) {
+  const refs = (Array.isArray(classicalRefs) ? classicalRefs : []).filter((r) => r && (r.text || r.work || r.reference));
+  if (!refs.length) return "";
+  const works = [...new Set(refs.map((r) => r.work).filter(Boolean))].slice(0, 3);
+  const where = `${refs.length} classical ${refs.length === 1 ? "verse" : "verses"}${works.length ? ` from ${works.join(", ")}` : ""}`;
+  const terms = verseTerms(refs);
+  if (!terms.length) return `${where} ${refs.length === 1 ? "was" : "were"} found; you can read ${refs.length === 1 ? "it" : "them"} below.`.replace(/^./, (c) => c.toUpperCase());
+  return `The ${where} speak about ${terms.join(", ")}. (This list comes from the words in the verses; it is not a full translation.)`;
+}
+
 // A short answer in plain words from what was found, for when the model is busy. No model text, nothing invented.
 export function plainAnswer(result) {
   const findings = (result.findings || []).filter((f) => typeof f?.text === "string" && f.text.trim());
-  const classical = (result.classical_refs || []).filter((r) => r && (r.work || r.reference));
-  const works = [...new Set(classical.map((r) => r.work).filter(Boolean))].slice(0, 3);
   const lines = [];
-  if (classical.length) lines.push(`Classical texts: ${classical.length} passage(s) found${works.length ? ` in ${works.join(", ")}` : ""}. Read them below.`);
+  const verses = verseSummary(result.classical_refs);
+  if (verses) lines.push(verses);
   if (findings.length) {
     const first = findings[0].text.trim().replace(/\s+/g, " ");
     lines.push(`Modern research, in short: ${first.length > 220 ? `${first.slice(0, 217)}...` : first} [${findings[0].source}]`);
   } else if ((result.sources || []).length) {
-    lines.push(`Modern research: ${(result.sources || []).length} study(ies) found; see the sources below.`);
+    const n = (result.sources || []).length;
+    lines.push(`Modern research: ${n} ${n === 1 ? "study" : "studies"} on this topic found; see the list below.`);
   } else {
     lines.push("Modern research: no study on this topic was found.");
   }
-  lines.push("Ask again in a minute for a fuller answer.");
   return lines.join("\n");
 }
 

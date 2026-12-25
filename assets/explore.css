@@ -2934,3 +2934,9 @@ img[src="assets/image.png"] {
 #research-view .plain-link { display: block; font-size: 12px; color: #2563eb; }
 .plain-empty { color: #64748b; list-style: none; }
 #research-gap[hidden], #lanes-board[hidden] { display: none !important; }
+
+/* plain-layout: hidden blocks stay hidden, and a one-line "Not found." never sits in the narrow icon or number column */
+#research-view .detail-grid[hidden], #research-view .detail-block[hidden], #ayurveda-view .detail-block[hidden] { display: none !important; }
+.check-list li.plain-empty, .study-list li.plain-empty, .dot-list li.plain-empty { display: block !important; padding-left: 0 !important; grid-template-columns: none !important; }
+.check-list li.plain-empty svg { display: none !important; }
+.study-list li.plain-empty::before, .dot-list li.plain-empty::before { content: none !important; }
