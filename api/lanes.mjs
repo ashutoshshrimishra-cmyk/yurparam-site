@@ -11,7 +11,7 @@ export const IAST_HINTS = {
   swedana: "svedana", emesis: "vamana", purgation: "virecana", enema: "basti",
   brahmi: "brāhmī", guduchi: "guḍūcī", neem: "nimba", tulsi: "tulasī", ginger: "śuṇṭhī",
   amla: "āmalakī", shatavari: "śatāvarī", ghee: "ghṛta", sleep: "nidrā", insomnia: "anidrā nidrā",
-  "brahma muhurta": "brāhme muhūrta", routine: "dinacaryā", dinacharya: "dinacaryā",
+  "brahma muhurta": "brāhme muhūrta", "brahma muhurat": "brāhme muhūrta", brahmamuhurta: "brāhme muhūrta", "brahm muhurt": "brāhme muhūrta", routine: "dinacaryā", dinacharya: "dinacaryā",
   season: "ṛtucaryā", digestion: "agni jaṭharāgni pācana", dosha: "doṣa", vata: "vāta", pitta: "pitta",
   kapha: "kapha", prakriti: "prakṛti", rasayana: "rasāyana", panchakarma: "pañcakarma",
   massage: "abhyaṅga", diet: "āhāra pathya", fever: "jvara", diabetes: "prameha madhumeha",
@@ -40,7 +40,7 @@ export const IAST_HINTS = {
   // Seasons
   summer: "grīṣma", winter: "hemanta śiśira", monsoon: "varṣā", rainy: "varṣā", spring: "vasanta", autumn: "śarad",
   // Hinglish
-  dahi: "dadhi", chhach: "takra", shahad: "madhu", namak: "lavaṇa", lahsun: "laśuna", pyaz: "palāṇḍu", jeera: "jīraka",
+  dahi: "dadhi", chhach: "takra", shahad: "madhu", sahad: "madhu", shehad: "madhu", shahd: "madhu", sehad: "madhu", namak: "lavaṇa", lahsun: "laśuna", pyaz: "palāṇḍu", jeera: "jīraka",
   methi: "methikā", elaichi: "elā", mulethi: "yaṣṭimadhu", doodh: "kṣīra", chawal: "śāli", gehu: "godhūma", jau: "yava",
   bukhar: "jvara", khansi: "kāsa", kabz: "vibandha", dast: "atisāra", bawasir: "arśas", piliya: "kāmalā", motapa: "sthaulya",
   sardi: "pratiśyāya", zukam: "pratiśyāya", sirdard: "śiraḥśūla", malish: "abhyaṅga", yog: "yoga", dhyan: "dhyāna"
@@ -56,7 +56,8 @@ export const ASK_WORDS = new Set(`definition defination defenition definiton def
 describe description concept concepts benefit benefits use uses`.split(/\s+/));
 
 // Hinglish names → the English word that study titles use, for the modern search.
-const HINGLISH_EN = { haldi: "turmeric", adrak: "ginger", giloy: "tinospora", lahsun: "garlic", shahad: "honey", doodh: "milk",
+const HINGLISH_EN = { haldi: "turmeric", adrak: "ginger", giloy: "tinospora", lahsun: "garlic", shahad: "honey", sahad: "honey",
+  shehad: "honey", shahd: "honey", sehad: "honey", doodh: "milk",
   dahi: "curd", neend: "sleep", nind: "sleep", bukhar: "fever", khansi: "cough", kabz: "constipation", motapa: "obesity",
   piliya: "jaundice", methi: "fenugreek", jeera: "cumin", elaichi: "cardamom", mulethi: "licorice", sardi: "common cold",
   zukam: "common cold", dast: "diarrhea", bawasir: "hemorrhoids", malish: "massage", yog: "yoga", dhyan: "meditation",
@@ -140,6 +141,19 @@ export function asciiSanskrit(question) {
     .map((word) => ASCII_IAST.get(loose(word))).filter(Boolean));
 }
 
+// Hindi or Sanskrit words of the question with their meaning, for the model ("sahad" means honey (madhu)), so that it
+// does not guess a word it does not know. Only words from the lists above.
+export function termGlossary(question) {
+  const out = [];
+  for (const word of unique(tokens(question))) {
+    const english = HINGLISH_EN[word];
+    const iast = (IAST_HINTS[word] || "").split(" ")[0] || ASCII_IAST.get(loose(word)) || "";
+    if (english && iast) out.push(`"${word}" means ${english} (${iast})`);
+    else if (!english && iast && !hasHintKey(word)) out.push(`"${word}" is the Sanskrit word ${iast}${REVERSE.get(fold(iast)) ? ` (${REVERSE.get(fold(iast))})` : ""}`);
+  }
+  return out;
+}
+
 // Search text for the classical lane: the IAST words of the question, the work names it mentions, then the terms
 // for its English words. "" when there is nothing to search with.
 export function classicalQuery(question) {
@@ -181,6 +195,18 @@ export function classicalOnTopic(question, refs) {
     const text = fold(ref && ref.text);
     return terms.some((t) => text.includes(t));
   });
+}
+
+// Verses that name none of the question's Sanskrit terms are dropped when at least one term is known (topic check).
+// "What is Brahma Muhurta?" then shows only verses with brāhme muhūrta, not ones that only share a word like "is".
+export function keepOnTopicVerses(question, result) {
+  const refs = Array.isArray(result?.classical_refs) ? result.classical_refs : [];
+  const terms = unique([...iastTokens(question), ...asciiSanskrit(question), ...iastHints(question).split(" ")].filter(Boolean)
+    .map((t) => fold(t).slice(0, 5)).filter((t) => t.length >= 4));
+  if (!terms.length || !refs.length) return result;
+  const kept = refs.filter((ref) => terms.some((t) => fold(ref && ref.text).includes(t)));
+  if (kept.length === refs.length) return result;
+  return { ...result, classical_refs: kept };
 }
 
 // Which second passes are worth running. Never for an emergency answer.
