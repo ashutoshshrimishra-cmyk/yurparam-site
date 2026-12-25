@@ -13,7 +13,10 @@ import { BRAIN_PREFIX, callModelMessage, defaultConnectGradio, readRagConfig, SU
 const MAX_BODY = 64_000;
 const MAX_TOPIC = 600;
 const MAX_CONTEXT = 3000;
-export const STEPS = ["concept", "gaps", "connections", "topics", "roadmap", "verdict", "explain"];
+export const STEPS = ["concept", "gaps", "connections", "topics", "roadmap", "verdict", "explain", "answer"];
+const MAX_MEMORY = 2000;
+// How many sentences each step may keep: enough for its parts, and no long run-on text.
+const MAX_SENTENCES = { concept: 8, gaps: 15, connections: 8, topics: 18, roadmap: 16, verdict: 6, explain: 10, answer: 12 };
 
 const str = (value, max) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "");
 const int = (value) => (Number.isInteger(value) ? value : null);
@@ -47,19 +50,22 @@ export function mentorInput(body) {
   if (!topic || !step) throw Object.assign(new Error("A topic and a known step are required"), { statusCode: 400 });
   const research = payload.research && typeof payload.research === "object" ? payload.research : {};
   const studies = (Array.isArray(research.sources) ? research.sources : []).slice(0, 8).filter((x) => x && typeof x === "object")
-    .map((x) => ({ title: str(x.title, 300), journal: str(x.journal, 120), year: int(x.year), study_type: str(x.study_type, 40), abstract: str(x.abstract, 600) }));
+    .map((x) => ({ title: str(x.title, 300), journal: str(x.journal, 120), year: int(x.year), study_type: str(x.study_type, 40), abstract: str(x.abstract, 600),
+      relevance: ["A", "B", "C"].includes(x.relevance) ? x.relevance : "B" }));
   const verses = (Array.isArray(research.classical_refs) ? research.classical_refs : []).slice(0, 6).filter((x) => x && typeof x === "object")
     .map((x) => ({ work: str(x.work, 120), reference: str(x.reference, 120), text: str(x.text, 700) }));
   const findings = (Array.isArray(research.findings) ? research.findings : []).slice(0, 12)
     .filter((x) => x && typeof x.text === "string" && Number.isInteger(x.source)).map((x) => ({ source: x.source, text: str(x.text, 500) }));
-  return { topic, step, studies, verses, findings, context: str(payload.context, MAX_CONTEXT) };
+  return { topic, step, studies, verses, findings, context: str(payload.context, MAX_CONTEXT), memory: str(payload.memory, MAX_MEMORY),
+    question: str(payload.question, MAX_TOPIC) };
 }
 
 // The numbered list the model reads: studies first, then verses, numbered exactly as the page shows them.
 export function sourceList({ studies, verses }) {
   const lines = [];
   studies.forEach((s, i) => {
-    lines.push(`[${i + 1}] STUDY (${studyKind(s)}): ${s.title}${s.journal ? `. ${s.journal}` : ""}${s.year ? `, ${s.year}` : ""}.${s.abstract ? ` Abstract: ${s.abstract}` : ""}`);
+    const rel = { A: "directly relevant", B: "indirectly relevant", C: "background only" }[s.relevance] || "indirectly relevant";
+    lines.push(`[${i + 1}] STUDY (${studyKind(s)}; ${rel}): ${s.title}${s.journal ? `. ${s.journal}` : ""}${s.year ? `, ${s.year}` : ""}.${s.abstract ? ` Abstract: ${s.abstract}` : ""}`);
   });
   verses.forEach((v, i) => {
     lines.push(`[${studies.length + i + 1}] VERSE: ${[v.work, v.reference].filter(Boolean).join(", ")}: ${v.text}`);
@@ -77,32 +83,35 @@ export function evidenceFacts({ studies, verses }) {
     `${years.length ? `; newest ${Math.max(...years)}` : ""}. This is only what one search found, not the whole literature.`;
 }
 
-const RULES = `नियम / Rules:
-- केवल नीचे दिए गए स्रोतों [n] का उपयोग करो। हर तथ्य के बाद [n] लगाओ। Only use the numbered sources; put [n] after each fact.
-- कोई paper, author, DOI, PMID, श्लोक, आँकड़ा या प्रतिशत मत बनाओ। Never invent a paper, verse, number or statistic.
-- Protocol का मतलब है अभी नतीजे नहीं हैं; उसे सिद्ध प्रमाण मत कहो। A protocol has no results yet.
-- परंपरागत आयुर्वेदिक व्याख्या को प्रयोग से सिद्ध तंत्र (mechanism) मत कहो।
-- अगर स्रोत काफ़ी नहीं हैं तो साफ़ कहो। If the sources are not enough, say so.
-- सरल हिंदी में लिखो, ज़रूरी वैज्ञानिक शब्द English में रहने दो। कोई वाक्य मत दोहराओ।`;
+const RULES = `Rules:
+- Use only the numbered sources. Put [n] after each fact taken from them. Write in clear academic English.
+- Never invent a paper, author, DOI, PMID, verse, number or statistic. Never write "studies show" unless a STUDY in the list shows it, with its [n].
+- A protocol has no results yet; an editorial, a biography or a "background only" record is not evidence.
+- Keep traditional explanations, scientific hypotheses and experimentally supported findings clearly apart.
+- Panchakarma procedures (vamana, virecana, basti, nasya, raktamokṣaṇa, snehana, svedana) are clinical procedures done under a qualified physician. Never give home examples, doses, or instructions to drink, take or use anything.
+- If the sources are not enough, say so plainly. Do not repeat a sentence. Do not repeat the instructions or the earlier text.`;
 
 const ASK = {
-  concept: "STEP 1. Explain this Ayurvedic concept and why it matters in classical Ayurveda, in at most 6 short sentences. Explain each difficult Sanskrit term in simple Hindi with one everyday example. Cite the VERSE numbers you use.",
-  gaps: "STEP 3. Give exactly 3 research gaps, as 'Gap 1:', 'Gap 2:', 'Gap 3:'. For each, in 4 short parts: Known: what the sources already show [n]. Not studied: what is missing. Why: why the gap exists (for example only protocols, small samples, no validated tool). Study: what a new researcher could test with technology available today. A gap is not 'unexplored' just because one paper was found; prefer gaps where an important question is unsolved and earlier work has a clear limitation.",
-  connections: "STEP 4. Connect the topic with modern science (immunology, microbiome, metabolomics, neuroscience, genetics, clinical medicine or AI) only where there is a defensible basis. Write three parts: 'A. Classical:' what the verses describe [n]. 'B. Hypothesis:' a modern scientific hypothesis, clearly called a hypothesis. 'C. Supported:' only findings a STUDY in the list actually reports [n]; if none, write 'C. Supported: none of the studies found tests this yet.'",
-  topics: "STEP 5. Suggest exactly 3 specific, testable PhD topics, as 'Topic 1:', 'Topic 2:', 'Topic 3:'. For each, in short parts: Title. Problem: the exact research question. Gap: what earlier work [n] left open. New: what is genuinely new. Method: study design. Challenge: one main limitation. No generic topics.",
-  roadmap: "STEP 6. For the most promising topic in the earlier answer, give a short roadmap as numbered points 1 to 12: literature review, gap, hypothesis, objectives, study design, population or lab model, data collection, instruments and technology, statistics, ethics and safety, expected results and limits, publication plan. Mark any duration or cost as an estimate.",
-  verdict: "STEP 7. Judge whether the topic is worth pursuing for a PhD on: novelty, strength of existing evidence, importance, feasibility, data and technology, practical relevance, publication potential, time, cost and ethics. Start with exactly one word: GO, REVISE or NO-GO. Then give 3 to 5 reasons with [n]. Do not be positive just to encourage.",
-  explain: "STEP 8. Explain the text below like a research supervisor, in simple Hindi with English science terms: break long sentences into small parts, explain each hard term with a practical example, say why it matters for Ayurveda research and how the reader can use it, and point out any misunderstanding."
+  concept: "STEP 1. Explain this concept and why it matters in classical Ayurveda in at most 6 short sentences. Define each difficult Sanskrit term in plain English when it first appears. Cite the VERSE numbers you use. Describe procedures only by their purpose, never how to do them.",
+  gaps: "STEP 3. Give exactly 3 research gaps, as 'Gap 1:', 'Gap 2:', 'Gap 3:'. For each, in 4 short parts: Known: what the listed sources show [n] (if no source shows it, say it is not established). Not studied: what is missing. Why: why the gap exists (for example only protocols, small samples, no validated tool). Study: what a new researcher could test with technology available today. Prefer gaps where an important question is unsolved and earlier work has a clear limitation. Do not call a topic unexplored because one search found little.",
+  connections: "STEP 4. Connect the topic with modern science only where there is a defensible basis. Write three parts: 'A. Classical:' what the verses describe [n]. 'B. Hypothesis:' one modern scientific hypothesis, clearly called a hypothesis. 'C. Supported:' only a finding that a directly or indirectly relevant STUDY in the list reports, with its [n]; if none, write exactly 'C. Supported: none of the studies found tests this yet.'",
+  topics: "STEP 5. Suggest exactly 3 specific, testable PhD topics, as 'Topic 1:', 'Topic 2:', 'Topic 3:', each different from any topic in the research memory. For each, in short parts: Title. Problem: the exact research question. Hypothesis: one testable statement. Gap: what earlier work [n] left open. Method: study design. Challenge: what could make it fail.",
+  roadmap: "STEP 6. For the most promising topic in the research memory, give a short roadmap as numbered points 1 to 12: literature review, gap, hypothesis, objectives, study design, population or lab model, data collection, instruments and technology, statistics, ethics and safety, expected results and limits, publication plan. Mark any duration or cost as an estimate.",
+  verdict: "STEP 7. Judge the most promising topic in the research memory for a PhD on novelty, strength of evidence, importance, feasibility, data and technology, practical relevance, publication potential, time, cost and ethics. Start with exactly one word: GO, REVISE or NO-GO. Then give 3 to 5 reasons with [n]. Challenge weak assumptions; do not be positive just to encourage.",
+  explain: "STEP 8. Explain the earlier text again more simply, like a patient supervisor: short sentences, each technical term defined with a practical example, why it matters for the research, and any misunderstanding to avoid. Do not copy the earlier text.",
+  answer: "Answer the researcher's question as their supervisor, continuing from the research memory without restarting. Use five short parts: 'Direct answer:', 'Evidence:' (sources [n], or say none was found), 'What this means:', 'What remains unknown:', 'Next step:' (the most useful thing to investigate next, and why). If the question rests on a weak assumption, say so."
 };
 
 export function mentorMessage(input) {
   const sources = sourceList(input);
   const parts = [
-    `${BRAIN_PREFIX}, एक PhD स्तर के आयुर्वेद research mentor। You are a careful PhD-level Ayurveda research mentor.`,
+    `${BRAIN_PREFIX}. You are a careful, proactive PhD-level Ayurveda research supervisor.`,
     RULES,
     `TOPIC: ${input.topic}`,
+    input.memory ? `RESEARCH MEMORY (what has been discussed so far):\n${input.memory}` : "",
+    input.step === "answer" && input.question ? `RESEARCHER'S QUESTION: ${input.question}` : "",
     ["gaps", "topics", "verdict", "roadmap"].includes(input.step) ? evidenceFacts(input) : "",
-    input.context ? `EARLIER ANSWER OR TEXT FROM THE READER:\n${input.context}` : "",
+    input.context ? `EARLIER TEXT:\n${input.context}` : "",
     sources ? `SOURCES:\n${sources}` : "SOURCES: none were found by the search. Say so, and only explain general concepts; give no references.",
     ASK[input.step]
   ];
@@ -110,7 +119,18 @@ export function mentorMessage(input) {
 }
 
 // Clean the model's text for one step. Lines that start a part ("Gap 2:", "Topic 1:", "A. Classical:", "3.") begin a new
-// line on the page. Invented-looking references are dropped with their sentence.
+// line on the page. Dropped, with their sentence: invented-looking references (paper ids, DOIs, links, percentages,
+// verses not in the list), "studies show" with no study cited, home-treatment instructions, the model repeating the
+// instructions or the earlier text, near-repeats, and a last sentence the model did not finish.
+const LABELS = "Gap \\d+:|Topic \\d+:|Step \\d+:|[ABC][.\u2024] (?:Classical|Hypothesis|Supported):|Direct answer:|Evidence:|What this means:|What remains unknown:|Next step:";
+const LABEL_START = new RegExp(`^(${LABELS})`);
+const HOME_TREATMENT = /\b(for example|an example|example is|e\.g\.|such as|simple example)\b[^.]*\b(drink|drinking|take|taking|consum\w*|use|using|apply|bath|steam|castor|enema|vomit\w*|purg\w*|at home|before bed|bedtime)\b|\b(induces? vomiting|castor oil|steam box|at bedtime|before bed|at home)\b|^(?:drink|take|consume|apply|use)\b/i;
+const UNSUPPORTED = /\b(studies|research|trials?|evidence|data)\s+(?:have\s+|has\s+)?(?:shown?|suggests?|indicates?|demonstrates?|proves?|supports?|confirms?)\b|\bhas been (?:shown|proven|demonstrated)\b|\bit is known to\b/i;
+const META = /^(?:the text below|i will explain|i will also|text:|research summary:|here is|below is|as an ai|note:)/i;
+
+const wordsOf = (text) => new Set(String(text).toLowerCase().replace(/\[\d+\]/g, "").replace(/[^a-z0-9\u0900-\u097f]+/g, " ").split(" ").filter((w) => w.length > 3));
+const overlap = (a, b) => (a.size ? [...a].filter((w) => b.has(w)).length / a.size : 0);
+
 export function tidyMentorText(raw, input) {
   let flat = String(raw ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").trim();
   if (!flat) return "";
@@ -118,37 +138,66 @@ export function tidyMentorText(raw, input) {
   if (junk > 0) flat = flat.slice(0, junk).trim();
   const loop = flat.match(/(^|[\s,;:(])((?:[\p{L}\p{M}\d'-]+\s*){1,4}?)(?:[\s,;]+\2){2,}/u);
   if (loop) flat = flat.slice(0, loop.index).replace(/[\s,;:(]+$/, "");
+  // "[A. Classical:]" → "A. Classical:"; list markers like "0." or a bare "9" before a sentence go.
+  flat = flat.replace(new RegExp(`\\[\\s*(${LABELS})\\s*\\]`, "g"), "$1").replace(/(^|\s)0\.\s+/g, "$1").replace(/(^|[.!?]\s+)\d{1,2}\s+(?=[A-Z])/g, "$1");
+  // "A. Classical:" keeps its dot out of the sentence split (restored at the end).
+  flat = flat.replace(/\b([ABC])\. (Classical|Hypothesis|Supported):/g, "$1\u2024 $2:");
   const known = new Set(input.verses.map((v) => String(v.reference || "").toLowerCase().replace(/\s+/g, "")));
   const verseRef = /\b(?:Ca|Su|AH|Ah|A\.?\s?H)\.?\s?(?:Sū|Su|Ni|Vi|Śā|Sa|In|Ci|Ka|Si|U|Utt)\.?\s?\d+[.:]\d+/g;
-  const total = input.studies.length + input.verses.length;
-  // A verse reference keeps its dots out of the sentence split; one that is not in the list marks its sentence.
   flat = flat.replace(verseRef, (ref) => (known.has(ref.toLowerCase().replace(/\s+/g, "")) ? ref.replace(/\./g, "\u2024") : "\u2063BADREF\u2063"));
-  const sentences = flat.split(/(?<=[.!?।])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+  const total = input.studies.length + input.verses.length;
+  const evidence = new Set(input.studies.map((s, i) => (s.relevance === "C" ? 0 : i + 1)).filter(Boolean));
+  const contextSentences = String(input.context || "").split(/(?<=[.!?])\s+|\n+/).map(wordsOf).filter((w) => w.size >= 4);
+  // Split at sentence ends and before each part label, so a label always starts its own piece.
+  const pieces = flat.replace(new RegExp(`\\s*\\b(${LABELS})`, "g"), "\n$1").split(/(?<=[.!?।])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
+  // The model was cut off mid-sentence: the unfinished end goes.
+  if (pieces.length > 1 && !/[.!?।)\]:]$/.test(pieces[pieces.length - 1])) pieces.pop();
   const kept = [];
-  const seen = new Set();
-  const LABEL = /^(Gap \d+:|Topic \d+:|Step \d+:|[ABC]\. (?:Classical|Hypothesis|Supported):)/;
-  for (let sentence of sentences) {
-    const bad = /\bPMID\b|\bdoi\b|10\.\d{4,9}\/|https?:\/\/|www\.|\d\s?%|\bp\s?[<=]\s?0?\.\d/i.test(sentence) || sentence.includes("\u2063BADREF\u2063");
-    if (bad) {
-      const label = sentence.match(LABEL);   // the part keeps its heading even when its first sentence goes
-      if (label) kept.push(label[1]);
+  const keptWords = [];
+  const limit = MAX_SENTENCES[input.step] || 10;
+  let sentences = 0;
+  let number = "";   // a list number ("2.") that the sentence split left on its own; it goes back on its sentence
+  for (let sentence of pieces) {
+    if (/^\d{1,2}\.$/.test(sentence)) { number = sentence; continue; }
+    const label = sentence.match(LABEL_START);
+    const body = label ? sentence.slice(label[1].length).trim() : sentence;
+    const cites = (body.match(/\[(\d+)\]/g) || []).map((c) => Number(c.slice(1, -1)));
+    const bad = /\bPMID\b|\bdoi\b|10\.\d{4,9}\/|https?:\/\/|www\.|\d\s?%|\bp\s?[<=]\s?0?\.\d/i.test(body)
+      || body.includes("\u2063BADREF\u2063")
+      || META.test(body)
+      || HOME_TREATMENT.test(body)
+      || (UNSUPPORTED.test(body) && !cites.some((n) => evidence.has(n)))
+      || (label && /^C[.\u2024] Supported:/.test(label[1]) && !/none of the studies/i.test(body) && !cites.some((n) => evidence.has(n)));
+    const words = wordsOf(body);
+    const echo = words.size >= 4 && contextSentences.some((c) => overlap(words, c) >= 0.7);
+    const repeat = words.size >= 3 && keptWords.some((w) => overlap(words, w) >= 0.6);
+    if (bad || echo || repeat || !body) {
+      if (label && !kept.includes(label[1])) {
+        kept.push(/^C[.\u2024] Supported:/.test(label[1]) ? "C. Supported: none of the studies found tests this yet." : label[1]);
+      }
       continue;
     }
-    if (/\bPMID\b|\bdoi\b|10\.\d{4,9}\/|https?:\/\/|www\.|\d\s?%|\bp\s?[<=]\s?0?\.\d/i.test(sentence)) continue;
-    if (sentence.includes("\u2063BADREF\u2063")) continue;
-    sentence = sentence.replace(/\u2024/g, ".");
-    // A citation number with no source behind it is removed.
-    sentence = sentence.replace(/\s*\[(\d+)\]/g, (all, n) => (Number(n) >= 1 && Number(n) <= total ? all : ""));
-    const key = sentence.toLowerCase().replace(/\[\d+\]/g, "").replace(/[^a-z0-9\u0900-\u097f]+/g, " ").trim();
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    kept.push(sentence);
-    if (kept.length >= 30) break;
+    const cleaned = body.replace(/\s*\[(\d+)\]/g, (all, n) => (Number(n) >= 1 && Number(n) <= total ? all : "")).replace(/\u2024/g, ".");
+    kept.push(`${number ? `${number} ` : ""}${label ? `${label[1]} ${cleaned}` : cleaned}`);
+    number = "";
+    keptWords.push(words);
+    sentences += 1;
+    if (sentences >= limit) break;
   }
-  let out = kept.join(" ")
-    .replace(/\s*\b(Gap \d+:|Topic \d+:|Step \d+:|[ABC]\. (?:Classical|Hypothesis|Supported):)/g, "\n$1")
-    .replace(/\s+(?=(?:1[0-2]|[1-9])\.\s+[A-Z\u0900-\u097f])/g, "\n")
+  // A heading left with nothing after it before the next heading is removed (except C, which says why it is empty).
+  const lines = [];
+  for (let i = 0; i < kept.length; i += 1) {
+    const isBare = new RegExp(`^(${LABELS})$`).test(kept[i]);
+    const nextIsLabel = i + 1 >= kept.length || LABEL_START.test(kept[i + 1]);
+    if (isBare && nextIsLabel && !/^Gap|^Topic/.test(kept[i])) continue;
+    if (/^\d{1,2}\.$/.test(kept[i])) continue;   // a list number left alone
+    lines.push(kept[i]);
+  }
+  let out = lines.join(" ")
+    .replace(new RegExp(`\\s*\\b(${LABELS})`, "g"), "\n$1")
+    .replace(/\s+(?=(?:1[0-2]|[1-9])\.\s+[A-Z])/g, "\n")
     .trim();
+  out = out.replace(/\u2024/g, ".");
   if (out.length > 3500) out = `${out.slice(0, 3497).replace(/\s+\S*$/, "")}...`;
   if (input.step === "verdict") {
     const word = (out.match(/\b(NO-GO|GO|REVISE)\b/) || [])[1];

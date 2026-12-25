@@ -2974,3 +2974,9 @@ body.chat-resizing .chat-drawer { transition: none !important; }
 .drawer-mentor-title { font-weight: 700; color: #0f4f47; margin-bottom: 4px !important; }
 .drawer-kind { color: #64748b; font-size: 13px; }
 .drawer-answer .drawer-typing-dots { display: inline-flex; margin: 4px 0 8px; }
+.drawer-group { margin: 6px 0 2px !important; font-weight: 600; color: #334155; font-size: 14px !important; }
+.drawer-next { color: #0f4f47 !important; font-weight: 600; margin-top: 10px !important; }
+.drawer-journey { width: 100%; margin: 8px 0 2px; border-collapse: collapse; font-size: 14px; }
+.drawer-journey caption { text-align: left; font-weight: 700; color: #134e48; padding-bottom: 4px; }
+.drawer-journey td { padding: 3px 6px; border-top: 1px solid rgba(22, 103, 94, 0.15); vertical-align: top; }
+.drawer-journey td:last-child { color: #475569; text-align: right; }

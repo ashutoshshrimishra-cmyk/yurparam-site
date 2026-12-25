@@ -23,8 +23,8 @@ describe("research mentor", () => {
 
   it("numbers studies first, then verses, and asks for the step", () => {
     const message = mentorMessage(mentorInput({ topic: "Panchakarma", step: "gaps", research: RESEARCH }));
-    assert.match(message, /\[1\] STUDY \(protocol\)/);
-    assert.match(message, /\[2\] STUDY \(randomised trial\)/);
+    assert.match(message, /\[1\] STUDY \(protocol; indirectly relevant\)/);
+    assert.match(message, /\[2\] STUDY \(randomised trial; indirectly relevant\)/);
     assert.match(message, /\[3\] VERSE: Carakasaṃhitā, Ca\. Si\. 1\.1/);
     assert.match(message, /1 protocol\(s\) with no results yet/);
     assert.match(message, /Gap 1:/);
@@ -52,7 +52,30 @@ describe("research mentor", () => {
     assert.equal(res.payload.model_status, "working");
     assert.equal(res.payload.text, "Topic 1: A [1].\nTopic 2: B [2].\nTopic 3: C [3].");
     assert.equal(calls.length, 1);
-    assert.match(calls[0].args[0], /EARLIER ANSWER OR TEXT FROM THE READER:\nGap 1: x/);
+    assert.match(calls[0].args[0], /EARLIER TEXT:\nGap 1: x/);
+  });
+
+  it("drops home-treatment examples, unsupported 'studies show' claims, echoes and unfinished sentences", () => {
+    const research = { sources: [{ title: "Tryambak Gogate: a pioneer of Panchakarma", relevance: "C" }], classical_refs: RESEARCH.classical_refs };
+    const concept = mentorInput({ topic: "Panchakarma", step: "concept", research });
+    assert.equal(
+      tidyMentorText("1. Panchakarma removes vitiated doshas [2]. 2. Vamana: therapeutic emesis for Kapha. Drinking milk and turmeric induces vomiting. An example is taking castor oil at bedtime. Virechana: It is the purgation therapy that", concept),
+      "1. Panchakarma removes vitiated doshas [2].\n2. Vamana: therapeutic emesis for Kapha.");
+    const connections = mentorInput({ topic: "Panchakarma", step: "connections", research });
+    assert.equal(
+      tidyMentorText("[A. Classical:] The verses describe basti [2]. [B. Hypothesis:] Basti may change the gut microbiome. [C. Supported:] Studies have shown that basti improves gut microbiota.", connections),
+      "A. Classical: The verses describe basti [2].\nB. Hypothesis: Basti may change the gut microbiome.\nC. Supported: none of the studies found tests this yet.");
+    const explain = mentorInput({ topic: "Panchakarma", step: "explain", research, context: "Panchakarma is a set of five detoxification procedures that eliminate vitiated doshas from the body." });
+    assert.equal(
+      tidyMentorText("The text below is a research summary. I will explain it simply. Panchakarma is a set of five detoxification procedures that eliminate vitiated doshas from the body. Put simply, it means five cleaning treatments done in a clinic.", explain),
+      "Put simply, it means five cleaning treatments done in a clinic.");
+  });
+
+  it("answers a follow-up with the research memory and the question", () => {
+    const message = mentorMessage(mentorInput({ topic: "Panchakarma", step: "answer", question: "Which basti trials exist?", memory: "Gaps discussed: basti in prameha.", research: RESEARCH }));
+    assert.match(message, /RESEARCH MEMORY \(what has been discussed so far\):\nGaps discussed: basti in prameha\./);
+    assert.match(message, /RESEARCHER'S QUESTION: Which basti trials exist\?/);
+    assert.match(message, /'Direct answer:'/);
   });
 
   it("refuses an unknown step", async () => {
