@@ -53,7 +53,8 @@ const noFetch = async () => {
   throw new Error("fetch must not be called in clinical mode");
 };
 
-const RAG_ENV = { AYURPARAM_RAG_API_URL: "https://example-rag.hf.space", AYURPARAM_RAG_TOKEN: "TEST-RAG-TOKEN" };
+// The topic check is on by default; these tests use TEST titles that name no topic, so they switch it off.
+const RAG_ENV = { AYURPARAM_RAG_API_URL: "https://example-rag.hf.space", AYURPARAM_RAG_TOKEN: "TEST-RAG-TOKEN", AYURPARAM_TOPIC_CHECK: "0" };
 const RAG_BODY = {
   answer: "Retrieved 1 modern study and 1 classical passage; see the sources below.",
   sources: [{ number: 1, title: "TEST trial", journal: "TEST J", year: 2024, study_type: "rct", url: "https://europepmc.org/article/MED/1",

@@ -676,7 +676,8 @@ export function createChatHandler({
           return;
         }
         const found = await completeLanes(searchFor, result, rag, fetchImpl, env, connectGradio, logger, left);
-        const lanes = switchOn(env, "AYURPARAM_TOPIC_CHECK") ? keepOnTopicStudies(searchFor, found) : found;
+        // On unless AYURPARAM_TOPIC_CHECK is 0/false/off/no.
+        const lanes = /^(0|false|off|no)$/i.test(String(env.AYURPARAM_TOPIC_CHECK || "").trim()) ? found : keepOnTopicStudies(searchFor, found);
         const out = await writeAnswerFromSources(withProfile(asked, extractProfile(req.body)), lanes, rag, fetchImpl, env, connectGradio, logger, left);
         send(res, 200, greeted ? { ...out, answer: `${GREETING_LINE}\n\n${out.answer || ""}`.trim() } : out);
       } catch (error) {

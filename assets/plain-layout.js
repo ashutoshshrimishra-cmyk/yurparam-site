@@ -31,6 +31,15 @@
     if (text) n.textContent = text;
     return n;
   }
+  function icon(name) {
+    var NS = "http://www.w3.org/2000/svg";
+    var svg = D.createElementNS(NS, "svg");
+    svg.setAttribute("aria-hidden", "true");
+    var use = D.createElementNS(NS, "use");
+    use.setAttribute("href", "#icon-" + name);
+    svg.appendChild(use);
+    return svg;
+  }
   function clear(n) { while (n && n.firstChild) n.removeChild(n.firstChild); }
   function setText(id, value) { var n = byId(id); if (n) n.textContent = value; }
   function noCites(t) { return str(t).replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, "").replace(/\s+/g, " ").trim(); }
@@ -55,7 +64,13 @@
   function listOf(container, items, makeItem) {
     if (!container) return;
     clear(container);
-    if (!items.length) { container.appendChild(el("li", "plain-empty", NOT_FOUND)); return; }
+    if (!items.length) {
+      var li = el("li", "plain-empty");
+      if (container.classList.contains("check-list")) { li.appendChild(icon("check")); li.appendChild(el("span", null, NOT_FOUND)); }
+      else li.textContent = NOT_FOUND;
+      container.appendChild(li);
+      return;
+    }
     items.forEach(function (it) { container.appendChild(makeItem(it)); });
   }
 
@@ -166,10 +181,13 @@
     var head = q1("#research-view .summary-copy h2");
     var lead = q1("#research-view .summary-copy p");
     if (head) head.textContent = "Contemporary research";
-    if (lead) lead.textContent = f.length ? f[0] : (sources.length ? sources.length + " study(ies) found; see the list below." : NOT_FOUND);
+    // One short line here; the findings themselves are listed once, below.
+    if (lead) lead.textContent = sources.length ? sources.length + (sources.length === 1 ? " study" : " studies") + " on this topic found. The main findings are listed below." : NOT_FOUND;
 
+    // The list is a two-column grid (icon, text): each row needs its icon, or the text falls into the narrow icon column.
     listOf(q1("#research-view .check-list"), f, function (text) {
       var li = el("li");
+      li.appendChild(icon("check"));
       li.appendChild(el("span", null, text));
       return li;
     });
