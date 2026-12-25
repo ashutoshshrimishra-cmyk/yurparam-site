@@ -69,9 +69,20 @@ const NOT_TOPIC = new Set(["ayurveda", "ayurvedic", "say", "says", "tell", "abou
   // Hinglish question words ("Ashwagandha ke kya fayde hain?")
   "kya", "hai", "hain", "hota", "hote", "hoti", "fayde", "faayde", "fayda", "faida", "labh", "laabh", "nuksan", "nuksaan",
   "kaise", "kaisa", "kaisi", "kab", "kyon", "kyun", "kyu", "batao", "bataiye", "bare", "baare", "mein", "aur", "liye", "kuch",
-  "koi", "karta", "karte", "karne", "sakte", "chahiye", "wala", "wale", "ayurved", "problem", "problems"]);
+  "koi", "karta", "karte", "karne", "sakte", "chahiye", "wala", "wale", "ayurved", "problem", "problems",
+  // A count names no topic: "the three doshas" must not keep a paper whose title merely says "three".
+  "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "ek", "do", "teen", "char", "paanch"]);
 
-const stem = (word) => (word.length > 6 ? word.slice(0, 6) : word);
+// A stem is matched as a prefix of a word in the title, so a shorter stem matches more, never less. Cutting at six
+// characters let a six-letter plural through whole: "doshas" kept its s and stopped matching the very paper it names
+// ("Development of a reliable Dosha self-assessment questionnaire" was dropped as being about another topic). Sanskrit
+// terms are short and often asked in the plural -- doshas, dhatus, gunas, nadis, malas -- so the ending comes off first.
+// Words of four letters or fewer keep theirs, which leaves singulars like ojas and rasas alone.
+const singular = (word) => (word.length > 4 && word.endsWith("s") ? word.slice(0, -1) : word);
+const stem = (word) => {
+  const base = singular(word);
+  return base.length > 6 ? base.slice(0, 6) : base;
+};
 
 export function topicStems(question) {
   const out = new Set();
