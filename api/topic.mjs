@@ -19,6 +19,8 @@ const SAME_TOPIC = {
   obesity: ["obes", "weight"],
   hair: ["hair", "alopecia"],
   joint: ["joint", "arthrit", "osteoarth", "rheumat"],
+  pain: ["pain", "analges", "ache", "sciatic", "radicul", "neuralg", "migrain", "headach", "arthrit", "spondyl", "dysmenor"],
+  dard: ["pain", "analges", "ache"],
   arthritis: ["arthrit", "joint", "rheumat"],
   // Herbs: the plant's Latin name is what study titles use.
   ashwagandha: ["ashwagandha", "withania"],
@@ -65,7 +67,7 @@ const NOT_TOPIC = new Set(["ayurveda", "ayurvedic", "say", "says", "tell", "abou
   // Hinglish question words ("Ashwagandha ke kya fayde hain?")
   "kya", "hai", "hain", "hota", "hote", "hoti", "fayde", "faayde", "fayda", "faida", "labh", "laabh", "nuksan", "nuksaan",
   "kaise", "kaisa", "kaisi", "kab", "kyon", "kyun", "kyu", "batao", "bataiye", "bare", "baare", "mein", "aur", "liye", "kuch",
-  "koi", "karta", "karte", "karne", "sakte", "chahiye", "wala", "wale", "ayurved", "pain", "problem", "problems"]);
+  "koi", "karta", "karte", "karne", "sakte", "chahiye", "wala", "wale", "ayurved", "problem", "problems"]);
 
 const stem = (word) => (word.length > 6 ? word.slice(0, 6) : word);
 
@@ -184,12 +186,17 @@ export function verseSummary(classicalRefs) {
   const where = `${refs.length} classical ${refs.length === 1 ? "verse" : "verses"}${works.length ? ` from ${works.join(", ")}` : ""}`;
   const terms = verseTerms(refs);
   if (!terms.length) return `${where} ${refs.length === 1 ? "was" : "were"} found; you can read ${refs.length === 1 ? "it" : "them"} below.`.replace(/^./, (c) => c.toUpperCase());
-  return `The ${where} speak about ${terms.join(", ")}. (This list comes from the words in the verses; it is not a full translation.)`;
+  return `The ${where} mention ${terms.join(", ")}.`;
+}
+
+// A sentence quoted from a case report ("Case 3: The patient reported that he ...") is not a research finding to show.
+export function isCaseText(value) {
+  return /^\W*(case\s*\d*\s*[:.-]|the patient|a patient|patient (was|had|reported|presented))|\b(he|she) (reported|presented|complained)\b/i.test(String(value || ""));
 }
 
 // A short answer in plain words from what was found, for when the model is busy. No model text, nothing invented.
 export function plainAnswer(result) {
-  const findings = (result.findings || []).filter((f) => typeof f?.text === "string" && f.text.trim());
+  const findings = (result.findings || []).filter((f) => typeof f?.text === "string" && f.text.trim() && !isCaseText(f.text));
   const lines = [];
   const verses = verseSummary(result.classical_refs);
   if (verses) lines.push(verses);

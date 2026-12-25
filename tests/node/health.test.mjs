@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { tidyModelText } from "../../api/chat.mjs";
+import { readableReference, tidyModelText } from "../../api/chat.mjs";
 import { createHealthHandler } from "../../api/health.mjs";
 
 function fakeResponse() {
@@ -16,6 +16,14 @@ describe("model text clean-up", () => {
     assert.equal(tidyModelText(looped), "Dinacharya is a daily routine that is meant to help you live a healthier life.");
     assert.equal(tidyModelText("A [1]. B [2]. A [1]. C."), "A [1]. B [2].");
     assert.equal(tidyModelText(""), "");
+  });
+});
+
+describe("verse references", () => {
+  it("drop the digital edition's own id in brackets", () => {
+    assert.equal(readableReference("Ca. Śā. 1.85 (SARIT Ca.4.1.85)"), "Ca. Śā. 1.85");
+    assert.equal(readableReference("Suśrutasaṃhitā, Su. Ni. 1.71ab (Saktumiva 2 SS.2.1.71ab)"), "Suśrutasaṃhitā, Su. Ni. 1.71ab");
+    assert.equal(readableReference("AH U. 35.12"), "AH U. 35.12");
   });
 });
 
