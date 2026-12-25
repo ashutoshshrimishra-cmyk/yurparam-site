@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { readableReference, tidyModelText } from "../../api/chat.mjs";
+import { readableReference, tidyModelText, withGlossary } from "../../api/chat.mjs";
 import { createHealthHandler } from "../../api/health.mjs";
 
 function fakeResponse() {
@@ -16,6 +16,14 @@ describe("model text clean-up", () => {
     assert.equal(tidyModelText(looped), "Dinacharya is a daily routine that is meant to help you live a healthier life.");
     assert.equal(tidyModelText("A [1]. B [2]. A [1]. C."), "A [1]. B [2].");
     assert.equal(tidyModelText(""), "");
+    assert.equal(tidyModelText("Sahadevi is a plant that is used in Ayurveda. Sahadevi is also known as Sahadevi, Sahadevi, Sahadevi, Sahadevi, Sah"),
+      "Sahadevi is a plant that is used in Ayurveda.");
+  });
+
+  it("tells the model what a Hindi word means, so it does not guess", () => {
+    const asked = withGlossary("What is sahad or madhu?");
+    assert.match(asked, /"sahad" means honey \(madhu\)/);
+    assert.equal(withGlossary("What is pain?"), "What is pain?");
   });
 });
 

@@ -40,7 +40,7 @@ export const IAST_HINTS = {
   // Seasons
   summer: "grīṣma", winter: "hemanta śiśira", monsoon: "varṣā", rainy: "varṣā", spring: "vasanta", autumn: "śarad",
   // Hinglish
-  dahi: "dadhi", chhach: "takra", shahad: "madhu", namak: "lavaṇa", lahsun: "laśuna", pyaz: "palāṇḍu", jeera: "jīraka",
+  dahi: "dadhi", chhach: "takra", shahad: "madhu", sahad: "madhu", shehad: "madhu", shahd: "madhu", sehad: "madhu", namak: "lavaṇa", lahsun: "laśuna", pyaz: "palāṇḍu", jeera: "jīraka",
   methi: "methikā", elaichi: "elā", mulethi: "yaṣṭimadhu", doodh: "kṣīra", chawal: "śāli", gehu: "godhūma", jau: "yava",
   bukhar: "jvara", khansi: "kāsa", kabz: "vibandha", dast: "atisāra", bawasir: "arśas", piliya: "kāmalā", motapa: "sthaulya",
   sardi: "pratiśyāya", zukam: "pratiśyāya", sirdard: "śiraḥśūla", malish: "abhyaṅga", yog: "yoga", dhyan: "dhyāna"
@@ -56,7 +56,8 @@ export const ASK_WORDS = new Set(`definition defination defenition definiton def
 describe description concept concepts benefit benefits use uses`.split(/\s+/));
 
 // Hinglish names → the English word that study titles use, for the modern search.
-const HINGLISH_EN = { haldi: "turmeric", adrak: "ginger", giloy: "tinospora", lahsun: "garlic", shahad: "honey", doodh: "milk",
+const HINGLISH_EN = { haldi: "turmeric", adrak: "ginger", giloy: "tinospora", lahsun: "garlic", shahad: "honey", sahad: "honey",
+  shehad: "honey", shahd: "honey", sehad: "honey", doodh: "milk",
   dahi: "curd", neend: "sleep", nind: "sleep", bukhar: "fever", khansi: "cough", kabz: "constipation", motapa: "obesity",
   piliya: "jaundice", methi: "fenugreek", jeera: "cumin", elaichi: "cardamom", mulethi: "licorice", sardi: "common cold",
   zukam: "common cold", dast: "diarrhea", bawasir: "hemorrhoids", malish: "massage", yog: "yoga", dhyan: "meditation",
@@ -138,6 +139,19 @@ const hasHintKey = (word) => Object.prototype.hasOwnProperty.call(IAST_HINTS, wo
 export function asciiSanskrit(question) {
   return unique(tokens(question).filter((word) => /^[a-z]{3,}$/.test(word) && !STOP.has(word) && !hasHintKey(word))
     .map((word) => ASCII_IAST.get(loose(word))).filter(Boolean));
+}
+
+// Hindi or Sanskrit words of the question with their meaning, for the model ("sahad" means honey (madhu)), so that it
+// does not guess a word it does not know. Only words from the lists above.
+export function termGlossary(question) {
+  const out = [];
+  for (const word of unique(tokens(question))) {
+    const english = HINGLISH_EN[word];
+    const iast = (IAST_HINTS[word] || "").split(" ")[0] || ASCII_IAST.get(loose(word)) || "";
+    if (english && iast) out.push(`"${word}" means ${english} (${iast})`);
+    else if (!english && iast && !hasHintKey(word)) out.push(`"${word}" is the Sanskrit word ${iast}${REVERSE.get(fold(iast)) ? ` (${REVERSE.get(fold(iast))})` : ""}`);
+  }
+  return out;
 }
 
 // Search text for the classical lane: the IAST words of the question, the work names it mentions, then the terms
