@@ -867,7 +867,22 @@ export function createChatHandler({
           const pubmed = await searchPubmed(searchFor, { fetchImpl, max: wantsDepth(question) ? 5 : 3, ms: Math.min(8000, Math.floor((left() - 10_000) / 2)), logger });
           if (pubmed.studies.length) {
             logger.info?.(`PubMed search: ${pubmed.query} -> ${pubmed.studies.length} studies`);
-            lanes = { ...lanes, sources: pubmed.studies, findings: [...(lanes.findings || []), ...pubmed.findings], modern_from: "pubmed" };
+            // Through the same topic check as the index lane. PubMed ranks by its own relevance, which answered "Agni?"
+            // with a trial of breathing exercises in haemodialysis: a study the reader would read as evidence about agni
+            // because the page lists it under the question. A wrong reference is worse than a missing one, so a study
+            // whose title does not name the topic is set aside here too, and search_stats says how many.
+            const onTopic = switchOff(env, "AYURPARAM_TOPIC_CHECK")
+              ? { sources: pubmed.studies, findings: pubmed.findings }
+              : keepOnTopicStudies(searchFor, { ...lanes, sources: pubmed.studies, findings: pubmed.findings, gaps: [] });
+            if ((onTopic.sources || []).length) {
+              lanes = {
+                ...lanes,
+                sources: onTopic.sources,
+                findings: [...(lanes.findings || []), ...(onTopic.findings || [])],
+                ...(onTopic.search_stats ? { search_stats: onTopic.search_stats } : {}),
+                modern_from: "pubmed"
+              };
+            }
           }
         }
         // The page asks for the AyurParam answer in a second request (POST /api/summary), so the model gets a whole
