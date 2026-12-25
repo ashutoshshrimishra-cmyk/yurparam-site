@@ -12,7 +12,7 @@ import {
   readRagConfig,
   sanitizeResearch
 } from "../../api/chat.mjs";
-import { GREETING_LINE, SUGGESTED_QUESTIONS } from "../../api/topic.mjs";
+import { GREETING_LINE, SUGGESTED_QUESTIONS, suggestionsFor } from "../../api/topic.mjs";
 
 function fakeResponse() {
   const res = {
@@ -309,7 +309,7 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     assert.equal(calls[0].url, "https://example-rag.hf.space/search");
     assert.deepEqual(JSON.parse(calls[0].options.body), { question: "Brahma Muhurta" });
     assert.equal(calls[0].options.headers.Authorization, "Bearer TEST-RAG-TOKEN");
-    assert.deepEqual(Object.keys(res.payload), ["mode", "answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "withheld_records", "search_log", "emergency", "lanes", "verse_summary"]);
+    assert.deepEqual(Object.keys(res.payload), ["mode", "answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "withheld_records", "search_log", "emergency", "lanes", "verse_summary", "suggestions"]);
     assert.equal(res.payload.mode, "retrieval_only");
     assert.deepEqual(res.payload.lanes, { modern: { count: 1, second_pass: false, searched_as: null }, classical: { count: 1, second_pass: false, searched_as: null } });
     assert.equal(res.payload.emergency, null);
@@ -351,7 +351,7 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     const res = await call(createChatHandler({ fetchImpl: ragFetch({ body }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger }),
       { method: "POST", body: { data: ["xyz unknown"] } });
     assert.deepEqual(res.payload, { ...body, gap_candidates: [], concept_bridges: [], withheld_records: null, search_log: null, mode: "retrieval_only", emergency: null,
-      suggestions: SUGGESTED_QUESTIONS,
+      suggestions: suggestionsFor("xyz unknown"),
       lanes: { modern: { count: 0, second_pass: false, searched_as: null }, classical: { count: 0, second_pass: false, searched_as: null } } });
   });
 
