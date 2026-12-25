@@ -163,7 +163,18 @@ export function classicalQuery(question) {
 
 // Search text for the modern lane. Only questions that contain IAST words need it (the first search was written for
 // English); an English question that found no study would just repeat itself. "" means: do not search again.
+// Science words that modern studies use for a classical idea that has no English name in study titles.
+const MODERN_TERMS = {
+  "brahma muhurta": "early rising wake time chronotype circadian sleep", "brahma muhurat": "early rising wake time chronotype circadian sleep",
+  brahmamuhurta: "early rising wake time chronotype circadian sleep", "brahm muhurt": "early rising wake time chronotype circadian sleep"
+};
+export function modernTerms(question) {
+  return unique(hintKeys(question).flatMap((key) => (MODERN_TERMS[key] || "").split(" ").filter(Boolean))).join(" ");
+}
+
 export function modernQuery(question) {
+  const extra = modernTerms(question);
+  if (extra) return unique([...englishTokens(question).filter((w) => !ASK_WORDS.has(w) && !HINGLISH_FILLER.has(w)), ...extra.split(" ")]).slice(0, 10).join(" ");
   const iast = iastTokens(question);
   const all = tokens(question);
   // A question written in Hinglish ("Ghee ke kya fayde hain?") is searched again with its English words only.
