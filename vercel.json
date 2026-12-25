@@ -59,7 +59,8 @@
     },
     {
       "src": "/",
-      "dest": "/explore.html"
+      "dest": "/explore.html",
+      "headers": { "Cache-Control": "no-cache" }
     },
     {
       "src": "/index.html",
@@ -79,7 +80,8 @@
     },
     {
       "src": "/(.*)",
-      "dest": "/explore.html"
+      "dest": "/explore.html",
+      "headers": { "Cache-Control": "no-cache" }
     }
   ]
 }

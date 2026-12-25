@@ -11,7 +11,7 @@ export const IAST_HINTS = {
   swedana: "svedana", emesis: "vamana", purgation: "virecana", enema: "basti",
   brahmi: "brāhmī", guduchi: "guḍūcī", neem: "nimba", tulsi: "tulasī", ginger: "śuṇṭhī",
   amla: "āmalakī", shatavari: "śatāvarī", ghee: "ghṛta", sleep: "nidrā", insomnia: "anidrā nidrā",
-  "brahma muhurta": "brāhme muhūrta", routine: "dinacaryā", dinacharya: "dinacaryā",
+  "brahma muhurta": "brāhme muhūrta", "brahma muhurat": "brāhme muhūrta", brahmamuhurta: "brāhme muhūrta", "brahm muhurt": "brāhme muhūrta", routine: "dinacaryā", dinacharya: "dinacaryā",
   season: "ṛtucaryā", digestion: "agni jaṭharāgni pācana", dosha: "doṣa", vata: "vāta", pitta: "pitta",
   kapha: "kapha", prakriti: "prakṛti", rasayana: "rasāyana", panchakarma: "pañcakarma",
   massage: "abhyaṅga", diet: "āhāra pathya", fever: "jvara", diabetes: "prameha madhumeha",
@@ -195,6 +195,18 @@ export function classicalOnTopic(question, refs) {
     const text = fold(ref && ref.text);
     return terms.some((t) => text.includes(t));
   });
+}
+
+// Verses that name none of the question's Sanskrit terms are dropped when at least one term is known (topic check).
+// "What is Brahma Muhurta?" then shows only verses with brāhme muhūrta, not ones that only share a word like "is".
+export function keepOnTopicVerses(question, result) {
+  const refs = Array.isArray(result?.classical_refs) ? result.classical_refs : [];
+  const terms = unique([...iastTokens(question), ...asciiSanskrit(question), ...iastHints(question).split(" ")].filter(Boolean)
+    .map((t) => fold(t).slice(0, 5)).filter((t) => t.length >= 4));
+  if (!terms.length || !refs.length) return result;
+  const kept = refs.filter((ref) => terms.some((t) => fold(ref && ref.text).includes(t)));
+  if (kept.length === refs.length) return result;
+  return { ...result, classical_refs: kept };
 }
 
 // Which second passes are worth running. Never for an emergency answer.
