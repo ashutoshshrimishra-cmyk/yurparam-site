@@ -46,17 +46,13 @@ export function keepOnTopicStudies(question, result) {
   const sources = Array.isArray(result.sources) ? result.sources : [];
   const classical = Array.isArray(result.classical_refs) ? result.classical_refs : [];
   const stems = topicStems(question);
-  if (!stems.length || !sources.length) {
-    return { ...result, search_stats: stats(sources.length, sources.length, classical.length) };
-  }
+  if (!stems.length || !sources.length) return result;
   const onTopic = (source) => {
     const title = String(source.title || "").toLowerCase();
     return stems.some((s) => new RegExp(`(^|[^a-z])${s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(title));
   };
   const kept = sources.filter(onTopic);
-  if (kept.length === sources.length) {
-    return { ...result, search_stats: stats(sources.length, kept.length, classical.length) };
-  }
+  if (kept.length === sources.length) return result;
   const keptNumbers = new Set(kept.map((s, i) => (Number.isInteger(s.number) ? s.number : i + 1)));
   const dropped = sources.length - kept.length;
   const note = `${dropped} study(ies) matched a word of the question but were about another topic, so they are not shown.`;
