@@ -23,7 +23,8 @@ import {
 } from "../../api/lanes.mjs";
 
 const silentLogger = { error() {}, warn() {}, info() {} };
-const RAG_ENV = { AYURPARAM_RAG_API_URL: "https://example-rag.hf.space", AYURPARAM_RAG_TOKEN: "TEST-RAG-TOKEN" };
+// The topic check is on by default; these tests use TEST titles that name no topic, so they switch it off.
+const RAG_ENV = { AYURPARAM_RAG_API_URL: "https://example-rag.hf.space", AYURPARAM_RAG_TOKEN: "TEST-RAG-TOKEN", AYURPARAM_TOPIC_CHECK: "0" };
 const ON = { AYURPARAM_CLASSICAL_SECOND_PASS: "1" };
 const MODEL_ON = { AYURPARAM_MODEL_WRITES_ANSWER: "1" };
 
@@ -462,11 +463,12 @@ describe("topic check (AYURPARAM_TOPIC_CHECK)", () => {
     assert.ok(out.gaps.some((g) => /may be a research gap/.test(g)));
   });
 
-  it("is used by the proxy only when switched on", async () => {
+  it("is on by default in the proxy, and off only when AYURPARAM_TOPIC_CHECK is 0", async () => {
     const search = () => ({ ...body({}), sources: [CSR, SLEEP], findings: result.findings, answer: "Retrieved 2 modern studies." });
     const off = await call(createChatHandler({ fetchImpl: fakeRag({ search }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger }), "good sleep");
     assert.equal(off.payload.sources.length, 2);
-    const on = await call(createChatHandler({ fetchImpl: fakeRag({ search }), connectGradio: fakeGradio(), env: { ...RAG_ENV, AYURPARAM_TOPIC_CHECK: "1" }, logger: silentLogger }), "good sleep");
+    const { AYURPARAM_TOPIC_CHECK: _off, ...DEFAULT_ENV } = RAG_ENV;
+    const on = await call(createChatHandler({ fetchImpl: fakeRag({ search }), connectGradio: fakeGradio(), env: DEFAULT_ENV, logger: silentLogger }), "good sleep");
     assert.equal(on.payload.sources.length, 1);
     assert.equal(on.payload.search_stats.studies_off_topic, 1);
   });
