@@ -49,7 +49,11 @@ export const IAST_HINTS = {
 // Hindi words written in Latin letters that only ask the question ("Ghee ke kya fayde hain?"). Not search words.
 export const HINGLISH_FILLER = new Set(`kya hai hain ho hota hote hoti fayde faayde fayda faida labh laabh nuksan nuksaan kaise kaisa kaisi
 kab kyon kyun kyu batao bataiye bare baare mein aur liye kuch koi karta karte karne sakte chahiye wala wale ke ka ki ko se me
-mujhe hamein apne niyam tarika upay ilaj`.split(/\s+/));
+mujhe hamein apne niyam tarika upay ilaj matlab arth`.split(/\s+/));
+
+// Words that ask for an explanation, with common misspellings. Not search words.
+export const ASK_WORDS = new Set(`definition defination defenition definiton define meaning meanings mean explanation explain
+describe description concept concepts benefit benefits use uses`.split(/\s+/));
 
 // Hinglish names → the English word that study titles use, for the modern search.
 const HINGLISH_EN = { haldi: "turmeric", adrak: "ginger", giloy: "tinospora", lahsun: "garlic", shahad: "honey", doodh: "milk",
@@ -118,11 +122,29 @@ const REVERSE = (() => {
   return map;
 })();
 
+// A Sanskrit word typed without accents ("nidra", "dinacharya", "abhyanga") → its IAST form, for the terms in the list above.
+// Spellings are compared loosely: ch/c, sh/s, w/v, doubled vowels and a final "a" or "aa" are treated alike.
+const loose = (word) => fold(word).replace(/ch/g, "c").replace(/sh/g, "s").replace(/w/g, "v").replace(/aa/g, "a").replace(/ee/g, "i")
+  .replace(/oo/g, "u").replace(/ri/g, "r").replace(/a$/, "");
+const ASCII_IAST = (() => {
+  const map = new Map();
+  for (const value of Object.values(IAST_HINTS)) {
+    for (const term of value.split(" ")) if (term && term.length >= 3 && !map.has(loose(term))) map.set(loose(term), term);
+  }
+  return map;
+})();
+// Words that are keys of the list (English or Hinglish names such as "ashwagandha") are found by iastHints already.
+const hasHintKey = (word) => Object.prototype.hasOwnProperty.call(IAST_HINTS, word);
+export function asciiSanskrit(question) {
+  return unique(tokens(question).filter((word) => /^[a-z]{3,}$/.test(word) && !STOP.has(word) && !hasHintKey(word))
+    .map((word) => ASCII_IAST.get(loose(word))).filter(Boolean));
+}
+
 // Search text for the classical lane: the IAST words of the question, the work names it mentions, then the terms
 // for its English words. "" when there is nothing to search with.
 export function classicalQuery(question) {
   const fromHints = iastHints(question).split(" ").filter(Boolean);
-  return unique([...iastTokens(question), ...workTokens(question), ...fromHints]).slice(0, MAX_TERMS).join(" ");
+  return unique([...iastTokens(question), ...asciiSanskrit(question), ...workTokens(question), ...fromHints]).slice(0, MAX_TERMS).join(" ");
 }
 
 // Search text for the modern lane. Only questions that contain IAST words need it (the first search was written for
@@ -131,10 +153,13 @@ export function modernQuery(question) {
   const iast = iastTokens(question);
   const all = tokens(question);
   // A question written in Hinglish ("Ghee ke kya fayde hain?") is searched again with its English words only.
-  const hinglish = all.some((word) => HINGLISH_FILLER.has(word) || HINGLISH_EN[word]);
-  if (!iast.length && !hinglish) return "";
-  const reversed = iast.map((word) => REVERSE.get(fold(word))).filter(Boolean);
-  const english = englishTokens(question).filter((word) => !HINGLISH_FILLER.has(word)).map((word) => HINGLISH_EN[word] || word);
+  const hinglish = all.some((word) => HINGLISH_FILLER.has(word) || HINGLISH_EN[word] || ASK_WORDS.has(word));
+  const ascii = asciiSanskrit(question);
+  if (!iast.length && !hinglish && !ascii.length) return "";
+  const reversed = [...iast, ...ascii].map((word) => REVERSE.get(fold(word))).filter(Boolean);
+  const asciiWords = new Set(all.filter((word) => !hasHintKey(word) && ASCII_IAST.has(loose(word))));
+  const english = englishTokens(question).filter((word) => !HINGLISH_FILLER.has(word) && !ASK_WORDS.has(word) && !asciiWords.has(word))
+    .map((word) => HINGLISH_EN[word] || word);
   const words = unique([...english, ...reversed]).slice(0, 10);
   return words.length ? words.join(" ") : "";
 }
@@ -149,7 +174,7 @@ export function laneState(result) {
 // True when at least one verse names a Sanskrit term of the question (its IAST words, or the terms for its English and
 // Hinglish words; the first 5 letters, accents ignored). True too when the question gives no term to check against.
 export function classicalOnTopic(question, refs) {
-  const terms = unique([...iastTokens(question), ...iastHints(question).split(" ")].filter(Boolean).map((t) => fold(t).slice(0, 5)))
+  const terms = unique([...iastTokens(question), ...asciiSanskrit(question), ...iastHints(question).split(" ")].filter(Boolean).map((t) => fold(t).slice(0, 5)))
     .filter((t) => t.length >= 4);
   if (!terms.length) return true;
   return (Array.isArray(refs) ? refs : []).some((ref) => {

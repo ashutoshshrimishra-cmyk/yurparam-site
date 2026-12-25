@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { EXPLAIN_LABEL, SUGGESTED_QUESTIONS, keepOnTopicStudies, plainAnswer, topicStems, verseSummary, verseTerms } from "../../api/topic.mjs";
+import { EXPLAIN_LABEL, SUGGESTED_QUESTIONS, keepOnTopicStudies, suggestionsFor, plainAnswer, topicStems, verseSummary, verseTerms } from "../../api/topic.mjs";
 import {
   BRAIN_PREFIX,
   MODEL_NO_RESPONSE_LINE,
@@ -353,7 +353,7 @@ describe("AyurParam summary in the middle", () => {
     assert.equal(res.payload.mode, "model");
     assert.equal(res.payload.answer, "TEST background text.");
     assert.equal(res.payload.answer_label, EXPLAIN_LABEL);
-    assert.deepEqual(res.payload.suggestions, SUGGESTED_QUESTIONS);
+    assert.equal(res.payload.suggestions.length, 3);
   });
 
   it("nothing retrieved and the model is busy: a plain line and suggested questions", async () => {
@@ -658,6 +658,20 @@ describe("AyurParam answer in a second request (/api/summary)", () => {
     assert.equal(classicalQuery("Turmeric for joint pain"), "haridrā sandhi sandhivāta śūla vedanā");
     assert.equal(modernQuery("What does Ayurveda say about digestion?"), "");   // plain English: the first search was already English
     assert.equal(iastHints("tell me about sleep"), "nidrā");
+  });
+
+  it("a Sanskrit word typed without accents finds its verses; 'defination' and other ask words are not searched", () => {
+    assert.equal(classicalQuery("nidra defination"), "nidrā");
+    assert.equal(modernQuery("nidra defination"), "sleep");
+    assert.equal(classicalQuery("Ritucharya meaning"), "ṛtucaryā");
+    assert.equal(modernQuery("ashwagandha for sleep"), "");   // English names are already in the list
+  });
+
+  it("suggested questions follow the question and change from question to question", () => {
+    assert.deepEqual(suggestionsFor("nidra defination"), ["What is the right time to sleep in Ayurveda?", "Is sleeping in the day good, according to Ayurveda?", "Which foods help sleep in Ayurveda?"]);
+    assert.ok(suggestionsFor("Ashwagandha ke kya fayde hain?").every((q) => /ashwagandha|rasayana/i.test(q)));
+    assert.notDeepEqual(suggestionsFor("fgersgt"), suggestionsFor("xyzzy"));
+    assert.ok(!suggestionsFor("What is Dinacharya?").includes("What is Dinacharya?"));
   });
 
   it("a pasted list number or code fence is not part of the question", () => {
