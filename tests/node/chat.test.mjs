@@ -12,6 +12,7 @@ import {
   readRagConfig,
   sanitizeResearch
 } from "../../api/chat.mjs";
+import { GREETING_LINE, SUGGESTED_QUESTIONS } from "../../api/topic.mjs";
 
 function fakeResponse() {
   const res = {
@@ -344,6 +345,7 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     const res = await call(createChatHandler({ fetchImpl: ragFetch({ body }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger }),
       { method: "POST", body: { data: ["xyz unknown"] } });
     assert.deepEqual(res.payload, { ...body, gap_candidates: [], concept_bridges: [], withheld_records: null, search_log: null, mode: "retrieval_only", emergency: null,
+      suggestions: SUGGESTED_QUESTIONS,
       lanes: { modern: { count: 0, second_pass: false, searched_as: null }, classical: { count: 0, second_pass: false, searched_as: null } } });
   });
 
@@ -511,8 +513,12 @@ describe("grounded answers through the proxy", () => {
     assert.deepEqual(readGroundedConfig(GROUNDED_ENV, null), { enabled: false, extraMs: 0 });
   });
 
-  it("greetings and keyboard mash are fixed text with mode retrieval_only, and call nobody", async () => {
-    const res = await ask(async () => { throw new Error("fetch must not be called"); }, GROUNDED_ENV, "hello");
-    assert.equal(res.payload.mode, "retrieval_only");
+  it("keyboard mash is fixed text with mode retrieval_only and calls nobody; a greeting word is searched", async () => {
+    const mash = await ask(async () => { throw new Error("fetch must not be called"); }, GROUNDED_ENV, "fcdfcsd");
+    assert.equal(mash.payload.mode, "retrieval_only");
+    const searched = [];
+    const res = await ask(async (url, options) => { searched.push(JSON.parse(options.body).question); return new Response(JSON.stringify({ answer: "", sources: [], classical_refs: [], findings: [], gaps: [] }), { status: 200 }); }, GROUNDED_ENV, "Namaste!");
+    assert.equal(searched[0], "Namaste");
+    assert.ok(res.payload.answer.startsWith(GREETING_LINE));
   });
 });

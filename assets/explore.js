@@ -288,11 +288,54 @@
     return message;
   }
 
+  // The reader's prakriti and age group (optional), kept on this device only and sent with each question.
+  const PROFILE_KEY = "anvesha_profile";
+  function readProfile() {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(PROFILE_KEY) || "{}");
+      return saved && typeof saved === "object" ? saved : {};
+    } catch {
+      return {};
+    }
+  }
+  function setupProfile() {
+    const prakriti = document.querySelector("#profilePrakriti");
+    const age = document.querySelector("#profileAge");
+    if (!prakriti || !age) return;
+    const saved = readProfile();
+    if (saved.prakriti) prakriti.value = saved.prakriti;
+    if (saved.age) age.value = saved.age;
+    const save = () => {
+      try {
+        window.localStorage.setItem(PROFILE_KEY, JSON.stringify({ prakriti: prakriti.value || "", age: age.value || "" }));
+      } catch { /* private mode: the choice is kept for this page only */ }
+    };
+    prakriti.addEventListener("change", save);
+    age.addEventListener("change", save);
+  }
+  setupProfile();
+
+  // Questions the server suggests when nothing was found: shown as buttons under the answer.
+  function showSuggestions(list) {
+    if (!drawerSuggestions || !Array.isArray(list) || !list.length) return;
+    drawerSuggestions.textContent = "";
+    list.slice(0, 3).forEach((prompt) => {
+      if (typeof prompt !== "string" || !prompt.trim()) return;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = prompt;
+      button.addEventListener("click", () => submitChatQuestion(prompt));
+      drawerSuggestions.append(button);
+    });
+    drawerSuggestions.hidden = false;
+  }
+
   async function getChatAnswer(question) {
+    const profile = readProfile();
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ data: [question, []] })
+      body: JSON.stringify({ data: [question, []], ...(profile.prakriti || profile.age ? { profile } : {}) })
     });
 
     const responseText = await response.text();
@@ -308,6 +351,7 @@
     }
 
     window.__lastResearch = payload;
+    window.setTimeout(() => showSuggestions(payload.suggestions), 0);
     const text = formatChatPayload(payload);
     if (!text.trim()) {
       throw new Error(payload.error || "No evidence was found for this question.");
@@ -319,10 +363,11 @@
 
   function formatChatPayload(payload) {
     const parts = [];
-    if (payload.mode === "model") parts.push(MODEL_LABEL);
+    if (payload.mode === "model") parts.push(typeof payload.answer_label === "string" && payload.answer_label.trim() ? payload.answer_label.trim() : MODEL_LABEL);
     if (payload.mode === "grounded_answer" && typeof payload.answer_label === "string" && payload.answer_label.trim()) parts.push(payload.answer_label.trim());
     if (typeof payload.answer === "string" && payload.answer.trim()) parts.push(payload.answer.trim());
-    if (Array.isArray(payload.findings) && payload.findings.length) {
+    // When the model was busy the answer above already gives the first finding in short, so the long list is left out.
+    if (payload.model_status !== "not_working" && Array.isArray(payload.findings) && payload.findings.length) {
       parts.push("Findings:\n" + payload.findings.map((item) => `[${item.source}] ${item.text}`).join("\n"));
     }
     if (Array.isArray(payload.sources) && payload.sources.length) {
