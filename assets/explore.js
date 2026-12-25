@@ -528,8 +528,12 @@
       }
     } catch (error) {
       console.error("AyurParam chat request failed", error);
+      // The search failed: AyurParam is still asked directly, and its answer is shown as general background.
+      const reply = await fetchSummary(question, { sources: [], findings: [], classical_refs: [] }).catch(() => null);
+      const text = summaryText(reply);
       typingMessage.remove();
-      appendChatMessage("I could not get a response right now. Please try again in a little while.", "error");
+      if (text) appendChatMessage(text, "assistant");
+      else appendChatMessage("I could not get a response right now. Please try again in a little while.", "error");
     } finally {
       chatPending = false;
       drawerSendButton.disabled = false;

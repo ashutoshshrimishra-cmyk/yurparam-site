@@ -25,6 +25,11 @@ describe("model text clean-up", () => {
     assert.equal(tidyModelText(text), "Ojas is the essence of all Dhatus. Its role in immunity is under-explored.");
   });
 
+  it("drops the word-meaning note when the model repeats it", () => {
+    assert.equal(tidyModelText('Brahma Muhurta is the period of time 96 minutes before sunrise. (Word meanings: "brahma" means "creator" and "muhurta" means "48 minutes".'),
+      "Brahma Muhurta is the period of time 96 minutes before sunrise.");
+  });
+
   it("tells the model what a Hindi word means, so it does not guess", () => {
     const asked = withGlossary("What is sahad or madhu?");
     assert.match(asked, /"sahad" means honey \(madhu\)/);
