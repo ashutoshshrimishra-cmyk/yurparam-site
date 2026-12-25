@@ -76,8 +76,9 @@ function fakeRag({ search, verify, calls = [] }) {
 }
 const searches = (calls) => calls.filter((c) => !String(c.url).endsWith("/verify"));
 
-function fakeGradio({ answer = "TEST nidrā matters [1].", calls = [], predict } = {}) {
+function fakeGradio({ answer = "TEST nidrā matters [1].", calls = [], predict, api } = {}) {
   return async () => ({
+    ...(api ? { view_api: async () => api } : {}),
     predict: async (endpoint, args) => {
       calls.push({ endpoint, args });
       if (predict) return predict(endpoint, args);
@@ -588,6 +589,25 @@ describe("the message sent to the AyurParam Space", () => {
     });
     const res = await call(handler, "ashwagandha sleep");
     assert.deepEqual(seen, ["/chat", "/research", "/predict"]);
+    assert.equal(res.payload.mode, "grounded_answer");
+  });
+
+  it("a notebook app with another endpoint name is found from its own API list", async () => {
+    const seen = [];
+    const { handler } = make({
+      search: () => body({ modern: 1 }), verify: () => verified(),
+      gradio: {
+        api: { named_endpoints: { "/answer_question": { parameters: [{ parameter_name: "question" }, { parameter_name: "sources" }] } } },
+        predict: (endpoint, args) => {
+          seen.push(endpoint);
+          if (endpoint !== "/answer_question") throw new Error("There is no endpoint matching that name of fn_index matching that number.");
+          assert.ok(args.question && args.sources.includes("[1]"));
+          return { data: ["TEST sleep quality improved [1]."] };
+        }
+      }
+    });
+    const res = await call(handler, "ashwagandha sleep");
+    assert.deepEqual(seen, ["/chat", "/research", "/predict", "/answer_question"]);
     assert.equal(res.payload.mode, "grounded_answer");
   });
 
