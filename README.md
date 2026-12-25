@@ -1,4 +1,4 @@
-# AyurParam / ANVESHA
+# ANVESHA
 
 A chatbot and research explorer for learning basic Ayurveda concepts and classical Sanskrit/Ayurvedic terminology.
 
