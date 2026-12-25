@@ -467,12 +467,19 @@ export function tidyModelText(text) {
   const parts = flat.split(/(?<=[.!?।])\s+|\s+(?=\d+\.\s)/).map((part) => part.replace(/^\d+\.\s*/, "").trim()).filter(Boolean);
   const seen = new Set();
   const kept = [];
+  const keptWords = [];
+  const wordsOf = (key) => new Set(key.split(" ").filter((w) => w.length > 3));
   for (const part of parts) {
     const key = part.toLowerCase().replace(/\[\d+\]/g, "").replace(/[^a-z0-9\u0900-\u097f]+/g, " ").trim();
     if (!key) continue;
     if (seen.has(key)) break;            // the loop starts here
     seen.add(key);
     if (/\?$/.test(part)) continue;      // a question the model asks itself
+    // Nearly the same sentence again ("... produced by the nervous system" twice): left out.
+    const words = wordsOf(key);
+    const repeats = words.size && keptWords.some((other) => [...words].filter((w) => other.has(w)).length / words.size >= 0.6);
+    if (repeats) continue;
+    keptWords.push(words);
     kept.push(part);
     if (kept.length >= 6) break;
   }
