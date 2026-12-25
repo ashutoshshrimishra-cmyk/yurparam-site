@@ -8,7 +8,10 @@ const EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils";
 const TOOL = "anvesha";
 const NOT_SCIENCE = new Set(["ayurveda", "ayurvedic", "ayurved", "good", "best", "better", "say", "says", "tell", "about", "according",
   "help", "helps", "way", "ways", "tips", "benefit", "benefits", "use", "uses", "role", "does", "what", "how", "why", "which", "kya",
-  "hai", "classical", "text", "texts", "charaka", "sushruta", "verse", "verses"]);
+  "hai", "classical", "text", "texts", "charaka", "sushruta", "verse", "verses",
+  // A count is not a search term. "What are the three doshas?" asked PubMed for three[tiab] AND doshas[tiab], so every
+  // paper had to contain the word "three" as well, and what came back changed from one call to the next.
+  "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "ek", "do", "teen", "char", "paanch"]);
 
 // "What does Ayurveda say about good sleep?" -> ["sleep"]; Brahma Muhurta -> its wake-time words.
 export function pubmedTerms(question) {
@@ -20,9 +23,23 @@ export function pubmedTerms(question) {
     .filter((w) => !/^(fayd|faayd|faid|labh|laabh|nuksa)/.test(w)).map((w) => HINDI_EN[w] || w))].slice(0, 4);
 }
 
+// [tiab] matches whole words and does not stem, so dosha[tiab] misses "doshas" and doshas[tiab] misses "Dosha". The
+// reader's plural or singular should not decide which papers exist, so a one-word term is asked for in both forms.
+function wordForms(term) {
+  if (term.includes(" ")) return [`"${term}"[tiab]`];
+  const other = term.endsWith("s") ? term.slice(0, -1) : `${term}s`;
+  // Not below four letters: ojas would ask for oja[tiab], which is no word.
+  const forms = other.length > 3 ? [term, other] : [term];
+  return forms.map((w) => `${w}[tiab]`);
+}
+
 export function pubmedQuery(terms, { reviewsOnly = true } = {}) {
   if (!terms.length) return "";
-  const topic = terms.map((t) => (t.includes(" ") ? `"${t}"[tiab]` : `${t}[tiab]`)).join(terms.length > 1 && terms.some((t) => t.includes(" ")) ? " OR " : " AND ");
+  const asked = terms.map((t) => {
+    const forms = wordForms(t);
+    return forms.length > 1 ? `(${forms.join(" OR ")})` : forms[0];
+  });
+  const topic = asked.join(terms.length > 1 && terms.some((t) => t.includes(" ")) ? " OR " : " AND ");
   const kinds = '(systematic review[pt] OR meta-analysis[pt] OR guideline[pt] OR practice guideline[pt] OR consensus[ti])';
   return `(${topic}) AND humans[mh] AND english[la] AND hasabstract${reviewsOnly ? ` AND ${kinds}` : ""}`;
 }
