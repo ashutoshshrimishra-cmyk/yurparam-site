@@ -170,6 +170,11 @@ function handleRequest(request, response) {
     return;
   }
 
+  if (pathname === "/api/summary") {
+    void handleChatApi(request, response, "./api/summary.mjs");
+    return;
+  }
+
   if (pathname === "/api/literature") {
     void handleChatApi(request, response, "./api/literature.mjs");
     return;

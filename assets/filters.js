@@ -93,7 +93,7 @@
     count.style.cssText = "color:#64748b;margin-left:auto;";
     count.textContent = "Showing " + data.sources.length + " of " + (full.sources || []).length +
       " studies \u00b7 " + data.classical_refs.length + " of " + (full.classical_refs || []).length + " passages" +
-      (full.search_stats && full.search_stats.studies_off_topic ? " \u00b7 " + full.search_stats.studies_off_topic + " off-topic study(ies) hidden" : "");
+      (full.search_stats && full.search_stats.studies_off_topic ? " \u00b7 " + full.search_stats.studies_off_topic + (full.search_stats.studies_off_topic === 1 ? " study on another topic hidden" : " studies on other topics hidden") : "");
     el.append(count);
 
     var reset = D.createElement("button");
