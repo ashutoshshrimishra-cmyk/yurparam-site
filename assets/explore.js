@@ -335,7 +335,7 @@
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ data: [question, []], ...(profile.prakriti || profile.age ? { profile } : {}) })
+      body: JSON.stringify({ data: [question, []], summary: "later", ...(profile.prakriti || profile.age ? { profile } : {}) })
     });
 
     const responseText = await response.text();
@@ -360,55 +360,80 @@
   }
 
 
+  // AyurParam writes the answer in a second request, so the model has a whole request's time. Asked once more after a
+  // short wait if it was busy (a cold start). Resolves to the reply, or null when there is no usable answer.
+  async function fetchSummary(question, payload) {
+    const profile = readProfile();
+    const research = { sources: payload.sources || [], findings: payload.findings || [], classical_refs: payload.classical_refs || [] };
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      try {
+        const response = await fetch("/api/summary", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, research, ...(profile.prakriti || profile.age ? { profile } : {}) })
+        });
+        const reply = response.ok ? await response.json() : null;
+        if (reply && (reply.model_status === "working" || (reply.model_status === "unchecked" && reply.model_text))) return reply;
+        if (reply && reply.model_status === "off") return null;
+      } catch (error) {
+        console.warn("AyurParam summary request failed", error);
+      }
+      if (attempt === 1) await new Promise((resolve) => window.setTimeout(resolve, 5000));
+    }
+    return null;
+  }
+
+  // The research payload with AyurParam's answer added (or marked as not available).
+  function withSummary(payload, reply) {
+    if (!reply) return { ...payload, summary_pending: false, model_status: "not_working" };
+    return { ...payload, ...reply, summary_pending: false };
+  }
+
+  // The AyurParam answer for the chat panel, in plain words; "" when there is none.
+  function summaryText(reply) {
+    if (!reply) return "";
+    const clean = (t) => String(t || "").replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, "").trim();
+    if (reply.model_status === "working" && reply.answer) {
+      return clean(reply.answer) + (reply.mode === "model" ? "\n\nGeneral background, not checked against sources. Not medical advice." : "");
+    }
+    if (reply.model_status === "unchecked" && reply.model_text) {
+      return clean(reply.model_text) + "\n\nWritten by AyurParam from the sources found; not every sentence could be matched to them word for word. Not medical advice.";
+    }
+    return "";
+  }
+
   function formatChatPayload(payload) {
     const parts = [];
-    const found = (Array.isArray(payload.sources) && payload.sources.length) || (Array.isArray(payload.classical_refs) && payload.classical_refs.length);
+    const sources = Array.isArray(payload.sources) ? payload.sources : [];
+    const refs = Array.isArray(payload.classical_refs) ? payload.classical_refs.filter((item) => item && typeof item === "object") : [];
     let answer = typeof payload.answer === "string" ? payload.answer.trim() : "";
     // The line that says the model was busy is for the logs, not the reader.
     if ((payload.model_status === "not_working" || payload.model_status === "unchecked") && answer.includes("\n\n")) answer = answer.slice(answer.indexOf("\n\n") + 2).trim();
+    answer = answer.split("\n").filter((line) => !/^Ask again in a minute/i.test(line.trim())).join("\n").trim();
+    if (/^Retrieved \d+ modern/i.test(answer) && payload.verse_summary) answer = payload.verse_summary;
+    answer = answer.replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, "");
     if (answer) parts.push(answer);
     if (payload.mode === "model") parts.push("General background, not checked against sources. Not medical advice.");
-    if (!found && payload.mode !== "model") return answer || "Not found.";
-    // When the model was busy the answer above already gives the first finding in short, so the long list is left out.
-    if (payload.model_status !== "not_working" && Array.isArray(payload.findings) && payload.findings.length) {
-      parts.push("Findings:\n" + payload.findings.map((item) => `[${item.source}] ${item.text}`).join("\n"));
+    if (!sources.length && !refs.length) return answer || "Not found.";
+    // A short list of what was found: name and year only (links and details are on the page).
+    if (sources.length) {
+      parts.push("Studies:\n" + sources.slice(0, 5).map((item) => `• ${item.title || "Study"}${item.year ? ` (${item.year})` : ""}`).join("\n")
+        + (sources.length > 5 ? `\n…and ${sources.length - 5} more on the page.` : ""));
     }
-    if (Array.isArray(payload.sources) && payload.sources.length) {
-      parts.push("Sources:\n" + payload.sources.map((item) => {
-        const bits = [`${item.number}. ${item.title || ""}`, [item.journal, item.year].filter(Boolean).join(", "),
-          item.pmid ? `PMID ${item.pmid}` : "", item.retracted ? "retracted" : "", item.preprint ? "preprint, not peer reviewed" : "", item.url];
-        return bits.filter(Boolean).join(" · ");
-      }).join("\n"));
+    if (refs.length) {
+      parts.push("Classical verses:\n" + refs.slice(0, 5).map((item) => `• ${[item.work, item.reference].filter(Boolean).join(", ")}`).join("\n")
+        + (refs.length > 5 ? `\n…and ${refs.length - 5} more on the page.` : ""));
     }
-    const classicalText = classicalRefsText(payload);
-    if (classicalText) parts.push(classicalText);
-    return parts.join("\n\n") + withheldRecordsText(payload.withheld_records);
+    return parts.join("\n\n");
   }
 
-  // Classical passages, numbered after the studies (the same numbers the AyurParam summary cites).
-  function classicalRefsText(payload) {
-    const refs = Array.isArray(payload.classical_refs) ? payload.classical_refs.filter((item) => item && typeof item === "object") : [];
-    if (!refs.length) return "";
-    const offset = Array.isArray(payload.sources) ? payload.sources.length : 0;
-    return "Ayurveda (classical) references:\n" + refs.map((item, i) => {
-      const bits = [`${offset + i + 1}. ${[item.work, item.reference].filter(Boolean).join(" ")}`, item.licence, item.url];
-      return bits.filter(Boolean).join(" · ");
-    }).join("\n");
-  }
-
-  // Licence-review records: title, journal, year and link only (the proxy never passes abstract text).
-  function withheldRecordsText(block) {
-    if (!block || !Array.isArray(block.records) || !block.records.length) return "";
-    const lines = block.records.map((record) => {
-      const parts = [record.title, [record.journal, record.year].filter(Boolean).join(", "),
-        record.pmid ? `PMID ${record.pmid}` : (record.doi ? `DOI ${record.doi}` : ""), record.url];
-      return `• ${parts.filter(Boolean).join(" · ")}`;
-    });
-    return `\n\n${block.label || "Records not displayed (licence review)"}:\n${lines.join("\n")}`;
+  // Pasted text can carry a list number or code fences ("2. ```What is agni?"): they are not part of the question.
+  function cleanQuestion(value) {
+    return String(value || "").replace(/`{3,}[a-z]*/gi, " ").replace(/^\s*(\d+[.)]|[-*•])\s+/, "").replace(/\s+/g, " ").trim();
   }
 
   async function submitChatQuestion(rawQuestion) {
-    const question = rawQuestion.trim();
+    const question = cleanQuestion(rawQuestion);
     if (!question || chatPending) return;
 
     chatPending = true;
@@ -422,8 +447,16 @@
 
     try {
       const answer = await getChatAnswer(question);
+      const payload = window.__lastResearch;
       typingMessage.remove();
       appendChatMessage(answer, "assistant");
+      if (payload && payload.summary_pending) {
+        const waiting = appendTypingIndicator();
+        const reply = await fetchSummary(question, payload);
+        waiting.remove();
+        const text = summaryText(reply);
+        if (text) appendChatMessage(text, "assistant");
+      }
     } catch (error) {
       console.error("AyurParam chat request failed", error);
       typingMessage.remove();
@@ -465,7 +498,17 @@
       askAnswerProgress.style.setProperty("--ap", "100%");
       askAnswerProgress.setAttribute("aria-valuenow", "100");
       await new Promise((resolve) => window.setTimeout(resolve, 250));
-      window.fillCards?.(question, answer, window.__lastResearch);
+      const payload = window.__lastResearch;
+      window.fillCards?.(question, answer, payload);
+      if (payload && payload.summary_pending) {
+        // The page is shown now; AyurParam's answer replaces the plain line when it arrives.
+        fetchSummary(question, payload).then((reply) => {
+          if (window.__lastResearch !== payload) return;   // a newer question was asked meanwhile
+          const merged = withSummary(payload, reply);
+          window.__lastResearch = merged;
+          window.fillCards?.(question, answer, merged);
+        });
+      }
       askAnswerDialog.classList.remove("is-loading");
       askAnswerDialog.close();
     } catch (error) {
@@ -548,7 +591,7 @@
 
   askStrip?.addEventListener("submit", (event) => {
     event.preventDefault();
-    const question = askInput.value.trim();
+    const question = cleanQuestion(askInput.value);
 
     if (!question) {
       askInput.focus({ preventScroll: true });

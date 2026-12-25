@@ -54,7 +54,7 @@ const noFetch = async () => {
 };
 
 // The topic check is on by default; these tests use TEST titles that name no topic, so they switch it off.
-const RAG_ENV = { AYURPARAM_RAG_API_URL: "https://example-rag.hf.space", AYURPARAM_RAG_TOKEN: "TEST-RAG-TOKEN", AYURPARAM_TOPIC_CHECK: "0" };
+const RAG_ENV = { AYURPARAM_RAG_API_URL: "https://example-rag.hf.space", AYURPARAM_RAG_TOKEN: "TEST-RAG-TOKEN", AYURPARAM_TOPIC_CHECK: "0", AYURPARAM_CLASSICAL_SECOND_PASS: "0" };
 const RAG_BODY = {
   answer: "Retrieved 1 modern study and 1 classical passage; see the sources below.",
   sources: [{ number: 1, title: "TEST trial", journal: "TEST J", year: 2024, study_type: "rct", url: "https://europepmc.org/article/MED/1",
@@ -304,7 +304,7 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     assert.equal(calls[0].url, "https://example-rag.hf.space/search");
     assert.deepEqual(JSON.parse(calls[0].options.body), { question: "Brahma Muhurta" });
     assert.equal(calls[0].options.headers.Authorization, "Bearer TEST-RAG-TOKEN");
-    assert.deepEqual(Object.keys(res.payload), ["mode", "answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "withheld_records", "search_log", "emergency", "lanes"]);
+    assert.deepEqual(Object.keys(res.payload), ["mode", "answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "withheld_records", "search_log", "emergency", "lanes", "verse_summary"]);
     assert.equal(res.payload.mode, "retrieval_only");
     assert.deepEqual(res.payload.lanes, { modern: { count: 1, second_pass: false, searched_as: null }, classical: { count: 1, second_pass: false, searched_as: null } });
     assert.equal(res.payload.emergency, null);
