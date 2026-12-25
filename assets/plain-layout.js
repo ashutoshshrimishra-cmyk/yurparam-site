@@ -135,8 +135,21 @@
 
   // A gap line must not contradict the page: no "no classical verse" line when verses are shown, and no line about the
   // quality of studies when no study is shown (then one line says that no study was found).
+  // Under an active filter this renderer is handed a filtered copy (assets/filters.js builds it), while d.gaps and
+  // d.gap_candidates still describe every retrieved record. Judging "was anything found?" from that copy made the card
+  // state "No modern study on this exact topic was found yet." for a question whose studies the reader had merely
+  // filtered out, and hid the card altogether once a filter emptied both lists. So the guard counts what the search
+  // retrieved. It only ever widens the count, never narrows it: keeping a gap line is harmless, inventing "nothing
+  // found" is not.
+  function retrievedCount(d, key) {
+    var shown = arr(d[key]).length;
+    var whole = W.__lastResearch;
+    var all = whole && whole !== d ? arr(whole[key]).length : 0;
+    return all > shown ? all : shown;
+  }
+
   function plainGaps(d) {
-    var hasStudies = arr(d.sources).length > 0, hasVerses = arr(d.classical_refs).length > 0;
+    var hasStudies = retrievedCount(d, "sources") > 0, hasVerses = retrievedCount(d, "classical_refs") > 0;
     if (!hasStudies && !hasVerses) return [];
     var raw = arr(d.gaps).map(str).concat(arr(d.gap_candidates).map(function (c) { return str(c && c.statement); }));
     var out = [];
