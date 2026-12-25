@@ -42,6 +42,10 @@
       "dest": "/api/literature.mjs"
     },
     {
+      "src": "/api/summary",
+      "dest": "/api/summary.mjs"
+    },
+    {
       "src": "/chat",
       "dest": "/index.html"
     },

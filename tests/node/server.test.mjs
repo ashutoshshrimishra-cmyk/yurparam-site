@@ -41,6 +41,7 @@ before(async () => {
     savedSwitches[name] = process.env[name];
     delete process.env[name];
   }
+  process.env.AYURPARAM_CLASSICAL_SECOND_PASS = "0";   // on by default; these tests check one search
   const gradioPort = await listen(fakeGradio);
   savedUrl = process.env.AYURPARAM_RAG_API_URL;
   process.env.AYURPARAM_RAG_API_URL = `http://127.0.0.1:${gradioPort}`;
