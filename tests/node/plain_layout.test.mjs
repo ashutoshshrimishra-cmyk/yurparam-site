@@ -224,3 +224,30 @@ describe("plain-layout: limits of the page, told rather than dropped", () => {
     }
   });
 });
+
+describe("plain-layout: studies that were found and set aside", () => {
+  it("tells the reader, where NOT_A_GAP used to drop the note", () => {
+    /* api/topic.mjs:103 writes this note. NOT_A_GAP matches both "matched a word of the question" and "not shown",
+       so the main page dropped it: studies had been retrieved and the reader was told nothing about them. */
+    const w = load();
+    const d = {
+      sources: [], classical_refs: [{ work: "TEST work", reference: "TEST 1.1" }], findings: [], gap_candidates: [],
+      gaps: ["2 study(ies) matched a word of the question but were about another topic, so they are not shown."]
+    };
+    w.__lastResearch = d;
+    assert.deepEqual(w.__plainLayout.pageLimits(d),
+      ["2 study(ies) matched a word of your question but were about another topic, so they are not shown."]);
+  });
+
+  it("the gap line and the limit line say different things, and both are true", () => {
+    const w = load();
+    const d = {
+      sources: [], classical_refs: [{ work: "TEST work", reference: "TEST 1.1" }], findings: [], gap_candidates: [],
+      gaps: ["No modern study on this topic was found in the index; this may be a research gap.",
+             "1 study(ies) matched a word of the question but were about another topic, so they are not shown."]
+    };
+    w.__lastResearch = d;
+    assert.deepEqual(w.__plainLayout.plainGaps(d), ["No modern study on this exact topic was found yet."]);
+    assert.equal(w.__plainLayout.pageLimits(d).length, 1);
+  });
+});
