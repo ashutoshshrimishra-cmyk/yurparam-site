@@ -295,9 +295,10 @@
   function numberedSources(payload) {
     const studies = (Array.isArray(payload.sources) ? payload.sources : []).filter((item) => item && typeof item === "object");
     const verses = (Array.isArray(payload.classical_refs) ? payload.classical_refs : []).filter((item) => item && typeof item === "object");
+    // Keyed by the number AyurParam was given; shown as the position in the list (1, 2, 3 …) so no number is skipped.
     const byNumber = new Map();
-    studies.forEach((item, index) => byNumber.set(Number.isInteger(item.number) ? item.number : index + 1, { kind: "study", item, index }));
-    verses.forEach((item, index) => byNumber.set(studies.length + index + 1, { kind: "verse", item, index }));
+    studies.forEach((item, index) => byNumber.set(Number.isInteger(item.number) ? item.number : index + 1, { kind: "study", item, index, shown: index + 1 }));
+    verses.forEach((item, index) => byNumber.set(studies.length + index + 1, { kind: "verse", item, index, shown: studies.length + index + 1 }));
     return { studies, verses, byNumber };
   }
   function appendAnswer(text, payload) {
@@ -324,7 +325,7 @@
         if (!known.length) return;   // a number with no source behind it is dropped
         known.forEach((n) => {
           const entry = byNumber.get(n);
-          const label = `[${n}]`;
+          const label = `[${entry.shown}]`;
           if (entry.kind === "study") {
             const href = studyLink(entry.item);
             const title = [entry.item.title, entry.item.year].filter(Boolean).join(", ");
@@ -392,8 +393,7 @@
       list.className = "drawer-ref-list";
       studies.slice(0, 6).forEach((item, index) => {
         const li = document.createElement("li");
-        const number = Number.isInteger(item.number) ? item.number : index + 1;
-        const label = `[${number}] ${item.title || "Study"}${item.year ? ` (${item.year})` : ""}`;
+        const label = `[${index + 1}] ${item.title || "Study"}${item.year ? ` (${item.year})` : ""}`;
         const href = studyLink(item);
         li.append(href ? anchorTo(href, label) : document.createTextNode(label));
         list.append(li);
@@ -410,6 +410,258 @@
     chatThread.append(message);
     scrollChatToEnd();
     return message;
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Research mentor. A research question (or a topic named after the greeting) gets the steps of a PhD-level review,
+  // one request per step so each has AyurParam's whole time: 1 concept with its verses, 2 the studies found (listed from
+  // the records, with their kind), 3 research gaps, 4 links to modern science, 5 three PhD topics. Steps 6 (roadmap),
+  // 7 (GO / REVISE / NO-GO) and 8 (explain in simple Hindi) come on request and use the earlier answer.
+  const RESEARCH_WORDS = /\b(research|phd|ph\.d|gaps?|thesis|investigat\w*|literature|unexplored|novel\w*|hypothes\w*|methodolog\w*|go\/no-go|no-go)\b|शोध|अनुसंधान|रिसर्च/i;
+  const QUICK_START = /^(what|how|why|when|which|who|is|are|can|does|do|kya|kaise|kyon|kyu|kab|kaun)\b/i;
+  const FOLLOW_UP = /\b(this|that|these|above|it|previous|ye|yah|yeh|isko|iska|iske|upar|wala)\b|इस|ऊपर|इसे/i;
+  let mentor = null;                 // the last research review: { topic, research, texts }
+  let askedForTopic = true;          // the greeting asks which topic to investigate
+
+  function studyKindOf(item) {
+    const title = String(item?.title || "").toLowerCase();
+    const type = String(item?.study_type || "").toLowerCase();
+    if (/protocol/.test(title) || type === "protocol") return "Protocol (no results yet)";
+    if (/editorial|commentary|perspective|opinion|letter/.test(title) || /editorial|comment|letter/.test(type)) return "Editorial or opinion";
+    if (/systematic review|meta-analys|scoping review/.test(title) || /systematic|meta/.test(type)) return "Systematic review";
+    if (/review|roadmap|overview/.test(title) || type === "review") return "Review";
+    if (/randomi[sz]ed|controlled trial|\brct\b/.test(title) || /rct|randomized/.test(type)) return "Randomised trial";
+    if (/trial|clinical study|pilot|feasibility/.test(title) || /trial|clinical/.test(type)) return "Clinical study";
+    if (/case report|case series/.test(title) || /case/.test(type)) return "Case report";
+    if (/\brats?\b|\bmice\b|in vitro|in vivo|animal/.test(title)) return "Laboratory study";
+    return "Study";
+  }
+
+  function mentorStepFor(question) {
+    if (/\b(go|no-go|revise|worth|evaluate|evaluation|feasib\w*|duplicat\w*)\b/i.test(question)) return "verdict";
+    if (/\b(roadmap|how to conduct|how do i do|plan|step 6)\b/i.test(question)) return "roadmap";
+    if (/\b(topics?|step 5)\b/i.test(question) && !/\bexplain|samjha/i.test(question)) return "topics";
+    return "explain";
+  }
+
+  function wantsMentor(question) {
+    if (mentor && FOLLOW_UP.test(question) && (RESEARCH_WORDS.test(question) || /explain|samjha|analy[sz]e|paper|evaluate|simple hindi|step/i.test(question))) return "follow-up";
+    if (RESEARCH_WORDS.test(question)) return "review";
+    const words = question.trim().split(/\s+/).length;
+    if (askedForTopic && words <= 6 && !QUICK_START.test(question.trim())) return "review";
+    return "";
+  }
+
+  async function fetchMentorStep(step, topic, research, context) {
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      const started = Date.now();
+      const stop = new AbortController();
+      const timer = window.setTimeout(() => stop.abort(), 58000);
+      try {
+        const response = await fetch("/api/mentor", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ topic, step, research, context: context || "" }),
+          signal: stop.signal
+        });
+        const reply = response.ok ? await response.json() : null;
+        if (reply && reply.model_status === "working" && reply.text) return reply.text;
+        if (reply && reply.model_status === "off") return "";
+      } catch (error) {
+        console.warn("AyurParam mentor step failed", step, error);
+      } finally {
+        window.clearTimeout(timer);
+      }
+      if (attempt === 1 && Date.now() - started < 20000) await new Promise((resolve) => window.setTimeout(resolve, 4000));
+      else break;
+    }
+    return "";
+  }
+
+  // The studies and verses as the mentor uses them: numbered by position, each study with its findings as an abstract.
+  function mentorResearch(payload) {
+    const findings = Array.isArray(payload.findings) ? payload.findings : [];
+    const studies = (Array.isArray(payload.sources) ? payload.sources : []).filter((x) => x && typeof x === "object").slice(0, 8)
+      .map((item, index) => {
+        const original = Number.isInteger(item.number) ? item.number : index + 1;
+        const abstract = findings.filter((f) => f && f.source === original && typeof f.text === "string").map((f) => f.text).join(" ").slice(0, 600);
+        return { ...item, number: index + 1, abstract };
+      });
+    const verses = (Array.isArray(payload.classical_refs) ? payload.classical_refs : []).filter((x) => x && typeof x === "object").slice(0, 6);
+    return { sources: studies, classical_refs: verses, findings: [], verse_summary: payload.verse_summary || "" };
+  }
+
+  function mentorBubble(title) {
+    const message = document.createElement("article");
+    message.className = "drawer-message drawer-message--assistant";
+    message.append(createAssistantAvatar());
+    const bubble = document.createElement("div");
+    bubble.className = "drawer-answer drawer-mentor";
+    const head = document.createElement("p");
+    head.className = "drawer-mentor-title";
+    head.textContent = title;
+    bubble.append(head);
+    message.append(bubble);
+    chatThread.append(message);
+    scrollChatToEnd();
+    return bubble;
+  }
+
+  function mentorSection(bubble, heading) {
+    const h = document.createElement("p");
+    h.className = "drawer-ref-head";
+    h.textContent = heading;
+    bubble.append(h);
+    const body = document.createElement("div");
+    bubble.append(body);
+    return body;
+  }
+
+  function waitingDots(body) {
+    const dots = document.createElement("span");
+    dots.className = "drawer-typing-dots";
+    dots.setAttribute("aria-label", "AyurParam is writing this step");
+    dots.append(document.createElement("i"), document.createElement("i"), document.createElement("i"));
+    body.append(dots);
+    scrollChatToEnd();
+    return dots;
+  }
+
+  // Text with [n] links, for a step. A study number opens its page; a verse number opens the verse in Step 1.
+  function citedParagraph(text, research, verseItems) {
+    const p = document.createElement("p");
+    const studies = research.sources || [];
+    const verses = research.classical_refs || [];
+    const total = studies.length + verses.length;
+    String(text).split(/(\[\d+\])/).forEach((part) => {
+      const cite = part.match(/^\[(\d+)\]$/);
+      if (!cite) { if (part) p.append(document.createTextNode(part)); return; }
+      const n = Number(cite[1]);
+      if (n < 1 || n > total) return;
+      if (n <= studies.length) {
+        const item = studies[n - 1];
+        const href = studyLink(item);
+        p.append(href ? anchorTo(href, `[${n}]`, [item.title, item.year].filter(Boolean).join(", ")) : document.createTextNode(`[${n}]`));
+      } else {
+        const index = n - studies.length - 1;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "drawer-cite";
+        button.textContent = `[${n}]`;
+        button.title = [verses[index].work, verses[index].reference].filter(Boolean).join(", ");
+        button.addEventListener("click", () => {
+          const target = verseItems[index];
+          if (target) { target.open = true; target.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+        });
+        p.append(button);
+      }
+    });
+    return p;
+  }
+
+  async function modelStep(bubble, heading, step, topic, research, verseItems, context) {
+    const body = mentorSection(bubble, heading);
+    const dots = waitingDots(body);
+    const text = await fetchMentorStep(step, topic, research, context);
+    dots.remove();
+    if (text) body.append(citedParagraph(text, research, verseItems));
+    else {
+      const none = document.createElement("p");
+      none.className = "drawer-ref-lead";
+      none.textContent = "AyurParam could not write this step right now. You can ask for it again below.";
+      body.append(none);
+    }
+    scrollChatToEnd();
+    return text;
+  }
+
+  async function runMentorReview(topic, payload) {
+    const research = mentorResearch(payload);
+    const studies = research.sources;
+    const verses = research.classical_refs;
+    mentor = { topic, research, texts: {} };
+    const bubble = mentorBubble(`Research mentor: ${topic}`);
+    const verseItems = [];
+
+    // Step 1: the concept and its verses (the verses are listed from the records; AyurParam explains them).
+    const step1 = mentorSection(bubble, "Step 1: The Ayurvedic concept");
+    if (verses.length) {
+      if (research.verse_summary) {
+        const lead = document.createElement("p");
+        lead.className = "drawer-ref-lead";
+        lead.textContent = research.verse_summary;
+        step1.append(lead);
+      }
+      verses.forEach((item, index) => {
+        const details = document.createElement("details");
+        details.className = "drawer-ref";
+        const summary = document.createElement("summary");
+        summary.textContent = `[${studies.length + index + 1}] ${[item.work, item.reference].filter(Boolean).join(", ") || "Classical verse"}`;
+        details.append(summary);
+        if (item.text) {
+          const verse = document.createElement("p");
+          verse.className = "drawer-verse";
+          verse.lang = "sa";
+          verse.textContent = item.text;
+          details.append(verse);
+        }
+        const edition = httpsOnly(item.url);
+        if (edition) details.append(anchorTo(edition, "Open the source edition"));
+        step1.append(details);
+        verseItems[index] = details;
+      });
+    } else {
+      const none = document.createElement("p");
+      none.className = "drawer-ref-lead";
+      none.textContent = "Our search found no classical verse for this topic, so no classical reference is given.";
+      step1.append(none);
+    }
+    const dots1 = waitingDots(step1);
+    mentor.texts.concept = await fetchMentorStep("concept", topic, research, "");
+    dots1.remove();
+    if (mentor.texts.concept) step1.append(citedParagraph(mentor.texts.concept, research, verseItems));
+
+    // Step 2: what research the search found, from the records themselves (never written by the model).
+    const step2 = mentorSection(bubble, "Step 2: Existing research found");
+    if (studies.length) {
+      const list = document.createElement("ul");
+      list.className = "drawer-ref-list";
+      studies.forEach((item, index) => {
+        const li = document.createElement("li");
+        const label = `[${index + 1}] ${item.title || "Study"}${item.year ? ` (${item.year})` : ""}${item.journal ? `, ${item.journal}` : ""}`;
+        const href = studyLink(item);
+        li.append(href ? anchorTo(href, label) : document.createTextNode(label));
+        const kind = document.createElement("span");
+        kind.className = "drawer-kind";
+        kind.textContent = ` · ${studyKindOf(item)}`;
+        li.append(kind);
+        list.append(li);
+      });
+      step2.append(list);
+    }
+    const note = document.createElement("p");
+    note.className = "drawer-ref-lead";
+    note.textContent = studies.length <= 2
+      ? `Our search found only ${studies.length === 0 ? "no study" : studies.length === 1 ? "1 study" : "2 studies"}. That does not prove the topic is unexplored; check PubMed, CTRI and ClinicalTrials.gov before deciding.`
+      : `These ${studies.length} records are what one search found, not the whole literature.`;
+    step2.append(note);
+
+    // Steps 3 to 5, one request each.
+    mentor.texts.gaps = await modelStep(bubble, "Step 3: Research gaps", "gaps", topic, research, verseItems, mentor.texts.concept);
+    mentor.texts.connections = await modelStep(bubble, "Step 4: Links to modern science (A classical, B hypothesis, C supported)", "connections", topic, research, verseItems, "");
+    mentor.texts.topics = await modelStep(bubble, "Step 5: Three PhD-level topics", "topics", topic, research, verseItems, mentor.texts.gaps);
+    showSuggestions(["Step 6: Roadmap for the best topic", "Step 7: GO, REVISE or NO-GO for this topic?", "Explain these research gaps in simple Hindi"]);
+  }
+
+  async function runMentorFollowUp(question) {
+    const step = mentorStepFor(question);
+    const headings = { verdict: "Step 7: Is it worth pursuing?", roadmap: "Step 6: Research roadmap", topics: "Step 5: Three PhD-level topics", explain: "Step 8: Explained simply" };
+    const context = [question, mentor.texts.topics, mentor.texts.gaps, mentor.texts.concept].filter(Boolean).join("\n\n").slice(0, 3000);
+    const bubble = mentorBubble(`Research mentor: ${mentor.topic}`);
+    const text = await modelStep(bubble, headings[step], step, mentor.topic, mentor.research, [], context);
+    if (text) mentor.texts[step] = text;
+    if (step === "verdict") showSuggestions(["Step 6: Roadmap for the best topic", "Explain this decision in simple Hindi"]);
+    else if (step === "roadmap") showSuggestions(["Step 7: GO, REVISE or NO-GO for this topic?", "Explain this roadmap in simple Hindi"]);
   }
 
   // The chat can be dragged wider or narrower by its left edge on a computer; the width is kept on this device.
@@ -647,9 +899,29 @@
     drawerChatInput.value = "";
     drawerChatInput.style.height = "";
     const typingMessage = appendTypingIndicator();
+    const mentorMode = wantsMentor(question);
+    askedForTopic = false;
+
+    if (mentorMode === "follow-up") {
+      typingMessage.remove();
+      try { await runMentorFollowUp(question); }
+      finally {
+        chatPending = false;
+        drawerSendButton.disabled = false;
+        drawerChatInput.disabled = false;
+        drawerChatInput.focus();
+      }
+      return;
+    }
 
     try {
       const answer = await getChatAnswer(question);
+      if (mentorMode === "review" && window.__lastResearch && window.__lastResearch.mode !== "greeting") {
+        typingMessage.remove();
+        drawerSuggestions.hidden = true;
+        await runMentorReview(question, window.__lastResearch);
+        return;
+      }
       const payload = window.__lastResearch;
       if (payload && payload.summary_pending) {
         // One message for the whole answer: the moving dots stay until AyurParam answers (or gives up), then one
@@ -671,6 +943,12 @@
       }
     } catch (error) {
       console.error("AyurParam chat request failed", error);
+      if (mentorMode === "review") {
+        // The search failed: the mentor still runs, and says that no verse or study was found.
+        typingMessage.remove();
+        await runMentorReview(question, { sources: [], classical_refs: [], findings: [] });
+        return;
+      }
       // The search failed: AyurParam is still asked directly, and its answer is shown as general background.
       const reply = await fetchSummary(question, { sources: [], findings: [], classical_refs: [] }).catch(() => null);
       const text = summaryText(reply);
