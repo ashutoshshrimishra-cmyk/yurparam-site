@@ -160,3 +160,67 @@ describe("plain-layout: how a gap line was reached", () => {
     assert.deepEqual(rows[0].rules.map((r) => r.rule_id), ["OUT-1", "OUT-2"], "and the row carries both checks");
   });
 });
+
+describe("plain-layout: limits of the page, told rather than dropped", () => {
+  const shown = { sources: [{ number: 1, title: "TEST study", year: 2024 }], classical_refs: [{ work: "TEST work", reference: "TEST 1.1" }], findings: [], gap_candidates: [] };
+
+  it("says that classical verses are held back for a licence check", () => {
+    /* rag/research_api_config.json gaps.classical_withheld. The renderer's NOT_A_GAP pattern matched "not cleared"
+       and "licence", so this was dropped: verses had matched and the reader was never told they existed. */
+    const w = load();
+    const d = { ...shown, gaps: ["3 classical passage(s) matched but are not cleared for public display (licence review pending)."] };
+    w.__lastResearch = d;
+    assert.deepEqual(w.__plainLayout.pageLimits(d),
+      ["3 classical verse(s) matched your question but cannot be shown yet, because their licence is still being checked."]);
+    assert.deepEqual(w.__plainLayout.plainGaps(d), [], "a licence hold is not a gap in research");
+  });
+
+  it("says when the search did not finish", () => {
+    const w = load();
+    const d = { ...shown, gaps: ["Some retrieval steps did not finish in time; results may be incomplete."] };
+    w.__lastResearch = d;
+    assert.deepEqual(w.__plainLayout.pageLimits(d), ["The search did not finish in time, so something may be missing from this page."]);
+  });
+
+  it("says that studies exist which may be listed by title only", () => {
+    /* payload.withheld_records is rendered by lanes-panel.js into the board, and this renderer hides that board,
+       so in the main view the count was invisible. */
+    const w = load();
+    const d = { ...shown, gaps: [], withheld_records: { count: 2, label: "TEST label", records: [] } };
+    w.__lastResearch = d;
+    assert.deepEqual(w.__plainLayout.pageLimits(d),
+      ["2 study(ies) that matched can be listed only by title and journal for now, while their licence is being checked."]);
+  });
+
+  it("reads the number back out of the sentence and never invents one", () => {
+    const w = load();
+    const noNumber = { ...shown, gaps: ["Modern records were retrieved, but none covered the question well enough to display."] };
+    w.__lastResearch = noNumber;
+    const lines = w.__plainLayout.pageLimits(noNumber);
+    assert.deepEqual(lines, ["Records were found, but none matched your question closely enough to show here."]);
+    assert.ok(!/\d/.test(lines[0]), "no count was in the sentence, so none is written");
+  });
+
+  it("a page with no limits lists none", () => {
+    const w = load();
+    const d = { ...shown, gaps: ["None of the retrieved studies states its outcomes in the abstract."] };
+    w.__lastResearch = d;
+    assert.deepEqual(w.__plainLayout.pageLimits(d), []);
+    assert.deepEqual(w.__plainLayout.plainGaps(d), ["The studies found do not clearly report their results."], "a real gap still shows");
+  });
+
+  it("coverage limits stop being counted as research gaps", () => {
+    const w = load();
+    for (const sentence of [
+      "No retrieved source covers the question well enough; there is not enough evidence to answer it.",
+      "The retrieved sources are related but cover only part of the question.",
+      "Retrieved records did not match the question closely enough to display.",
+      "2 classical passage(s) matched but have no verifiable verse number, so they are not cited."
+    ]) {
+      const d = { ...shown, gaps: [sentence] };
+      w.__lastResearch = d;
+      assert.deepEqual(w.__plainLayout.plainGaps(d), [], `still shown as a gap: ${sentence}`);
+      assert.equal(w.__plainLayout.pageLimits(d).length, 1, `not carried over as a limit: ${sentence}`);
+    }
+  });
+});
