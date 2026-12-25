@@ -587,14 +587,14 @@ describe("chat handler, PubMed when the index has no study", () => {
 describe("chat handler, a PubMed study about another topic", () => {
   // PubMed ranks by its own relevance and answered "Agni?" with a trial of breathing exercises in haemodialysis. The
   // index lane went through keepOnTopicStudies; this lane did not, so the page listed that study under the question.
-  const pubmedFetch = (title, abstract) => async (url) => {
+  const pubmedFetch = (title, abstract, indexSources = []) => async (url) => {
     if (String(url).startsWith("https://eutils.ncbi.nlm.nih.gov/")) {
       if (url.includes("esearch")) return { ok: true, json: async () => ({ esearchresult: { idlist: ["222"] } }) };
       if (url.includes("esummary")) return { ok: true, json: async () => ({ result: { 222: { uid: "222", title, source: "TEST Journal", pubdate: "2024",
         authors: [{ name: "TEST A" }], articleids: [{ idtype: "doi", value: "10.1/test" }], pubtype: ["Journal Article"] } } }) };
       return { ok: true, text: async () => `<PubmedArticle><PMID Version="1">222</PMID><AbstractText>${abstract}</AbstractText></PubmedArticle>` };
     }
-    const body = { answer: "TEST", sources: [], findings: [], classical_refs: [] };
+    const body = { answer: "TEST", sources: indexSources, findings: [], classical_refs: [] };
     return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
   };
   const ask = async (fetchImpl) => call(
@@ -613,5 +613,28 @@ describe("chat handler, a PubMed study about another topic", () => {
     const res = await ask(pubmedFetch("TEST sleep in older adults", "TEST adults need 7 hours."));
     assert.deepEqual(res.payload.sources.map((s) => s.pmid), ["222"]);
     assert.equal(res.payload.modern_from, "pubmed");
+  });
+
+  it("does not show a study and deny finding one in the same breath", async () => {
+    // The index lane must really write its two lines for this to mean anything, so it is given an off-topic study of
+    // its own: keepOnTopicStudies drops it, says "no modern study on this topic" and counts it. PubMed then answers,
+    // and both lines are about a search that has been superseded.
+    const indexSources = [{ number: 1, title: "TEST turmeric for knee pain", journal: "TEST J", year: 2021 }];
+    const bare = await ask(pubmedFetch("TEST sleep in older adults", "TEST adults need 7 hours.", indexSources));
+    const gaps = (bare.payload.gaps || []).map(String);
+    assert.equal(bare.payload.sources.length, 1, "the PubMed study is shown");
+    assert.equal(bare.payload.modern_from, "pubmed");
+    assert.ok(!gaps.some((g) => /^No modern study on this topic was found in the index/.test(g)),
+      "so no line may claim none was found");
+    assert.ok(!gaps.some((g) => /study\(ies\) matched a word of the question/.test(g)),
+      "and the index lane's count, about a search this lane replaced, is gone");
+  });
+
+  it("still says so when the set-aside leaves nothing to show", async () => {
+    const res = await ask(pubmedFetch("TEST breathing exercises in haemodialysis", "TEST unrelated abstract."));
+    const gaps = (res.payload.gaps || []).map(String);
+    assert.equal(res.payload.sources.length, 0);
+    assert.ok(gaps.some((g) => /study\(ies\) matched a word of the question/.test(g)),
+      "the reader is told studies were found and set aside");
   });
 });
