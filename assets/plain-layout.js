@@ -122,12 +122,30 @@
   }
 
   /* ---------- research gaps in plain words ---------- */
+  var NO_STUDY_LINE = "No modern study on this exact topic was found yet.";
+  // What each check looked at, in plain words. Each line restates the rule it stands for and adds no claim of its own;
+  // the rule's own sentence is shown beside it. No rule code, category or file name is ever shown to the reader.
+  var RULE_CHECK = {
+    "CO-1": "The idea from the classical verses was looked for in the studies that were found. None of them names it.",
+    "CO-2": "A classical verse was looked for that defines what the studies talk about. None was found.",
+    "POP-1": "Who each study was done on was looked for. None of them says.",
+    "POP-2": "Who each study was done on was looked at. Every study that says so used animals or cells, not people.",
+    "INT-1": "What was given or tested was looked for in each study. None of them says.",
+    "INT-2": "What was given or tested was looked for. Only one study says, so there is nothing to compare it with.",
+    "OUT-1": "What each study measured was looked for. None of them says.",
+    "OUT-2": "What was measured was looked at. Only laboratory readings, nothing a patient would notice.",
+    "MET-1": "The kind of each study was checked. None is a randomised trial, systematic review or meta-analysis.",
+    "MET-2": "How much of each study could be read was checked. Only the summaries were available, not the full papers.",
+    "MET-3": "A comparison group was looked for in each study. None of them says it had one.",
+    "MET-4": "How many people took part was looked at. Every study that says so had only a small number.",
+    "CON-1": "What the studies concluded was compared. Some report an effect and some report no difference."
+  };
   var GAP_WORDS = [
     [/randomi[sz]ed|controlled trial|meta-analysis|systematic review/i, "No strong study, such as a randomised trial, has tested this yet.", "studies"],
     [/^no classical (passage|verse)/i, "No classical verse was found that explains this idea.", "classical"],
     [/intervention|exposure/i, "The studies found do not clearly say what was given or tested.", "studies"],
     [/outcome/i, "The studies found do not clearly report their results.", "studies"],
-    [/no modern study|research gap/i, "No modern study on this exact topic was found yet."],
+    [/no modern study|research gap/i, NO_STUDY_LINE],
     [/human/i, "Most of what was found was not tested in people.", "studies"]
   ];
   // Notes about the search itself, not gaps in research.
@@ -148,28 +166,126 @@
     return all > shown ? all : shown;
   }
 
-  function plainGaps(d) {
+  // Each row keeps the checks it came from, so the card can show the reader how the line was reached. The plain text
+  // is unchanged: several checks can map onto one sentence, and then that row carries all of them.
+  function gapRows(d) {
     var hasStudies = retrievedCount(d, "sources") > 0, hasVerses = retrievedCount(d, "classical_refs") > 0;
     if (!hasStudies && !hasVerses) return [];
-    var raw = arr(d.gaps).map(str).concat(arr(d.gap_candidates).map(function (c) { return str(c && c.statement); }));
+    var raw = arr(d.gaps).map(function (g) { return { text: str(g), rule: null }; })
+      .concat(arr(d.gap_candidates).map(function (c) { return { text: str(c && c.statement), rule: c || null }; }));
     var out = [];
-    raw.forEach(function (g) {
-      g = g.trim();
+    function keep(text, rule) { out.push({ text: text, rules: rule ? [rule] : [] }); }
+    raw.forEach(function (item) {
+      var g = str(item.text).trim();
       if (!g) return;
       for (var i = 0; i < GAP_WORDS.length; i++) {
         if (GAP_WORDS[i][0].test(g)) {
           var about = GAP_WORDS[i][2];
           if (about === "classical" && hasVerses) return;
           if (about === "studies" && !hasStudies) return;
-          out.push(GAP_WORDS[i][1]);
+          keep(GAP_WORDS[i][1], item.rule);
           return;
         }
       }
       if (/classical/i.test(g) && hasVerses && /^no |not (found|retrieved)/i.test(g)) return;
-      if (!NOT_A_GAP.test(g) && g.length <= 160) out.push(noCites(g));
+      if (!NOT_A_GAP.test(g) && g.length <= 160) keep(noCites(g), item.rule);
     });
-    if (!hasStudies) out.unshift("No modern study on this exact topic was found yet.");
-    return dedupe(out).slice(0, MAX_GAPS);
+    if (!hasStudies) out.unshift({ text: NO_STUDY_LINE, rules: [] });
+    var merged = [];   // same as dedupe(): the first wording wins, and the later row's checks join it
+    out.forEach(function (row) {
+      for (var j = 0; j < merged.length; j++) {
+        if (sameIdea(merged[j].text, row.text)) { merged[j].rules = merged[j].rules.concat(row.rules); return; }
+      }
+      merged.push({ text: row.text, rules: row.rules.slice() });
+    });
+    return merged.slice(0, MAX_GAPS);
+  }
+
+  function plainGaps(d) { return gapRows(d).map(function (row) { return row.text; }); }
+
+  /* ---------- how a gap line was reached ---------- */
+  function count0(v) { return typeof v === "number" && isFinite(v) && v > 0 ? v : 0; }
+  function day(value) { var m = /^(\d{4}-\d{2}-\d{2})/.exec(str(value)); return m ? m[1] : ""; }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+
+  // The chain is built only from what the payload actually carries. A step with no data is left out rather than
+  // filled in: nothing here is inferred, and no number is written that did not come from the search.
+  function gapChain(d, row) {
+    var log = d.search_log && typeof d.search_log === "object" ? d.search_log : {};
+    var stats = d.search_stats && typeof d.search_stats === "object" ? d.search_stats : {};
+    var steps = [];
+
+    var searched = [];
+    arr(log.queries).forEach(function (q) {
+      if (!q || !str(q.text).trim()) return;
+      searched.push((q.variant === "expanded" ? "Related words were added: " : "Your question was searched as: ") + str(q.text).trim());
+    });
+    arr(log.databases).forEach(function (db) {
+      if (!db || !str(db.name).trim()) return;
+      var made = day(db.index_built_at);
+      searched.push("Searched in " + str(db.name).trim() + (made ? ", in a copy of it made on " + made : ""));
+    });
+    if (searched.length) steps.push({ heading: "What was searched", lines: searched });
+
+    var c = log.counts && typeof log.counts === "object" ? log.counts : {};
+    var found = [];
+    if (count0(c.screened)) found.push(plural(count0(c.screened), "record was", "records were") + " read and checked against your question.");
+    if (count0(c.included) || count0(c.excluded)) {
+      found.push(count0(c.included) + " were kept and " + count0(c.excluded) + " were set aside as being about something else.");
+    }
+    if (count0(stats.studies_off_topic)) {
+      found.push(plural(count0(stats.studies_off_topic), "further study was", "further studies were") + " left out of this page as being on another topic.");
+    }
+    if (count0(stats.passages_found)) found.push(plural(count0(stats.passages_found), "classical passage was", "classical passages were") + " found.");
+    if (found.length) steps.push({ heading: "How many were found", lines: found });
+
+    var byNumber = {};
+    arr(d.sources).forEach(function (item) { if (item && item.number !== null && item.number !== undefined) byNumber[String(item.number)] = item; });
+    var refs = arr(d.classical_refs), ids = [], seen = {};
+    row.rules.forEach(function (rule) {
+      arr(rule && rule.evidence_ids).forEach(function (id) { var key = str(id); if (key && !seen[key]) { seen[key] = true; ids.push(key); } });
+    });
+    var used = [], elsewhere = 0;
+    ids.forEach(function (id) {
+      var asStudy = /^S(\d+)$/.exec(id);
+      if (asStudy) {
+        var item = byNumber[asStudy[1]];
+        if (!item) { elsewhere += 1; return; }
+        var title = plainTitle(item.title) || "A study without a title";
+        used.push(item.year ? title + " (" + item.year + ")" : title);
+        arr(d.findings).forEach(function (f) {
+          if (f && f.source === item.number && str(f.text).trim()) used.push("It states: " + noCites(f.text));
+        });
+        return;
+      }
+      var asVerse = /^C(\d+)$/.exec(id);
+      if (asVerse) {
+        var ref = refs[Number(asVerse[1]) - 1];
+        if (!ref) { elsewhere += 1; return; }
+        used.push([str(ref.work).trim(), str(ref.reference).trim()].filter(Boolean).join(" ") || "A classical passage");
+        return;
+      }
+      elsewhere += 1;
+    });
+    if (elsewhere) {
+      used.push(plural(elsewhere, "record counted here is", "records counted here are") + " not listed on this page.");
+    }
+    if (used.length) steps.push({ heading: "What was counted as evidence", lines: used });
+
+    var reached = [];
+    row.rules.forEach(function (rule) {
+      var gist = RULE_CHECK[str(rule && rule.rule_id)];
+      if (gist) reached.push(gist);
+      var sentence = noCites(str(rule && rule.statement));
+      if (sentence) reached.push("Written in full: " + sentence);
+      var basis = str(rule && rule.basis_note).trim();
+      if (basis) reached.push("This was worked out " + basis + ".");
+    });
+    if (!row.rules.length) reached.push("This line comes from the search itself, not from a check over the studies.");
+    reached.push("It is a candidate, not a settled finding: no expert has reviewed it, and the limits it was judged against are not calibrated.");
+    steps.push({ heading: "How this line was reached", lines: reached });
+
+    return steps;
   }
 
   /* ---------- the two cards ---------- */
@@ -270,18 +386,35 @@
     setText("takeawayText", a === NOT_FOUND || a === WRITING_NOTE ? NOT_FOUND : firstSentence(a));
   }
 
+  // Folded away, so the card still reads as a few plain lines; open it and every step is there to follow.
+  function chainBlock(d, row) {
+    var details = el("details", "gap-chain");
+    details.appendChild(el("summary", null, "How this was worked out"));
+    gapChain(d, row).forEach(function (step, index) {
+      details.appendChild(el("h4", null, (index + 1) + ". " + step.heading));
+      var list = el("ul");
+      step.lines.forEach(function (line) { list.appendChild(el("li", null, line)); });
+      details.appendChild(list);
+    });
+    return details;
+  }
+
   function renderGaps(d) {
     var card = byId("research-gap");
     if (!card) return;
-    var gaps = plainGaps(d);
-    card.hidden = !gaps.length;
+    var rows = gapRows(d);
+    card.hidden = !rows.length;
     var lit = byId("litGap");
     if (lit) lit.parentNode.removeChild(lit);   // the long literature-search block is not part of this view
     var ul = card.querySelector("ul");
     if (!ul) { ul = el("ul"); card.appendChild(ul); }
     ul.style.display = "";
     clear(ul);
-    gaps.forEach(function (g) { ul.appendChild(el("li", null, g)); });
+    rows.forEach(function (row) {
+      var li = el("li", null, row.text);
+      li.appendChild(chainBlock(d, row));
+      ul.appendChild(li);
+    });
   }
 
   function apply(question, d) {
@@ -299,5 +432,5 @@
     if (!payload || typeof payload !== "object") return;
     try { apply(question, payload); } catch (e) { if (W.console && console.error) console.error("plain-layout failed", e); }
   };
-  W.__plainLayout = { plainAnswer: plainAnswer, plainGaps: plainGaps, findings: findings };
+  W.__plainLayout = { plainAnswer: plainAnswer, plainGaps: plainGaps, gapRows: gapRows, gapChain: gapChain, findings: findings };
 })();
