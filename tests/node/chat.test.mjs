@@ -557,3 +557,29 @@ describe("chat handler, Brahma Muhurta (topic check on)", () => {
     assert.ok(queries.length >= 3);
   });
 });
+
+describe("chat handler, PubMed when the index has no study", () => {
+  it("adds PubMed studies with their abstracts when no study on the topic is found", async () => {
+    const pubmedUrls = [];
+    const fetchImpl = async (url, init) => {
+      if (String(url).startsWith("https://eutils.ncbi.nlm.nih.gov/")) {
+        pubmedUrls.push(url);
+        if (url.includes("esearch")) return { ok: true, json: async () => ({ esearchresult: { idlist: ["111"] } }) };
+        if (url.includes("esummary")) return { ok: true, json: async () => ({ result: { 111: { uid: "111", title: "TEST sleep consensus", source: "TEST Sleep", pubdate: "2015",
+          authors: [{ name: "TEST A" }], articleids: [{ idtype: "doi", value: "10.1/test" }], pubtype: ["Review"] } } }) };
+        return { ok: true, text: async () => '<PubmedArticle><PMID Version="1">111</PMID><AbstractText>TEST adults need 7 hours.</AbstractText></PubmedArticle>' };
+      }
+      const body = { answer: "TEST", sources: [], findings: [],
+        classical_refs: [{ work: "Carakasaṃhitā", reference: "Ca. Sū. 21.61", text: "yebhyo yadā hitā nidrā yebhyaścāpyahitā yadā" }] };
+      return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
+    };
+    const env = { AYURPARAM_RAG_API_URL: "https://example-rag.hf.space", AYURPARAM_RAG_TOKEN: "TEST-RAG-TOKEN" };
+    const res = await call(createChatHandler({ fetchImpl, connectGradio: fakeGradio(), env, logger: { ...silentLogger, info() {} } }),
+      { method: "POST", body: { data: ["What does Ayurveda say about good sleep?"] } });
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.payload.sources.map((s) => [s.number, s.pmid, s.authors, s.doi]), [[1, "111", "TEST A", "10.1/test"]]);
+    assert.ok(res.payload.findings.some((f) => f.source === 1 && f.text === "TEST adults need 7 hours."));
+    assert.equal(res.payload.classical_refs[0].gist, "Mentions sleep (nidrā).");
+    assert.ok(pubmedUrls.every((u) => !/ayurveda/i.test(decodeURIComponent(u))));
+  });
+});

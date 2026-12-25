@@ -292,6 +292,13 @@
     if (title) a.title = title;
     return a;
   }
+  // api/chat.mjs runs AyurParam's answer past the sentence check and, when no sentence matches the retrieved passages,
+  // it withholds the text into model_text and writes MODEL_UNCHECKED_LINE into answer. This panel showed model_text and
+  // dropped that warning, so an answer the check had rejected was read as though the verses below supported it.
+  const UNCHECKED_ANSWER_NOTE =
+    "AyurParam wrote this answer, and it could not be checked against the verses and studies listed below. "
+    + "Those references may not support what it says.";
+
   // "Nothing was found" and "something was found and set aside" are different facts, and this panel stated the first
   // for both. api/topic.mjs drops a retrieved study when it matched a word of the question but is about another
   // topic, and records that in payload.search_stats; say which of the two actually happened.
@@ -358,8 +365,32 @@
     return found.slice(0, 4);
   }
 
+  // Same rule as wantedSides in api/topic.mjs: "only Ayurveda" / "modern science mat batao" hides Modern Science, and the
+  // other way round. Both sides when the question says neither.
+  const NO_MODERN = /\b(only|sirf|just|keval|bas)\s+(an?\s+)?(ayurved\w*|classical|shastra\w*)|\b(no|without|not|exclude|skip|bina)\s+(any\s+)?modern|\bmodern\s+(science\s+|research\s+|studies\s+)?(mat|nahi|nahin|nhi|na|not|ko\s+chhod\w*)\b/i;
+  const NO_AYURVEDA = /\b(only|sirf|just|keval|bas)\s+(the\s+)?(modern|science|scientific|research)\b|\b(no|without|not|exclude|skip|bina)\s+(any\s+)?ayurved\w*|\bayurved\w*\s+(mat|nahi|nahin|nhi|na|not)\b/i;
+  const DEPTH = /\b(deep|deeply|depth|in[- ]depth|details?|detailed|elaborat\w*|thorough\w*|explain (fully|completely|everything)|vistar|vistaar|vistrit|vishtar|poora|pura samjha\w*)\b|विस्तार|विस्तृत/i;
+  function wantedSides(question) {
+    const noModern = NO_MODERN.test(String(question || ""));
+    const noAyurveda = NO_AYURVEDA.test(String(question || ""));
+    return noModern && noAyurveda ? { ayurveda: true, modern: true } : { ayurveda: !noAyurveda, modern: !noModern };
+  }
+
   function appendAnswer(text, payload, question) {
     payload = payload || {};
+    // One side only when the reader asked for it: the other side's sources are left out before numbering.
+    const sides = wantedSides(question);
+    const citedVerseOnly = (sentence, p) => {
+      const nums = (sentence.match(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g) || []).flatMap((m) => m.slice(1, -1).split(/\s*[,–-]\s*/).map(Number));
+      const studiesCount = (p.sources || []).length;
+      return nums.length > 0 && nums.every((n) => n > studiesCount);
+    };
+    if (!sides.ayurveda) {
+      // Drop AyurParam's sentences that cite only verses, then the verses themselves.
+      text = String(text || "").split(/(?<=[.!?])\s+/).filter((t) => !citedVerseOnly(t, payload)).join(" ");
+      payload = { ...payload, classical_refs: [] };
+    }
+    if (!sides.modern) payload = { ...payload, sources: [] };
     const message = document.createElement("article");
     message.className = "drawer-message drawer-message--assistant";
     message.append(createAssistantAvatar());
@@ -385,9 +416,13 @@
       sentence.split(/(\[\d+(?:\s*[,–-]\s*\d+)*\])/).forEach((part) => {
         const cite = part.match(/^\[(.+)\]$/);
         if (!cite) { if (part) p.append(document.createTextNode(part)); return; }
-        cite[1].split(/\s*[,–-]\s*/).map(Number).filter((n) => byNumber.has(n)).forEach((n) => {
+        const known = cite[1].split(/\s*[,–-]\s*/).map(Number).filter((n) => byNumber.has(n));
+        // "[1, 2]": one pair of brackets, each number its own link.
+        if (known.length) p.append(document.createTextNode("["));
+        known.forEach((n, k) => {
+          if (k) p.append(document.createTextNode(", "));
           const entry = byNumber.get(n);
-          const mark = `[${entry.shown}]`;
+          const mark = `${entry.shown}`;
           if (entry.kind === "study") {
             const href = studyLink(entry.item);
             p.append(href ? anchorTo(href, mark, entry.item.title || "") : document.createTextNode(mark));
@@ -403,6 +438,7 @@
             p.append(button);
           }
         });
+        if (known.length) p.append(document.createTextNode("]"));
       });
       bubble.append(p);
     };
@@ -411,31 +447,34 @@
     const tidy = String(text || "").trim()
       .replace(/\s*\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g, (all, inner) => (inner.split(/\s*[,–-]\s*/).some((n) => byNumber.has(Number(n))) ? all : ""))
       .replace(/\s+([.,;:!?])/g, "$1");
-    const sentences = tidy ? tidy.split(/(?<=[.!?])\s+(?=[A-Z\[(])/) : [];
+    // Split into sentences; a "sentence" that is only a number ("0.") is model noise and is dropped.
+    const sentences = (tidy ? tidy.split(/(?<=[.!?])\s+(?=[A-Z\[(\d])/) : []).filter((s) => !/^\W*\d{1,3}\W*$/.test(s));
     const citesStudy = (s) => (s.match(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g) || []).some((m) => m.slice(1, -1).split(/\s*[,–-]\s*/)
       .some((n) => (byNumber.get(Number(n)) || {}).kind === "study"));
     const ayurveda = sentences.filter((s) => !citesStudy(s));
     const modern = sentences.filter(citesStudy);
     const numberOf = (kind, index) => [...byNumber.entries()].find(([, e]) => e.kind === kind && e.index === index)?.[0];
 
-    if (question) {
-      const q = document.createElement("p");
-      q.className = "drawer-answer-question";
-      const b = document.createElement("strong");
-      b.textContent = "Question: ";
-      q.append(b, document.createTextNode(question));
-      bubble.append(q);
-    }
-    label("Answer:", "drawer-answer-label");
+    // A chat answer: no "Question:" or "Answer:" labels (the question is already in the user's own bubble).
+    // The caution goes first, so it is read before the answer it is about rather than after it.
     if (payload && payload.model_status === "unchecked") label(UNCHECKED_ANSWER_NOTE, "drawer-unchecked");
 
-    label("According to Ayurveda:", "drawer-ref-head");
-    if (ayurveda.length) citedParagraph(ayurveda.join(" "));
+    if (sides.ayurveda) label("According to Ayurveda:", "drawer-ref-head drawer-ref-head--first");
+    const citesVerse = (s) => (s.match(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g) || []).some((m) => m.slice(1, -1).split(/\s*[,–-]\s*/)
+      .some((n) => (byNumber.get(Number(n)) || {}).kind === "verse"));
+    if (ayurveda.length && verses.length && !ayurveda.some(citesVerse)) {
+      // AyurParam wrote from the verses but put no number on them: say which verses it read, so every line has its source.
+      const nums = verses.slice(0, 6).map((v, i) => numberOf("verse", i)).filter(Boolean);
+      ayurveda.push(`This is AyurParam's reading of the verses [${nums.join(", ")}].`);
+    }
+    if (!sides.ayurveda) { /* nothing on the Ayurveda side */ }
+    else if (ayurveda.length) citedParagraph(ayurveda.join(" "));
     else if (verses.length) verses.slice(0, 3).forEach((v, i) => citedParagraph(`${[v.work, v.reference].filter(Boolean).join(", ")}${v.gist ? ` ${v.gist.charAt(0).toLowerCase()}${v.gist.slice(1)}`.replace(/\.$/, "") : " is the classical passage found for this question"} [${numberOf("verse", i)}].`));
     else label(searchDown ? SEARCH_DOWN : "No classical verse for this question was found in the sources that were searched.", "drawer-ref-lead");
 
-    label("According to Modern Science:", "drawer-ref-head");
-    if (modern.length) modern.forEach((s) => citedParagraph(s));
+    if (sides.modern) label("According to Modern Science:", `drawer-ref-head${sides.ayurveda ? "" : " drawer-ref-head--first"}`);
+    if (!sides.modern) { /* nothing on the Modern Science side */ }
+    else if ((sides.ayurveda ? modern : sentences).length) (sides.ayurveda ? modern : sentences).forEach((s) => citedParagraph(s));
     else if (studies.length) studies.slice(0, 3).forEach((s, i) => citedParagraph(`${STUDY_KIND_WORDS[studyKindOf(s)] || "A study"}${s.year ? ` (${s.year})` : ""} on this question: "${String(s.title || "").replace(/\.\s*$/, "")}" [${numberOf("study", i)}].`));
     else label(searchDown ? SEARCH_DOWN : noStudyLine(payload), "drawer-ref-lead");
 
@@ -1002,6 +1041,9 @@
     if (mentor && NEW_TOPIC.test(question.trim())) return "review";
     if (mentor) return "follow-up";
     if (RESEARCH_WORDS.test(question)) return "review";
+    // "only Ayurveda …", "explain deeply …": the reader wants an answer, not a research review.
+    const sides = wantedSides(question);
+    if (!sides.ayurveda || !sides.modern || DEPTH.test(question)) return "";
     const words = question.trim().split(/\s+/).length;
     if (askedForTopic && words <= 6 && !QUICK_START.test(question.trim())) return "review";
     return "";
@@ -1213,12 +1255,6 @@
     return { ...payload, ...reply, summary_pending: false };
   }
 
-  // api/chat.mjs runs AyurParam's answer past the sentence check and, when no sentence matches the retrieved passages,
-  // it withholds the text into model_text and writes MODEL_UNCHECKED_LINE into answer. This panel showed model_text and
-  // dropped that warning, so an answer the check had rejected was read as though the verses below supported it.
-  const UNCHECKED_ANSWER_NOTE =
-    "AyurParam wrote this answer, and it could not be checked against the verses and studies listed below. "
-    + "Those references may not support what it says.";
 
   // The AyurParam answer for the chat panel, in plain words; "" when there is none.
   function summaryText(reply) {
