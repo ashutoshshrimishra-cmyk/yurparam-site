@@ -532,3 +532,26 @@ describe("grounded answers through the proxy", () => {
     assert.ok(found.payload.answer.startsWith(GREETING_LINE));
   });
 });
+
+describe("chat handler, Brahma Muhurta (topic check on)", () => {
+  it("searches again when the first verses only share the word muhūrta, so brāhme muhūrta and wake-time studies are found", async () => {
+    const queries = [];
+    const fetchImpl = async (url, init) => {
+      const q = JSON.parse(init.body).question;
+      queries.push(q);
+      const body = /brāhme/.test(q)
+        ? { answer: "TEST", sources: [], classical_refs: [{ work: "Aṣṭāṅgahṛdayasaṃhitā", reference: "Ah.1.2.001a", text: "brāhme muhūrta uttiṣṭhet svastho rakṣārtham āyuṣaḥ |" }], findings: [] }
+        : /chronotype/.test(q)
+          ? { answer: "TEST", sources: [{ number: 1, title: "TEST chronotype and early awakening in adults" }], classical_refs: [], findings: [] }
+          : { answer: "TEST", sources: [{ number: 1, title: "TEST Brahmi and memory" }], classical_refs: [{ work: "Carakasaṃhitā", reference: "T 1.1", text: "muhūrtaṃ ca tataḥ sthitvā" }], findings: [] };
+      return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
+    };
+    const env = { AYURPARAM_RAG_API_URL: "https://example-rag.hf.space", AYURPARAM_RAG_TOKEN: "TEST-RAG-TOKEN" };
+    const res = await call(createChatHandler({ fetchImpl, connectGradio: fakeGradio(), env, logger: { ...silentLogger, info() {} } }),
+      { method: "POST", body: { data: ["What does Brahma Muhurta mean?"] } });
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.payload.classical_refs.map((r) => r.reference), ["Ah.1.2.001a"]);
+    assert.deepEqual(res.payload.sources.map((s) => s.title), ["TEST chronotype and early awakening in adults"]);
+    assert.ok(queries.length >= 3);
+  });
+});

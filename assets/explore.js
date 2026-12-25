@@ -309,6 +309,9 @@
     bubble.className = "drawer-answer";
     const { studies, verses, byNumber } = numberedSources(payload || {});
     const verseItems = [];
+    // The search itself did not answer: say that, not "nothing was found".
+    const searchDown = (payload || {}).research_status === "unavailable";
+    const SEARCH_DOWN = "The reference search did not answer this time, so nothing is listed. Please ask again in a minute.";
 
     if (String(text || "").trim()) {
       const p = document.createElement("p");
@@ -383,7 +386,7 @@
     } else {
       const none = document.createElement("p");
       none.className = "drawer-ref-lead";
-      none.textContent = "No classical verse was found for this question.";
+      none.textContent = searchDown ? SEARCH_DOWN : "No classical verse was found for this question.";
       bubble.append(none);
     }
     // Modern research side.
@@ -402,7 +405,7 @@
     } else {
       const none = document.createElement("p");
       none.className = "drawer-ref-lead";
-      none.textContent = "No modern study was found for this question.";
+      none.textContent = searchDown ? SEARCH_DOWN : "No modern study was found for this question.";
       bubble.append(none);
     }
 

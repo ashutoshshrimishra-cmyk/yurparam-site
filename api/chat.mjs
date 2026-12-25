@@ -636,7 +636,10 @@ async function modelSearchTerms(question, lane, env, connectGradio, logger, time
 async function completeLanes(question, result, rag, fetchImpl, env, connectGradio, logger, left) {
   if (result.emergency || result.rejected) return result;
   if (switchOff(env, "AYURPARAM_CLASSICAL_SECOND_PASS")) return mergeLanes(result);   // on unless set to 0/false/off/no
-  const plan = planPasses(question, result);
+  // Plan on what will be shown: verses or studies that the topic check drops later count as not found, so the
+  // second search still runs ("muhūrta" alone is on many pages that are not about Brahma Muhurta).
+  const shown = switchOff(env, "AYURPARAM_TOPIC_CHECK") ? result : keepOnTopicStudies(question, keepOnTopicVerses(question, result));
+  const plan = planPasses(question, { ...result, sources: shown.sources, classical_refs: shown.classical_refs });
   let classicalQ = plan.classical;
   let modernQ = plan.modern;
   if (!classicalQ && plan.wantsClassical && left() > 20_000) classicalQ = await modelSearchTerms(question, "classical", env, connectGradio, logger);

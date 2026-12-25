@@ -58,6 +58,8 @@ const SAME_TOPIC = {
   fenugreek: ["fenugr", "trigon"],
   dincharya: ["routine", "lifestyle", "dinach"],
   dinacharya: ["routine", "lifestyle", "dinach"],
+  // Brahma Muhurta: studies call it early rising, wake time or chronotype.
+  muhurt: ["muhurt", "chrono", "circad", "waking", "wake", "awaken", "sunris"],
   neend: ["sleep", "insomnia"]
 };
 
