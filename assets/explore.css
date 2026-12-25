@@ -2934,3 +2934,43 @@ img[src="assets/image.png"] {
 #research-view .plain-link { display: block; font-size: 12px; color: #2563eb; }
 .plain-empty { color: #64748b; list-style: none; }
 #research-gap[hidden], #lanes-board[hidden] { display: none !important; }
+
+/* plain-layout: hidden blocks stay hidden, and a one-line "Not found." never sits in the narrow icon or number column */
+#research-view .detail-grid[hidden], #research-view .detail-block[hidden], #ayurveda-view .detail-block[hidden] { display: none !important; }
+.check-list li.plain-empty, .study-list li.plain-empty, .dot-list li.plain-empty { display: block !important; padding-left: 0 !important; grid-template-columns: none !important; }
+.check-list li.plain-empty svg { display: none !important; }
+.study-list li.plain-empty::before, .dot-list li.plain-empty::before { content: none !important; }
+.drawer-message--writing p { font-style: italic; color: #64748b; }
+/* Chat text large enough to read on a phone and on a laptop */
+.drawer-message p { font-size: 16px !important; line-height: 1.6 !important; }
+.drawer-composer textarea { font-size: 17px !important; line-height: 1.45 !important; }
+.drawer-suggestions button { font-size: 14px !important; }
+@media (max-width: 640px) { .drawer-message p { font-size: 17px !important; } .drawer-composer textarea { font-size: 17px !important; } }
+/* Drag the chat's left edge to make it wider or narrower (computer screens only). */
+.chat-resize-handle { position: absolute; top: 0; bottom: 0; left: -5px; width: 10px; z-index: 1; cursor: ew-resize; touch-action: none; }
+.chat-resize-handle::after { content: ""; position: absolute; top: 50%; left: 3px; width: 4px; height: 44px; margin-top: -22px; border-radius: 3px; background: rgba(22, 103, 94, 0.35); opacity: 0; transition: opacity 150ms; }
+.chat-resize-handle:hover::after, .chat-resize-handle:focus-visible::after, body.chat-resizing .chat-resize-handle::after { opacity: 1; }
+body.chat-resizing, body.chat-resizing * { cursor: ew-resize !important; user-select: none !important; }
+body.chat-resizing .chat-drawer { transition: none !important; }
+.chat-launcher { z-index: 2; }
+@media (max-width: 760px) { .chat-resize-handle { display: none; } }
+
+/* Chat answers with their sources: [n] links, the two reference lists, verses that open in place. */
+.drawer-answer p { margin: 0 0 8px; white-space: pre-line; }
+.drawer-answer a { color: #0f6b5f; text-decoration: underline; text-underline-offset: 2px; word-break: break-word; }
+.drawer-answer p > a, .drawer-cite { font-size: 0.82em; vertical-align: super; margin: 0 1px; }
+.drawer-cite { border: 0; background: none; padding: 0; color: #0f6b5f; text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.82em; }
+.drawer-ref-head { margin: 12px 0 4px !important; font-weight: 700; color: #134e48; font-size: 15px !important; }
+.drawer-ref-lead { color: #475569; font-size: 15px !important; }
+.drawer-ref { margin: 2px 0; }
+.drawer-ref summary { cursor: pointer; color: #0f6b5f; font-size: 15px; line-height: 1.5; }
+.drawer-ref[open] summary { font-weight: 600; }
+.drawer-verse { margin: 4px 0 4px 14px !important; padding-left: 8px; border-left: 3px solid rgba(22, 103, 94, 0.3); font-style: italic; color: #334155; }
+.drawer-ref > a { display: inline-block; margin: 0 0 6px 14px; font-size: 14px; }
+.drawer-ref-list { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.5; }
+.drawer-ref-list li { margin: 2px 0; }
+
+/* Research mentor */
+.drawer-mentor-title { font-weight: 700; color: #0f4f47; margin-bottom: 4px !important; }
+.drawer-kind { color: #64748b; font-size: 13px; }
+.drawer-answer .drawer-typing-dots { display: inline-flex; margin: 4px 0 8px; }

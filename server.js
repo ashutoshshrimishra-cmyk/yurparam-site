@@ -170,6 +170,26 @@ function handleRequest(request, response) {
     return;
   }
 
+  if (pathname === "/api/health") {
+    void (async () => {
+      const { default: health } = await import("./api/health.mjs");
+      const adapted = { setHeader: (n, v) => { response.setHeader(n, v); return adapted; }, status: (c) => { response.statusCode = c; return adapted; },
+        json: (payload) => sendJson(response, response.statusCode || 200, payload) };
+      await health({ method: request.method }, adapted);
+    })();
+    return;
+  }
+
+  if (pathname === "/api/summary") {
+    void handleChatApi(request, response, "./api/summary.mjs");
+    return;
+  }
+
+  if (pathname === "/api/mentor") {
+    void handleChatApi(request, response, "./api/mentor.mjs");
+    return;
+  }
+
   if (pathname === "/api/literature") {
     void handleChatApi(request, response, "./api/literature.mjs");
     return;

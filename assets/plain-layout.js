@@ -8,7 +8,8 @@
  *     - Classical References: up to 5 verses, each with its work and verse reference
  *     - Classical sources used: work, count and licence on one line; long credits folded under "Credits"
  *   Contemporary Research Evidence (under the picture)
- *     - one plain line, Key Research Findings (up to 5, deduplicated), Retrieved Studies (title, journal, year, link)
+ *     - one plain line, Key Research Findings (up to 5, deduplicated), Retrieved Studies (title, journal, year, link);
+ *       nothing found -> the one line "Not found." and both blocks hidden
  *   Integrated Takeaway: the first sentence of the answer
  *   Research Gap & Future Directions: 2 or 3 plain, deduplicated lines; the card is hidden when there is nothing useful
  *
@@ -18,6 +19,8 @@
   "use strict";
   var D = document, W = window;
   var NOT_FOUND = "Not found.";
+  var WRITING_NOTE = "AyurParam is writing a simple explanation…";
+  var UNCHECKED_NOTE = "(Written by AyurParam. Not medical advice.)";
   var MAX_REFS = 5, MAX_FINDINGS = 5, MAX_STUDIES = 8, MAX_GAPS = 3;
 
   /* ---------- small helpers ---------- */
@@ -31,9 +34,23 @@
     if (text) n.textContent = text;
     return n;
   }
+  function icon(name) {
+    var NS = "http://www.w3.org/2000/svg";
+    var svg = D.createElementNS(NS, "svg");
+    svg.setAttribute("aria-hidden", "true");
+    var use = D.createElementNS(NS, "use");
+    use.setAttribute("href", "#icon-" + name);
+    svg.appendChild(use);
+    return svg;
+  }
   function clear(n) { while (n && n.firstChild) n.removeChild(n.firstChild); }
   function setText(id, value) { var n = byId(id); if (n) n.textContent = value; }
   function noCites(t) { return str(t).replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, "").replace(/\s+/g, " ").trim(); }
+  // Titles from journal records can carry markup such as <i>Prakriti</i> or &amp;: shown as plain text.
+  function plainTitle(t) {
+    return str(t).replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+      .replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+  }
   function noEmail(t) { return str(t).replace(/\s*\([^()]*@[^()]*\)/g, "").replace(/\S+@\S+/g, "").replace(/\s+/g, " ").trim(); }
   function safeUrl(u) { var t = str(u).trim(); return /^https:\/\//i.test(t) ? t : ""; }
   function firstSentence(t) { var m = str(t).match(/^.*?[.?!।](\s|$)/); return m ? m[0].trim() : str(t).trim(); }
@@ -55,7 +72,13 @@
   function listOf(container, items, makeItem) {
     if (!container) return;
     clear(container);
-    if (!items.length) { container.appendChild(el("li", "plain-empty", NOT_FOUND)); return; }
+    if (!items.length) {
+      var li = el("li", "plain-empty");
+      if (container.classList.contains("check-list")) { li.appendChild(icon("check")); li.appendChild(el("span", null, NOT_FOUND)); }
+      else li.textContent = NOT_FOUND;
+      container.appendChild(li);
+      return;
+    }
     items.forEach(function (it) { container.appendChild(makeItem(it)); });
   }
 
@@ -63,49 +86,76 @@
   function plainAnswer(d) {
     var claims = arr(d.grounded_claims).map(function (c) { return noCites(c && c.text); }).filter(Boolean);
     if (d.mode === "grounded_answer" && claims.length) return claims.join(" ");
+    // AyurParam's own text that the sentence check could not match word for word: shown, with a plain label.
+    if (d.model_status === "unchecked" && str(d.model_text).trim()) {
+      return noCites(d.model_text).split("\n").map(function (l) { return l.trim(); }).filter(Boolean).join(" ") + " " + UNCHECKED_NOTE;
+    }
     var a = str(d.answer).trim();
     if ((d.model_status === "not_working" || d.model_status === "unchecked") && a.indexOf("\n\n") >= 0) a = a.slice(a.indexOf("\n\n") + 2);
     if (/^Retrieved \d+ modern/i.test(a) || /retrieval result, not a generated summary/i.test(a)) {
       var f = findings(d);
       var refs = arr(d.classical_refs).length;
       var bits = [];
-      if (refs) bits.push(refs + " classical verse(s) on this topic are listed below.");
-      if (f.length) bits.push("Modern research, in short: " + f[0]);
+      // The server's plain line about the verses (built from the words they use); else just how many there are.
+      if (str(d.verse_summary).trim()) bits.push(str(d.verse_summary).trim());
+      else if (refs) bits.push(refs + (refs === 1 ? " classical verse on this topic is" : " classical verses on this topic are") + " listed below.");
+      var n = arr(d.sources).length || f.length;
+      if (n) bits.push("Modern research: " + n + (n === 1 ? " study" : " studies") + " on this topic found; see the list below.");
+      else bits.push("Modern research: no study on this topic was found.");
       a = bits.join(" ");
     }
+    // Lines meant for the developer, never for the reader.
+    a = a.split("\n").filter(function (line) { return !/^Ask again in a minute/i.test(line.trim()); }).join("\n");
     a = a.split("\n").map(noCites).filter(Boolean).join(" ");
     if (d.mode === "model" && a) a += " (General background, not checked against sources.)";
-    return a || NOT_FOUND;
+    var nothing = !arr(d.sources).length && !arr(d.classical_refs).length;
+    if (d.summary_pending && nothing) return WRITING_NOTE;   // no "Not found." while AyurParam is still writing
+    if (d.summary_pending && a) a += " " + WRITING_NOTE;
+    return a || (d.summary_pending ? WRITING_NOTE : NOT_FOUND);
   }
 
+  // A sentence quoted from a case report ("Case 3: The patient reported ...") is not shown as a finding.
+  var CASE_TEXT = /^\W*(case\s*\d*\s*[:.-]|the patient|a patient|patient (was|had|reported|presented))|\b(he|she) (reported|presented|complained)\b/i;
   function findings(d) {
-    return dedupe(arr(d.findings).map(function (f) { return noCites(f && f.text); }).filter(Boolean)).slice(0, MAX_FINDINGS);
+    return dedupe(arr(d.findings).map(function (f) { return plainTitle(noCites(f && f.text)); })
+      .filter(function (t) { return t && !CASE_TEXT.test(t); })).slice(0, MAX_FINDINGS);
   }
 
   /* ---------- research gaps in plain words ---------- */
   var GAP_WORDS = [
-    [/randomi[sz]ed|controlled trial|meta-analysis|systematic review/i, "No strong study, such as a randomised trial, has tested this yet."],
-    [/classical passage|classical verse/i, "No classical verse was found that explains this idea."],
-    [/intervention|exposure/i, "The studies found do not clearly say what was given or tested."],
-    [/outcome/i, "The studies found do not clearly report their results."],
+    [/randomi[sz]ed|controlled trial|meta-analysis|systematic review/i, "No strong study, such as a randomised trial, has tested this yet.", "studies"],
+    [/^no classical (passage|verse)/i, "No classical verse was found that explains this idea.", "classical"],
+    [/intervention|exposure/i, "The studies found do not clearly say what was given or tested.", "studies"],
+    [/outcome/i, "The studies found do not clearly report their results.", "studies"],
     [/no modern study|research gap/i, "No modern study on this exact topic was found yet."],
-    [/human/i, "Most of what was found was not tested in people."]
+    [/human/i, "Most of what was found was not tested in people.", "studies"]
   ];
   // Notes about the search itself, not gaps in research.
   var NOT_A_GAP = /matched a word of the question|not shown|licence|not cleared|withheld|could not be reached|retriev(ed|al) (for|depth)|searched sources|index/i;
 
+  // A gap line must not contradict the page: no "no classical verse" line when verses are shown, and no line about the
+  // quality of studies when no study is shown (then one line says that no study was found).
   function plainGaps(d) {
-    if (!arr(d.sources).length && !arr(d.classical_refs).length) return [];
+    var hasStudies = arr(d.sources).length > 0, hasVerses = arr(d.classical_refs).length > 0;
+    if (!hasStudies && !hasVerses) return [];
     var raw = arr(d.gaps).map(str).concat(arr(d.gap_candidates).map(function (c) { return str(c && c.statement); }));
     var out = [];
     raw.forEach(function (g) {
       g = g.trim();
       if (!g) return;
       for (var i = 0; i < GAP_WORDS.length; i++) {
-        if (GAP_WORDS[i][0].test(g)) { out.push(GAP_WORDS[i][1]); return; }
+        if (GAP_WORDS[i][0].test(g)) {
+          var about = GAP_WORDS[i][2];
+          if (about === "classical" && hasVerses) return;
+          if (about === "studies" && !hasStudies) return;
+          out.push(GAP_WORDS[i][1]);
+          return;
+        }
       }
+      if (/classical/i.test(g) && hasVerses && /^no |not (found|retrieved)/i.test(g)) return;
       if (!NOT_A_GAP.test(g) && g.length <= 160) out.push(noCites(g));
     });
+    if (!hasStudies) out.unshift("No modern study on this exact topic was found yet.");
     return dedupe(out).slice(0, MAX_GAPS);
   }
 
@@ -139,6 +189,9 @@
     }
 
     var list = q1("#ayurveda-view .dot-list");
+    // With no verse, one "Not found." under Classical References is enough: the "sources used" block is hidden.
+    var usedBlock = list && list.closest ? list.closest(".detail-block") : null;
+    if (usedBlock) usedBlock.hidden = !arr(d.classical_refs).length;
     var seen = {}, order = [];
     arr(d.classical_refs).forEach(function (r) {
       if (!r) return;
@@ -166,17 +219,27 @@
     var head = q1("#research-view .summary-copy h2");
     var lead = q1("#research-view .summary-copy p");
     if (head) head.textContent = "Contemporary research";
-    if (lead) lead.textContent = f.length ? f[0] : (sources.length ? sources.length + " study(ies) found; see the list below." : NOT_FOUND);
+    // One short line here; the findings themselves are listed once, below.
+    if (lead) lead.textContent = sources.length ? sources.length + (sources.length === 1 ? " study" : " studies") + " on this topic found." + (f.length ? " The main findings are listed below." : " Their titles are listed below.") : NOT_FOUND;
+    // Nothing found: the one "Not found." line above is all; the findings and studies blocks are hidden, so no empty
+    // numbered item and no squeezed text. Studies without findings: only the findings block is hidden.
+    var grid = q1("#research-view .detail-grid--research");
+    if (grid) grid.hidden = !sources.length;
+    var findBlock = q1("#research-view .check-list");
+    findBlock = findBlock && findBlock.closest ? findBlock.closest(".detail-block") : null;
+    if (findBlock) findBlock.hidden = !f.length;
 
+    // The list is a two-column grid (icon, text): each row needs its icon, or the text falls into the narrow icon column.
     listOf(q1("#research-view .check-list"), f, function (text) {
       var li = el("li");
+      li.appendChild(icon("check"));
       li.appendChild(el("span", null, text));
       return li;
     });
     listOf(q1("#research-view .study-list"), sources.slice(0, MAX_STUDIES), function (s) {
       var li = el("li");
       li.appendChild(el("strong", null, [str(s.journal), s.year ? String(s.year) : ""].filter(Boolean).join(" \u00b7 ") || "Study"));
-      li.appendChild(el("span", null, str(s.title)));
+      li.appendChild(el("span", null, plainTitle(s.title)));
       var url = safeUrl(s.url);
       if (url) {
         var a = el("a", "plain-link", "Open study");
@@ -191,7 +254,7 @@
 
   function renderTakeaway(d) {
     var a = plainAnswer(d);
-    setText("takeawayText", a === NOT_FOUND ? NOT_FOUND : firstSentence(a));
+    setText("takeawayText", a === NOT_FOUND || a === WRITING_NOTE ? NOT_FOUND : firstSentence(a));
   }
 
   function renderGaps(d) {

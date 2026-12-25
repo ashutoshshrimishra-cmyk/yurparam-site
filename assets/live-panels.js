@@ -4,11 +4,12 @@
  */
 (function () {
   "use strict";
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
   var W = window, D = document;
   var NOTE = "font-size:12px;color:#64748b;margin-top:8px;line-height:1.45;overflow-wrap:anywhere;";
   var ASK = "Ask a question to begin";
   var WAIT = "Appears after you ask a question";
-  var NO_CLASSICAL = "No classical passage was found for this question.";
+  var NO_CLASSICAL = "No classical verse was found for this question.";
   var NO_MODERN = "No modern study was retrieved for this question.";
   var NO_GAP = "No research gap was derived for this question.";
   var NO_GAP_NOTE = "This means the rules found none in the retrieved records. It was not found in the searched sources; that does not mean no research exists.";
@@ -298,9 +299,9 @@
     var held = Number(d.meta && d.meta.classical_withheld_by_licence) || 0;
     setText("ayuPanelTitle", q);
     var lead = refs.length
-      ? refs.length + " classical passage(s) from " + worksOf(refs).length + " work(s), each shown with its reference and licence."
+      ? plural(refs.length, "classical verse", "classical verses") + " from " + plural(worksOf(refs).length, "work", "works") + ", each shown with its reference and licence."
       : NO_CLASSICAL;
-    if (held > 0) lead += " " + held + " more passage(s) are withheld pending licence review.";
+    if (held > 0) lead += " " + plural(held, "more verse is", "more verses are") + " not shown yet.";
     setText("ayuPanelLead", lead);
     var g = byId("ayuGrid");
     if (!g) return;
@@ -394,7 +395,7 @@
     var refs = arr(d.classical_refs).filter(Boolean), sources = arr(d.sources).filter(Boolean);
     var matrix = d.evidence_matrix && Array.isArray(d.evidence_matrix.studies) ? d.evidence_matrix.studies.filter(Boolean) : [];
     var bridges = arr(d.concept_bridges).filter(Boolean), tt = tierText(d.meta);
-    setText("evSmall1", refs.length ? refs.length + " passage(s) \u00b7 " + shorten(worksOf(refs).join(", "), 90) : (withheldCount(d) ? "Found, but not cleared for public display" : "No passage found"));
+    setText("evSmall1", refs.length ? plural(refs.length, "verse", "verses") + " \u00b7 " + shorten(worksOf(refs).join(", "), 90) : (withheldCount(d) ? "Found, but not cleared for public display" : "No passage found"));
     setText("evSmall2", (tt || "Evidence strength not reported") + " \u00b7 " + bridges.length + " approved concept bridge(s)");
     var designs = matrix.length
       ? countBy(matrix.map(function (s) { return s.design || s.study_design || s.study_type; }))
@@ -451,7 +452,7 @@
     [
       ["Evidence strength", (tt ? tt + ". " : "") + sources.length + " record(s) displayed."],
       ["What the sources report", first ? "\u201c" + shorten(first.text, 260) + "\u201d" + (first.source ? " [source " + first.source + "]" : "") : NO_FINDING],
-      ["Classical grounding", refs.length ? refs.length + " classical passage(s) from " + shorten(worksOf(refs).join(", "), 120) + "." : NO_CLASSICAL],
+      ["Classical grounding", refs.length ? plural(refs.length, "classical verse", "classical verses") + " from " + shorten(worksOf(refs).join(", "), 120) + "." : NO_CLASSICAL],
       ["Research gap candidate", gap ? gap + " (candidate \u2014 needs expert review)" : NO_GAP]
     ].forEach(function (it, i) { list.appendChild(takeawayItem(list, i + 1, it[0], it[1])); });
   }

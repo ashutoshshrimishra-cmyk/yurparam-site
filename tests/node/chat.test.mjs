@@ -12,7 +12,7 @@ import {
   readRagConfig,
   sanitizeResearch
 } from "../../api/chat.mjs";
-import { GREETING_LINE, SUGGESTED_QUESTIONS } from "../../api/topic.mjs";
+import { GREETING_LINE, SUGGESTED_QUESTIONS, suggestionsFor } from "../../api/topic.mjs";
 
 function fakeResponse() {
   const res = {
@@ -53,7 +53,8 @@ const noFetch = async () => {
   throw new Error("fetch must not be called in clinical mode");
 };
 
-const RAG_ENV = { AYURPARAM_RAG_API_URL: "https://example-rag.hf.space", AYURPARAM_RAG_TOKEN: "TEST-RAG-TOKEN" };
+// The topic check is on by default; these tests use TEST titles that name no topic, so they switch it off.
+const RAG_ENV = { AYURPARAM_RAG_API_URL: "https://example-rag.hf.space", AYURPARAM_RAG_TOKEN: "TEST-RAG-TOKEN", AYURPARAM_TOPIC_CHECK: "0", AYURPARAM_CLASSICAL_SECOND_PASS: "0" };
 const RAG_BODY = {
   answer: "Retrieved 1 modern study and 1 classical passage; see the sources below.",
   sources: [{ number: 1, title: "TEST trial", journal: "TEST J", year: 2024, study_type: "rct", url: "https://europepmc.org/article/MED/1",
@@ -174,8 +175,13 @@ describe("chat handler, clinical Space (no AYURPARAM_RAG_API_URL)", () => {
     const res = await call(handler, { method: "POST", body: { data: ["Hello"] } });
     assert.equal(res.statusCode, 200);
     assert.match(res.payload.answer, /AyurParam/);
-    assert.equal(res.payload.mode, "model");
+    assert.equal(res.payload.mode, "greeting");
     assert.equal(calls.length, 0);
+    for (const word of ["hiiii", "Hii!!", "hey there", "Good morning", "helloooo"]) {
+      const again = await call(handler, { method: "POST", body: { data: [word] } });
+      assert.equal(again.payload.mode, "greeting", word);
+      assert.ok(again.payload.suggestions.length >= 3);
+    }
   });
 
   it("does not treat a real Hindi question that starts with a greeting as a greeting", async () => {
@@ -303,7 +309,7 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     assert.equal(calls[0].url, "https://example-rag.hf.space/search");
     assert.deepEqual(JSON.parse(calls[0].options.body), { question: "Brahma Muhurta" });
     assert.equal(calls[0].options.headers.Authorization, "Bearer TEST-RAG-TOKEN");
-    assert.deepEqual(Object.keys(res.payload), ["mode", "answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "withheld_records", "search_log", "emergency", "lanes"]);
+    assert.deepEqual(Object.keys(res.payload), ["mode", "answer", "sources", "classical_refs", "findings", "gaps", "gap_candidates", "concept_bridges", "withheld_records", "search_log", "emergency", "lanes", "verse_summary", "suggestions"]);
     assert.equal(res.payload.mode, "retrieval_only");
     assert.deepEqual(res.payload.lanes, { modern: { count: 1, second_pass: false, searched_as: null }, classical: { count: 1, second_pass: false, searched_as: null } });
     assert.equal(res.payload.emergency, null);
@@ -345,7 +351,7 @@ describe("chat handler, research API (AYURPARAM_RAG_API_URL set)", () => {
     const res = await call(createChatHandler({ fetchImpl: ragFetch({ body }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger }),
       { method: "POST", body: { data: ["xyz unknown"] } });
     assert.deepEqual(res.payload, { ...body, gap_candidates: [], concept_bridges: [], withheld_records: null, search_log: null, mode: "retrieval_only", emergency: null,
-      suggestions: SUGGESTED_QUESTIONS,
+      suggestions: suggestionsFor("xyz unknown"),
       lanes: { modern: { count: 0, second_pass: false, searched_as: null }, classical: { count: 0, second_pass: false, searched_as: null } } });
   });
 
@@ -519,6 +525,10 @@ describe("grounded answers through the proxy", () => {
     const searched = [];
     const res = await ask(async (url, options) => { searched.push(JSON.parse(options.body).question); return new Response(JSON.stringify({ answer: "", sources: [], classical_refs: [], findings: [], gaps: [] }), { status: 200 }); }, GROUNDED_ENV, "Namaste!");
     assert.equal(searched[0], "Namaste");
-    assert.ok(res.payload.answer.startsWith(GREETING_LINE));
+    assert.equal(res.payload.mode, "greeting");   // nothing found: the friendly reply, not "Not found."
+    assert.match(res.payload.answer, /^Namaste! I am AyurParam/);
+    const found = await ask(async () => new Response(JSON.stringify({ answer: "Retrieved 0 modern studies and 1 classical passage; see the sources below. This is a retrieval result, not a generated summary.", sources: [],
+      classical_refs: [{ work: "TESTWORK", reference: "T 1", text: "TEST namaskāra", licence: "CC" }], findings: [], gaps: [] }), { status: 200 }), GROUNDED_ENV, "namaste");
+    assert.ok(found.payload.answer.startsWith(GREETING_LINE));
   });
 });
