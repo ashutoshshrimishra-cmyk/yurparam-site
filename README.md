@@ -117,7 +117,7 @@ Set in Vercel → Settings → Environment Variables. Variables apply at deploy 
 | Variable | Purpose |
 |---|---|
 | `AYURPARAM_RAG_API_URL` | HTTPS URL of the retrieval API |
-| `AYURPARAM_CHAT_API_URL` | AyurParam Space endpoint |
+| `AYURPARAM_CHAT_API_URL` | AyurParam Space endpoint. A temporary notebook link (`https://….gradio.live`) also works: the proxy tries `/chat`, then `/research`, then `/predict` (question, sources). The link changes when the notebook restarts; then set it again and redeploy. |
 | `HF_TOKEN` | read token for the AyurParam Space |
 | `AYURPARAM_MODEL_WRITES_ANSWER` | `1` lets AyurParam write the answer |
 | `AYURPARAM_TOPIC_CHECK` | on unless `0`; drops off-topic studies |
