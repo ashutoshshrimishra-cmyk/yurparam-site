@@ -2942,7 +2942,15 @@ img[src="assets/image.png"] {
 .study-list li.plain-empty::before, .dot-list li.plain-empty::before { content: none !important; }
 .drawer-message--writing p { font-style: italic; color: #64748b; }
 /* Chat text large enough to read on a phone and on a laptop */
-.drawer-message p { font-size: 14px !important; line-height: 1.55 !important; }
-.drawer-composer textarea { font-size: 15px !important; }
-.drawer-suggestions button { font-size: 13px !important; }
-@media (max-width: 640px) { .drawer-message p { font-size: 15px !important; } .drawer-composer textarea { font-size: 16px !important; } }
+.drawer-message p { font-size: 16px !important; line-height: 1.6 !important; }
+.drawer-composer textarea { font-size: 17px !important; line-height: 1.45 !important; }
+.drawer-suggestions button { font-size: 14px !important; }
+@media (max-width: 640px) { .drawer-message p { font-size: 17px !important; } .drawer-composer textarea { font-size: 17px !important; } }
+/* Drag the chat's left edge to make it wider or narrower (computer screens only). */
+.chat-resize-handle { position: absolute; top: 0; bottom: 0; left: -5px; width: 10px; z-index: 1; cursor: ew-resize; touch-action: none; }
+.chat-resize-handle::after { content: ""; position: absolute; top: 50%; left: 3px; width: 4px; height: 44px; margin-top: -22px; border-radius: 3px; background: rgba(22, 103, 94, 0.35); opacity: 0; transition: opacity 150ms; }
+.chat-resize-handle:hover::after, .chat-resize-handle:focus-visible::after, body.chat-resizing .chat-resize-handle::after { opacity: 1; }
+body.chat-resizing, body.chat-resizing * { cursor: ew-resize !important; user-select: none !important; }
+body.chat-resizing .chat-drawer { transition: none !important; }
+.chat-launcher { z-index: 2; }
+@media (max-width: 760px) { .chat-resize-handle { display: none; } }
