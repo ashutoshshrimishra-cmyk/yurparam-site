@@ -13,10 +13,10 @@ function load() {
 }
 
 describe("chat drawer: what it says when no study is listed", () => {
-  it("says nothing was found only when nothing was found", () => {
+  it("says only that the searched sources held none, never that no research exists", () => {
     const noStudyLine = load();
     assert.equal(noStudyLine({ search_stats: { studies_found: 0, studies_shown: 0, studies_off_topic: 0, passages_found: 4 } }),
-      "No modern study was found for this question.");
+      "No modern study for this question was found in the sources that were searched.");
   });
 
   it("says so when one study was found and set aside", () => {
@@ -36,7 +36,7 @@ describe("chat drawer: what it says when no study is listed", () => {
   it("falls back to the plain sentence when the payload carries no counts", () => {
     const noStudyLine = load();
     for (const payload of [undefined, null, {}, { search_stats: null }, { search_stats: { studies_off_topic: "2" } }]) {
-      assert.equal(noStudyLine(payload), "No modern study was found for this question.", JSON.stringify(payload));
+      assert.equal(noStudyLine(payload), "No modern study for this question was found in the sources that were searched.", JSON.stringify(payload));
     }
   });
 });
