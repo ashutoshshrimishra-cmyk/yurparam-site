@@ -54,7 +54,20 @@ export function createHealthHandler({ fetchImpl = globalThis.fetch, env = proces
       }
     }
     try {
-      out.model = { kind: modelKind(readChatConfig(env).apiUrl), hf_token_set: Boolean(String(env.HF_TOKEN || "").trim()) };
+      const apiUrl = new URL(readChatConfig(env).apiUrl);
+      // The first 6 letters of the link name only, so the owner can see which notebook link is set, not the address.
+      out.model = { kind: modelKind(apiUrl.href), link_starts_with: apiUrl.hostname.split(".")[0].slice(0, 6), hf_token_set: Boolean(String(env.HF_TOKEN || "").trim()) };
+      const started = Date.now();
+      try {
+        const token = apiUrl.hostname.endsWith(".hf.space") ? String(env.HF_TOKEN || "").trim() : "";
+        const response = await fetchImpl(`${apiUrl.origin}/config`, { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: AbortSignal.timeout(10000) });
+        out.model.status = response.status;
+        out.model.reachable = response.ok;
+      } catch (error) {
+        out.model.reachable = false;
+        out.model.problem = error?.name === "TimeoutError" ? "no answer within 10 s" : "could not connect (the notebook link may have changed)";
+      }
+      out.model.ms = Date.now() - started;
     } catch (error) {
       out.model = { problem: error.message };
     }

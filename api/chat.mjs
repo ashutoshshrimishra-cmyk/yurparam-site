@@ -470,8 +470,11 @@ export function withGlossary(question, original = question) {
 // A small model can fall into a loop ("1. What is X? 2. Why is X important? ..." again and again). Keep the answer up to the
 // first sentence that repeats, drop the questions it writes to itself, and keep at most 6 sentences.
 export function tidyModelText(text) {
-  const flat = String(text ?? "").replace(/\r/g, "").replace(/\s+/g, " ").trim();
+  let flat = String(text ?? "").replace(/\r/g, "").replace(/\s+/g, " ").trim();
   if (!flat) return "";
+  // Subtitle-style junk ("000000", "00:47:56.7"): everything from there on is dropped.
+  const junk = flat.search(/\s\d{5,}(?:\s|$)|\b\d{1,2}:\d{2}:\d{2}/);
+  if (junk > 0) flat = flat.slice(0, junk).trim();
   // A word or short phrase said three times in a row ("Sahadevi, Sahadevi, Sahadevi"): the text is cut before it.
   const loop = flat.match(/(^|[\s,;:(])((?:[\p{L}\p{M}\d'-]+\s*){1,4}?)(?:[\s,;]+\2){2,}/u);
   const cutText = loop ? flat.slice(0, loop.index).replace(/[\s,;:(]+$/, "") : flat;
@@ -515,7 +518,23 @@ async function predictAny(client, message, question, sources) {
       last = error;
     }
   }
-  throw last;
+  // A notebook app with another endpoint name: ask the app which endpoints it has and use the one that takes a
+  // question (or a message), so a new notebook link needs only the new address.
+  const found = await findEndpoint(client);
+  if (!found) throw last;
+  const value = { question, sources, message, query: question, prompt: message, text: message, context: sources };
+  const args = Object.fromEntries(found.params.map((param, index) => [param, value[param] ?? (index === 0 ? question : sources)]));
+  return client.predict(found.name, args);
+}
+
+async function findEndpoint(client) {
+  if (typeof client?.view_api !== "function") return null;
+  let info;
+  try { info = await client.view_api(); } catch { return null; }
+  const endpoints = Object.entries(info?.named_endpoints || {})
+    .map(([name, spec]) => ({ name, params: (spec?.parameters || []).map((p) => String(p?.parameter_name || p?.label || "").toLowerCase()) }))
+    .filter((endpoint) => endpoint.params.length);
+  return endpoints.find((e) => e.params.includes("question")) || endpoints.find((e) => e.params.includes("message")) || endpoints[0] || null;
 }
 
 // One call to the AyurParam Space. The Space exposes the Gradio endpoint /chat (a single `message`); /research
