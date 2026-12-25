@@ -439,6 +439,24 @@ ${ask}
 उत्तर / Answer:`;
 }
 
+// The Space exposes /chat (one `message`). A notebook app (for example a temporary *.gradio.live link) may expose
+// /research or, for a plain gr.Interface, /predict, both with `question` and `sources`. The next name is tried only when
+// the app says it has no endpoint of that name.
+const NO_ENDPOINT = /no endpoint matching/i;
+async function predictAny(client, message, question, sources) {
+  const tries = [["/chat", { message }], ["/research", { question, sources }], ["/predict", { question, sources }]];
+  let last;
+  for (const [name, args] of tries) {
+    try {
+      return await client.predict(name, args);
+    } catch (error) {
+      if (!NO_ENDPOINT.test(error?.message || "")) throw error;
+      last = error;
+    }
+  }
+  throw last;
+}
+
 // One call to the AyurParam Space. The Space exposes the Gradio endpoint /chat (a single `message`); /research
 // (question + sources) is tried only if a Space reports no /chat. The HF token goes to *.hf.space only.
 async function callResearchModel(question, sources, env, connectGradio, timeoutMs) {
@@ -449,14 +467,7 @@ async function callResearchModel(question, sources, env, connectGradio, timeoutM
   try {
     const work = (async () => {
       const client = await connectGradio(new URL(config.apiUrl).origin, options);
-      let out;
-      try {
-        out = await client.predict("/chat", { message: researchMessage(question, sources) });
-      } catch (firstError) {
-        if (!/No endpoint matching/i.test(firstError?.message || "")) throw firstError;
-        out = await client.predict("/research", { question, sources });
-      }
-      return out?.data?.[0];
+      return (await predictAny(client, researchMessage(question, sources), question, sources))?.data?.[0];
     })();
     work.catch(() => {}); // a late failure after the deadline must not become an unhandled rejection
     const deadline = new Promise((_, reject) => {
@@ -729,13 +740,7 @@ export function createChatHandler({
       const work = (async () => {
         const options = hfToken ? { token: hfToken, hf_token: hfToken } : {};
         const client = await connectGradio(new URL(config.apiUrl).origin, options);
-        let result;
-        try {
-          result = await client.predict("/chat", { message: question });
-        } catch (firstError) {
-          if (!/No endpoint matching/i.test(firstError?.message || "")) throw firstError;
-          result = await client.predict("/research", { question, sources: "" });
-        }
+        const result = await predictAny(client, question, question, "");
         const value = result?.data?.[0];
         if (typeof value !== "string" || !value.trim()) throw new UpstreamError("Gradio returned no answer");
         return value.trim();
