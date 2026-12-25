@@ -789,3 +789,46 @@ describe("a question asked in the plural still finds its own topic", () => {
     assert.equal(out.search_stats.studies_off_topic, 1);
   });
 });
+
+describe("AyurParam names a chapter the search never retrieved", () => {
+  // A scholar's test asked which text describes Shatkriyakala. The answer said "Charaka Chikitsasthana, Chapter 15,
+  // verses 10-11" with full confidence. That chapter is about grahaṇī, and nothing had been retrieved to support it.
+  // A wrong chapter is checkable, so it costs more trust than no chapter at all.
+  const INVENTED = "Shatkriyakala is described in Charaka Samhita, Chikitsasthana, Chapter 15, verses 10-11.";
+  const make = ({ search, gradio, env = {} }) => createChatHandler({
+    fetchImpl: fakeRag({ search }), connectGradio: fakeGradio(gradio),
+    env: { ...RAG_ENV, ...MODEL_ON, ...env }, logger: silentLogger
+  });
+
+  it("is taken out of the text that travels to the page", async () => {
+    const handler = make({ search: () => body({ classical: 1 }), gradio: { answer: INVENTED } });
+    const res = await call(handler, "shatkriyakala stages");
+    assert.equal(res.statusCode, 200);
+    const shown = `${res.payload.model_text || ""} ${res.payload.answer || ""}`;
+    assert.ok(!/Chapter 15|15\.10|verses 10/.test(shown), `no chapter or verse number survives: ${shown}`);
+    assert.ok(/reference removed/.test(res.payload.model_text || ""), "and its place is marked, not silently closed up");
+  });
+
+  it("is said, so the page does not just quietly lose it", async () => {
+    const handler = make({ search: () => body({ classical: 1 }), gradio: { answer: INVENTED } });
+    const res = await call(handler, "shatkriyakala stages");
+    assert.ok((res.payload.gaps || []).some((g) => /named a classical reference that the search did not retrieve/.test(String(g))),
+      `the gaps should say a reference was taken out: ${JSON.stringify(res.payload.gaps)}`);
+  });
+
+  it("is taken out when nothing at all was retrieved, where every number is the model's own", async () => {
+    const handler = make({ search: () => body({}), gradio: { answer: INVENTED } });
+    const res = await call(handler, "shatkriyakala stages");
+    assert.equal(res.payload.mode, "model");
+    assert.ok(!/Chapter 15/.test(res.payload.answer || ""), res.payload.answer);
+    assert.ok((res.payload.gaps || []).some((g) => /did not retrieve/.test(String(g))));
+  });
+
+  it("leaves an answer that names no chapter exactly as it was", async () => {
+    const plain = "The three doshas are Vata, Pitta and Kapha.";
+    const handler = make({ search: () => body({}), gradio: { answer: plain } });
+    const res = await call(handler, "three doshas");
+    assert.equal(res.payload.answer, plain);
+    assert.ok(!(res.payload.gaps || []).some((g) => /did not retrieve/.test(String(g))));
+  });
+});
