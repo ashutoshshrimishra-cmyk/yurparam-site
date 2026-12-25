@@ -753,3 +753,39 @@ describe("AyurParam answer in a second request (/api/summary)", () => {
     assert.equal(planPasses("Dinacharya ke niyam kya hain?", { sources: [], classical_refs: [{ text: "niyamātmikā" }] }).classical, "dinacaryā");
   });
 });
+
+describe("a question asked in the plural still finds its own topic", () => {
+  // Live /api/chat for "What are the three doshas in Ayurveda?" set all three retrieved studies aside as being about
+  // another topic. One of them was "Development of a reliable Dosha self-assessment questionnaire". The stem was cut at
+  // more than six characters, so the six-letter "doshas" kept its s and no longer matched the singular in the title.
+  it("keeps a study whose title names the topic in the singular", () => {
+    const sources = [{ number: 1, title: "Development of a reliable Dosha self-assessment questionnaire" }];
+    const out = keepOnTopicStudies("What are the three doshas in Ayurveda?", { sources, classical_refs: [], findings: [], gaps: [] });
+    assert.equal(out.sources.length, 1, "the paper that names doshas is not about another topic");
+    assert.ok(!(out.gaps || []).some((g) => /No modern study on this topic/.test(g)), "and no gap line claims none was found");
+  });
+
+  it("drops the plural ending on the short Sanskrit terms that are usually asked that way", () => {
+    for (const [asked, want] of [["doshas", "dosha"], ["dhatus", "dhatu"], ["gunas", "guna"], ["nadis", "nadi"], ["malas", "mala"]]) {
+      assert.ok(topicStems(`What are the ${asked}?`).includes(want), `${asked} should search for ${want}`);
+    }
+  });
+
+  it("leaves a singular that ends in s alone", () => {
+    // ojas and rasas are not plurals; four letters or fewer keep their ending.
+    assert.deepEqual(topicStems("What is ojas in Ayurveda?"), ["ojas"]);
+  });
+
+  it("does not treat a count as the topic", () => {
+    const stems = topicStems("What are the three doshas in Ayurveda?");
+    assert.ok(!stems.includes("three"), "a paper that merely says three is not on topic");
+    assert.deepEqual(stems, ["dosha"]);
+  });
+
+  it("still sets aside a study that genuinely names another topic", () => {
+    const sources = [{ number: 1, title: "A trial of turmeric for knee pain" }];
+    const out = keepOnTopicStudies("What are the three doshas in Ayurveda?", { sources, classical_refs: [], findings: [], gaps: [] });
+    assert.equal(out.sources.length, 0);
+    assert.equal(out.search_stats.studies_off_topic, 1);
+  });
+});
