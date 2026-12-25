@@ -874,13 +874,31 @@ export function createChatHandler({
             const onTopic = switchOff(env, "AYURPARAM_TOPIC_CHECK")
               ? { sources: pubmed.studies, findings: pubmed.findings }
               : keepOnTopicStudies(searchFor, { ...lanes, sources: pubmed.studies, findings: pubmed.findings, gaps: [] });
-            if ((onTopic.sources || []).length) {
+            const kept = onTopic.sources || [];
+            const setAside = (onTopic.gaps || []).filter((g) => /study\(ies\) matched a word of the question/.test(String(g)));
+            if (kept.length) {
+              // The index lane has already said "no modern study on this topic" and counted what it set aside. PubMed
+              // then answered, so both lines are about a search that has been superseded: left in, the page shows a
+              // study and denies finding one in the same breath, and the count disagrees with search_stats.
+              const fromIndex = (g) => /^No modern study on this topic was found in the index/.test(g)
+                || /^\d+ study\(ies\) matched a word of the question but were about another topic/.test(g);
               lanes = {
                 ...lanes,
-                sources: onTopic.sources,
+                sources: kept,
                 findings: [...(lanes.findings || []), ...(onTopic.findings || [])],
+                gaps: [...(lanes.gaps || []).filter((g) => !fromIndex(String(g))), ...setAside],
                 ...(onTopic.search_stats ? { search_stats: onTopic.search_stats } : {}),
                 modern_from: "pubmed"
+              };
+            } else if (setAside.length) {
+              // Nothing survived, so the index lane's lines still stand. But PubMed did find studies and they were set
+              // aside, and saying nothing about them is the same silence the index lane used to keep: the reader would
+              // read "none found" as "none exists". Only the count is added; the sources stay empty.
+              const already = (lanes.gaps || []).some((g) => /study\(ies\) matched a word of the question/.test(String(g)));
+              lanes = {
+                ...lanes,
+                ...(already ? {} : { gaps: [...(lanes.gaps || []), ...setAside] }),
+                ...(onTopic.search_stats ? { search_stats: onTopic.search_stats } : {})
               };
             }
           }
