@@ -2,6 +2,10 @@
 // Shared by the Vercel function (default export) and the local server (server.js).
 
 import { IAST_MARK, englishTokens, mergeLanes, numberedPassages, planPasses } from "./lanes.mjs";
+import {
+  EXPLAIN_LABEL, GREETING_LINE, SUGGESTED_QUESTIONS, explainQuestion, extractProfile, greetingQuestion,
+  keepOnTopicStudies, plainAnswer, withProfile
+} from "./topic.mjs";
 
 export const DEFAULT_CHAT_API_URL = "https://25f3001314-ayurparam-api.hf.space/gradio_api/call/chat";
 export const DEFAULT_CHAT_TIMEOUT_MS = 55_000;
@@ -199,12 +203,22 @@ export function sanitizeResearch(payload) {
       .map((item) => ({
         classical_term: text(item.classical_term, 120),
         modern_term: text(item.modern_term, 120),
-        label: ["direct", "partial", "distinct", "conflicting", "unclear"].includes(item.label) ? item.label : "unclear"
+        label: ["direct", "partial", "distinct", "conflicting", "unclear"].includes(item.label) ? item.label : "unclear",
+        ...bridgeConfidence(item.confidence)
       })),
     withheld_records: withheldRecords(payload.withheld_records),
     search_log: searchLog(payload.meta?.search_log),
     emergency: emergencyFlag(payload.emergency)
   };
+}
+
+// Evidence support of an approved bridge (D-107): a number and a band only; nothing else from upstream.
+function bridgeConfidence(value) {
+  if (!value || typeof value !== "object") return {};
+  const score = Number(value.score);
+  if (!Number.isFinite(score) || score < 0 || score > 1) return {};
+  const band = ["high", "medium", "low"].includes(value.band) ? value.band : null;
+  return band ? { confidence: { score: Math.round(score * 100) / 100, band } } : {};
 }
 
 // The fixed retrieval line. When upstream claims a grounded answer, that line travels separately; if it is missing,
@@ -535,29 +549,46 @@ const withNotice = (result, notice, status) => ({
 });
 
 // AyurParam writes a short summary from the retrieved passages only. Shown only after the sentence check; otherwise the retrieved
-// evidence is shown with a plain line saying why. Never throws.
+// evidence is shown with a plain line saying why. A busy model is asked once more when there is time; if it still does not
+// answer, a short plain answer built from the sources replaces the long retrieval text. With nothing retrieved, the model
+// explains the term as labelled background. Never throws.
+async function askModelWithRetry(question, sourcesText, env, connectGradio, logger, left) {
+  let lastError;
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    const room = left() - 4000;   // keep time for the sentence check
+    if (room < 3000) break;
+    if (attempt === 2 && room < 8000) break;
+    try {
+      const written = await callResearchModel(question, sourcesText, env, connectGradio, Math.min(modelTimeoutMs(env), room));
+      if (typeof written !== "string" || !written.trim()) throw new Error("the model returned no text");
+      return written.trim();
+    } catch (error) {
+      lastError = error;
+      logger.warn?.(`AyurParam model did not answer (try ${attempt}): ${error?.message || error}`);
+    }
+  }
+  if (!lastError) logger.warn?.("AyurParam model was not asked: no time left in the request budget");
+  return null;
+}
+
+const busy = (result) => ({ ...result, model_status: "not_working", answer: `${MODEL_NO_RESPONSE_LINE}\n\n${plainAnswer(result)}`.trim() });
+
 async function writeAnswerFromSources(question, result, rag, fetchImpl, env, connectGradio, logger, left) {
+  const passages = numberedPassages(result);
+  if (!passages.items.length) {
+    const nothing = { ...result, suggestions: SUGGESTED_QUESTIONS };
+    if (!switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER") || result.emergency) return nothing;
+    const written = await askModelWithRetry(explainQuestion(question), "", env, connectGradio, logger, left);
+    if (!written) return { ...nothing, model_status: "not_working", answer: `${MODEL_NO_RESPONSE_LINE}\n\nNot found. Try one of the suggested questions.` };
+    return { ...nothing, mode: "model", answer_label: EXPLAIN_LABEL, answer: written.slice(0, 4000), model_status: "working" };
+  }
   if (!switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER")) return result;
   if (result.emergency || result.mode === "grounded_answer") return result;   // emergency text is fixed; the RAG side already checked its own
-  const passages = numberedPassages(result);
-  if (!passages.items.length) return result;   // nothing retrieved: the model is not asked
-  const room = left() - 4000;   // keep time for the sentence check
-  if (room < 3000) {
-    logger.warn?.("AyurParam model was not asked: no time left in the request budget");
-    return withNotice(result, MODEL_NO_RESPONSE_LINE, "not_working");
-  }
-  const modelMs = Math.min(modelTimeoutMs(env), room);
-  let written;
-  try {
-    written = await callResearchModel(question, passages.text, env, connectGradio, modelMs);
-    if (typeof written !== "string" || !written.trim()) throw new Error("the model returned no text");
-  } catch (error) {
-    logger.warn?.(`AyurParam model did not answer: ${error?.message || error}`);
-    return withNotice(result, MODEL_NO_RESPONSE_LINE, "not_working");
-  }
+  const written = await askModelWithRetry(question, passages.text, env, connectGradio, logger, left);
+  if (!written) return busy(result);
   try {
     const checked = acceptedClaims(
-      await verifySummary(written.trim(), passages, question, rag, fetchImpl, Math.min(VERIFY_TIMEOUT_MS, Math.max(2000, left()))),
+      await verifySummary(written, passages, question, rag, fetchImpl, Math.min(VERIFY_TIMEOUT_MS, Math.max(2000, left()))),
       new Set(passages.items.map((item) => item.number))
     );
     if (!checked) return withNotice(result, MODEL_UNCHECKED_LINE, "unchecked");
@@ -627,7 +658,9 @@ export function createChatHandler({
       send(res, 200, { answer: GIBBERISH_ANSWER, mode });
       return;
     }
-    if (isGreeting(question)) {
+    // A one-word greeting ("namaste") is searched and explained like a question when the research API is on.
+    const greeted = isGreeting(question);
+    if (greeted && !rag) {
       send(res, 200, { answer: GREETING_ANSWER, mode });
       return;
     }
@@ -635,13 +668,17 @@ export function createChatHandler({
       try {
         const started = Date.now();
         const left = budgetLeft(env, started);
-        const result = await askResearchWithFallback(question, rag, readGroundedConfig(env, rag), fetchImpl, logger);
+        const asked = greeted ? greetingQuestion(question) : question;
+        const searchFor = greeted ? question.trim().replace(/[.!?।]+$/g, "").trim() : question;
+        const result = await askResearchWithFallback(searchFor, rag, readGroundedConfig(env, rag), fetchImpl, logger);
         if (result.rejected) {
           send(res, 400, { error: "Please rephrase the question." });
           return;
         }
-        const lanes = await completeLanes(question, result, rag, fetchImpl, env, connectGradio, logger, left);
-        send(res, 200, await writeAnswerFromSources(question, lanes, rag, fetchImpl, env, connectGradio, logger, left));
+        const found = await completeLanes(searchFor, result, rag, fetchImpl, env, connectGradio, logger, left);
+        const lanes = switchOn(env, "AYURPARAM_TOPIC_CHECK") ? keepOnTopicStudies(searchFor, found) : found;
+        const out = await writeAnswerFromSources(withProfile(asked, extractProfile(req.body)), lanes, rag, fetchImpl, env, connectGradio, logger, left);
+        send(res, 200, greeted ? { ...out, answer: `${GREETING_LINE}\n\n${out.answer || ""}`.trim() } : out);
       } catch (error) {
         if (isTimeout(error)) {
           logger.error(`AyurParam research API timed out after ${rag.timeoutMs} ms`);

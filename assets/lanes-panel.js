@@ -1,11 +1,11 @@
 /* lanes-panel.js
  * Two evidence lanes side by side, AyurParam's checked summary between them.
  *   left:   "Modern research"      studies: title, journal, year, study type, PMID/DOI, link, the retrieved sentence
- *   middle: "AyurParam summary"    only sentences that passed the check against the passages shown here, or the fixed notice
+  *   middle: "Answer"               only sentences that passed the check against the passages shown here, or the fixed notice
  *   right:  "Ayurveda (classical)" Sanskrit passage, work and verse reference, licence and attribution, link to the edition
  * Data comes from POST /api/chat (payload.sources, payload.classical_refs, payload.withheld_records, payload.lanes ...).
  * Rules kept here: records in the licence-review lane are listed as title, journal, year and link only, with their count;
- * their text is never shown. An empty lane says "Not found in the searched sources." (never "no research exists").
+ * their text is never shown. An empty lane says "Not found." and is hidden; nothing found at all shows one "Not found." line (never "no research exists").
  * All text from the payload is set with textContent; links are https only. Wraps window.fillCards.
  */
 (function () {
@@ -17,7 +17,7 @@
     commentary: "Commentary", methods: "Methods paper", correction_notice: "Correction notice", design_not_stated: "Study type not stated"
   };
   var MODES = ["retrieval_only", "grounded_answer", "research"];
-  var NOT_FOUND = "Not found in the searched sources.";
+  var NOT_FOUND = "Not found.";
 
   function arr(x) { return Array.isArray(x) ? x : []; }
   function str(x) { return x === null || x === undefined ? "" : String(x); }
@@ -55,9 +55,8 @@
   function searchedNote(lane) {
     return lane && lane.searched_as ? "Searched again as: “" + lane.searched_as + "”" : "";
   }
-  function emptyLane(col, gaps) {
+  function emptyLane(col) {
     add(col, el("p", "lane-empty", NOT_FOUND));
-    notes(col, gaps);
   }
   function notes(col, gaps) {
     if (!gaps.length) return;
@@ -120,7 +119,7 @@
     var sources = arr(d.sources);
     add(col, head("Modern research", sources.length + (sources.length === 1 ? " study" : " studies"), searchedNote(d.lanes && d.lanes.modern)));
     var gaps = arr(d.gaps).map(str).filter(function (g) { return laneGap(g, "modern") && !overallGap(g); });
-    if (!sources.length) emptyLane(col, gaps);
+    if (!sources.length) emptyLane(col);
     var byNumber = {};
     arr(d.findings).forEach(function (f) { if (f && typeof f.source === "number") (byNumber[f.source] = byNumber[f.source] || []).push(f); });
     if (sources.length) {
@@ -157,7 +156,7 @@
     var offset = arr(d.sources).length;
     add(col, head("Ayurveda (classical)", refs.length + (refs.length === 1 ? " passage" : " passages"), searchedNote(d.lanes && d.lanes.classical)));
     var gaps = arr(d.gaps).map(str).filter(function (g) { return laneGap(g, "classical"); });
-    if (!refs.length) { emptyLane(col, gaps); return; }
+    if (!refs.length) { emptyLane(col); return; }
     var ol = el("ol", "lane-list lane-list--classical");
     refs.forEach(function (c, i) { add(ol, classicalItem(c, offset + i + 1)); });
     add(col, ol);
@@ -180,27 +179,24 @@
   }
 
   function renderSummary(col, d, root) {
-    add(col, head("AyurParam summary", "", ""));
+    add(col, head("Answer", "", ""));
     var answer = str(d.answer);
     if (d.mode === "grounded_answer" && arr(d.grounded_claims).length) {
-      if (str(d.answer_label)) add(col, el("p", "lane-label", d.answer_label));
       arr(d.grounded_claims).forEach(function (c) {
         var p = el("p", "lane-claim");
         add(p, el("span", "", str(c.text).replace(/\s*\[\d+(?:\s*,\s*\d+)*\]/g, "") + " "));
         arr(c.sources).forEach(function (n) { add(p, citeButton(root, n)); });
         add(col, p);
       });
-      add(col, el("p", "lane-foot", "Written only from the passages in the two columns; every sentence was checked against them. Not medical advice."));
+      add(col, el("p", "lane-foot", "Every sentence comes from the sources shown. Not medical advice."));
       return;
     }
     var parts = answer.split(/\n\n/);
-    if ((d.model_status === "not_working" || d.model_status === "unchecked") && parts.length) {
-      add(col, el("p", "lane-notice", parts[0]));
-      answer = parts.slice(1).join(" ");
-    }
+    // The line that says the model was busy is for the logs, not the reader.
+    if ((d.model_status === "not_working" || d.model_status === "unchecked") && parts.length > 1) answer = parts.slice(1).join("\n");
     if (answer) add(col, el("p", "lane-retrieval", answer));
-    else if (!arr(d.sources).length && !arr(d.classical_refs).length) add(col, el("p", "lane-empty", NOT_FOUND));
-    add(col, el("p", "lane-foot", "Retrieved evidence only. Not medical advice."));
+    else add(col, el("p", "lane-empty", NOT_FOUND));
+    add(col, el("p", "lane-foot", "Not medical advice."));
   }
 
   function render(question, d) {
@@ -212,18 +208,24 @@
       return;
     }
     root.hidden = false;
-    add(root, el("h2", "lane-question", "Retrieved for: " + str(question)));
+    var hasModern = arr(d.sources).length > 0, hasClassical = arr(d.classical_refs).length > 0;
+    // Nothing found and nothing written: one quiet line, no empty columns.
+    if (!hasModern && !hasClassical && !(d.mode === "model" && str(d.answer).trim())) {
+      add(root, el("p", "lane-empty", NOT_FOUND));
+      return;
+    }
     var grid = el("div", "lane-grid");
     var modern = el("section", "lane lane--modern");
     var middle = el("section", "lane lane--summary");
     var classical = el("section", "lane lane--classical");
     modern.setAttribute("aria-label", "Modern research");
-    middle.setAttribute("aria-label", "AyurParam summary");
+    middle.setAttribute("aria-label", "Answer");
     classical.setAttribute("aria-label", "Ayurveda (classical)");
-    renderModern(modern, d);
     renderSummary(middle, d, root);
-    renderClassical(classical, d);
-    add(grid, modern, middle, classical);
+    // Only a column that has something in it is shown.
+    if (hasModern) renderModern(modern, d);
+    if (hasClassical) renderClassical(classical, d);
+    add(grid, hasModern ? modern : null, middle, hasClassical ? classical : null);
     add(root, grid);
   }
 

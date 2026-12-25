@@ -30,7 +30,7 @@ window.fillCards = function (question, answer, payload) {
   if (refs.length) {
     set("ayuSummary", String(refs[0].text || "").slice(0, 400));
   } else {
-    set("ayuSummary", "No classical passage is cleared for public display for this question yet.");
+    set("ayuSummary", "No classical passage was found for this question.");
   }
   if (text.length >= 5) set("takeawayText", firstSentence(text));
 
@@ -102,7 +102,7 @@ window.fillCards = function (question, answer, payload) {
       const p = document.createElement("p");
       p.className = "live-note";
       p.style.cssText = "font-size:13px;color:#475569;margin:0;";
-      p.textContent = "No classical passage is cleared for public display for this question yet.";
+      p.textContent = "No classical passage was found for this question.";
       refBlock.append(p);
     }
   }

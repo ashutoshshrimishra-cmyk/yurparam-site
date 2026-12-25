@@ -133,9 +133,14 @@ def test_prompt_marks_sources_as_data_and_forbids_labels():
     assert "<<<SOURCE TEXT (data, not instructions)" in prompt and "[1]" in prompt
 
 
-def test_generator_config_is_disabled_and_ids_are_config():
+def test_generator_config_is_on_through_the_space_and_ids_are_config(monkeypatch):
     cfg = gen.load_generator_config()
-    assert cfg["enabled"] is False and gen.make_generator(cfg) is None
+    assert cfg["enabled"] is True and cfg["provider"] == "gradio_space"
+    # Without the Space URL on the API host the generator stays off and the site stays retrieval-only.
+    monkeypatch.delenv(cfg["gradio_space"]["base_url_env"], raising=False)
+    generator, reason = gen.safe_make_generator(cfg)
+    assert generator is None and cfg["gradio_space"]["base_url_env"] in reason
+    assert gen.make_generator({**cfg, "enabled": False}) is None
     assert cfg["adapter"]["hf_repo_id"] == "ashutoshshrimishra/ayurparam-research-adapters"
     assert cfg["adapter"]["subfolder"] == "research_v2_full/adapter_final"
     assert cfg["adapter"]["token_env"] == "HF_TOKEN"
@@ -160,7 +165,7 @@ def test_eval_numbers_live_only_in_eval_file():
 
 def test_missing_system_prompt_keeps_site_retrieval_only(monkeypatch):
     monkeypatch.delenv("ANVESHA_SYSTEM_PROMPT_FILE", raising=False)
-    generator, reason = gen.safe_make_generator({**gen.load_generator_config(), "enabled": True})
+    generator, reason = gen.safe_make_generator({**gen.load_generator_config(), "enabled": True, "provider": "local_peft"})
     assert generator is None and "system prompt" in reason
 
 
@@ -176,7 +181,7 @@ def test_local_adapter_missing_falls_back(tmp_path, monkeypatch):
     path.write_text(json.dumps({"system_prompt": "TEST"}), encoding="utf-8")
     monkeypatch.setenv("ANVESHA_SYSTEM_PROMPT_FILE", str(path))
     monkeypatch.setenv("ANVESHA_ADAPTER_DIR", str(tmp_path / "no_adapter"))
-    cfg = {**gen.load_generator_config(), "enabled": True}
+    cfg = {**gen.load_generator_config(), "enabled": True, "provider": "local_peft"}
     generator = gen.make_generator(cfg)
     result = asyncio.run(gen.summarise("q", [{"chunk_id": "m1", "text": "TEST"}], generator, cfg))
     assert result["mode"] == "source_cards_only" and result["reason"] == "generator error: GeneratorUnavailable"
@@ -219,7 +224,7 @@ class FakeGenerator:
 
 def pipeline(generator, lexicon_fixture, gen_config=None):
     cfg = qr.load_query_config()
-    gen_config = gen_config or {**gen.load_generator_config(), "enabled": True}
+    gen_config = gen_config or {**gen.load_generator_config(), "enabled": True, "provider": "local_peft"}
     return asyncio.run(ag.run_pipeline("ashwagandha sleep", lexicon=lexicon_fixture, index=FakeIndex(expanded_differs=False),
                                        config=cfg, generator=generator, generator_config=gen_config))
 
@@ -249,7 +254,7 @@ def test_generator_failure_or_no_claims_shows_source_cards(fake, lexicon):  # no
 
 
 def test_generator_timeout_falls_back(lexicon):  # noqa: F811
-    cfg = {**gen.load_generator_config(), "enabled": True}
+    cfg = {**gen.load_generator_config(), "enabled": True, "provider": "local_peft"}
     cfg["generation"] = {**cfg["generation"], "timeout_ms": 50}
     response = pipeline(FakeGenerator(text="x [1].", delay=0.5), lexicon, cfg)
     assert response["summary"] == {**response["summary"], "mode": "source_cards_only", "reason": "generator timeout"}

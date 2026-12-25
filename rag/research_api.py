@@ -81,6 +81,10 @@ class LaneOverrideIndex:
     def embedder(self) -> Any:
         return getattr(self.inner, "embedder", None)
 
+    @property
+    def reranker_status(self) -> str | None:
+        return getattr(self.inner, "reranker_status", None)
+
     def search(self, collection: str, query: str, top_k: int = 10) -> list[Any]:
         hits = self.inner.search(collection, query, top_k=top_k)
         if collection != "classical":
@@ -513,7 +517,8 @@ def build_response(
         "gaps": gaps,
         "gap_candidates": gap_candidates,
         # Reviewer-approved bridges only; proposals (lexicon, AyurParam) are never shown.
-        "concept_bridges": [] if pipeline.get("route") == "emergency" else cm.bridges_for(question, concept_mappings, config),
+        "concept_bridges": [] if pipeline.get("route") == "emergency" else cm.with_confidence(
+            cm.bridges_for(question, concept_mappings, config), displayed, classical_refs, config),
         "withheld_records": None if pipeline.get("route") == "emergency" else withheld_records,
         "emergency": pipeline.get("emergency") if pipeline.get("route") == "emergency" else None,
         "evidence_matrix": matrix,
