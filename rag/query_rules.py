@@ -219,7 +219,14 @@ def retrieval_plan(
     text: str, route: str, expansions: Sequence[Mapping[str, Any]], config: Mapping[str, Any], audience: str
 ) -> dict[str, Any]:
     quotas = dict(config["plan"]["quotas"][route])
-    extra = [item["expansion"] for item in expansions if item.get("relation") != "approximate"]
+    # A fuzzy match is a guess at what the reader meant: "Brahma" matches the herb "Brahmi" when the question is about
+    # brahma muhūrta, a time of day. Searching that guess's synonyms returns records about something else entirely, so a
+    # fuzzy match is shown as possibly related and never searched. Same rule as literature_vocab.lexicon_terms.
+    extra = [
+        item["expansion"]
+        for item in expansions
+        if item.get("relation") != "approximate" and item.get("match_type") != "fuzzy"
+    ]
     expanded = " ".join([text, *extra]) if extra else None
     return {
         "collections": list(quotas),

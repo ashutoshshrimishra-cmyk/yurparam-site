@@ -327,3 +327,45 @@ def test_hindi_emergency_phrase_is_detected_but_wording_is_not_approved(config):
     result = qr.analyse_query("मुझे सीने में दर्द है", lx.Lexicon.empty(config["lexicon"]), config)
     assert result["route"] == "emergency"
     assert result["emergency"]["message_approved"] is False
+
+
+# --- a fuzzy match is shown, never searched -------------------------------------------------------
+
+
+def _expanded(query, entries, config):
+    """The query actually sent to the index for `query`, given these lexicon entries."""
+    lexicon = lx.Lexicon(entries, config["lexicon"])
+    lookup = qr.expansions_for(query, lexicon, config)
+    plan = qr.retrieval_plan(query, "comparative", lookup["expansions"], config, "public")
+    return lookup, plan["queries"]["expanded"]
+
+
+def test_a_near_miss_herb_name_is_not_searched(config):
+    """Reported from the live site: "What does Brahma Muhurta mean?" searched the herb Brahmi's synonyms.
+
+    Brahma muhūrta is the hour before dawn. "Brahma" is a fuzzy match for the herb "Brahmi", and searching
+    that guess returned four papers about insomnia, neuropathy and ovarian reserve: none about the question.
+    A fuzzy match stays visible as possibly related; it must not reach the index.
+    """
+    entries = [make_entry("Brahmi", "TEST Bacopa monnieri"), make_entry("Matsyakshi", "TEST Bacopa monnieri")]
+    lookup, expanded = _expanded("What does Brahma Muhurta mean?", entries, config)
+    assert any(s["match_type"] == "fuzzy" for m in lookup["matches"] for s in m["suggestions"]), "the near miss should still be found"
+    assert all(e["match_type"] == "fuzzy" for e in lookup["expansions"]), "this question has no exact lexicon match"
+    assert expanded is None, f"a fuzzy guess reached the index: {expanded}"
+
+
+def test_an_exact_match_is_still_searched(config):
+    """The guard must not silence a real match: the same machinery, with the herb actually named."""
+    entries = [make_entry("Brahmi", "TEST Bacopa monnieri")]
+    _, expanded = _expanded("Brahmi for memory", entries, config)
+    assert expanded and "Bacopa monnieri" in expanded, expanded
+
+
+def test_the_search_path_and_the_literature_path_agree_about_fuzzy(config):
+    """literature_vocab.lexicon_terms has kept this rule since 2026-12-15; the search path now keeps it too."""
+    import literature_vocab as lv
+
+    fuzzy = {"expansion": "TEST herb", "relation": "synonym", "match_type": "fuzzy", "status": "approved",
+             "source_name": "TEST", "term": "Brahmi", "target_term": "TEST herb"}
+    assert lv.lexicon_terms([fuzzy]) == []
+    assert qr.retrieval_plan("brahma muhurta", "comparative", [fuzzy], config, "public")["queries"]["expanded"] is None
