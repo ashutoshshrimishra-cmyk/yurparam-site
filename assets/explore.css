@@ -2983,5 +2983,16 @@ body.chat-resizing .chat-drawer { transition: none !important; }
 /* Approved answer layout: Question / Answer / According to Ayurveda / According to Modern Science / References. */
 .drawer-answer-question { margin: 0 0 8px !important; }
 .drawer-answer-label { margin: 14px 0 2px !important; font-weight: 800; font-size: 16px !important; color: #0f3d38; }
+/* Said when the sentence check rejected the answer: it has to read as a caution, not as more of the answer. */
+.drawer-unchecked {
+  margin: 2px 0 10px !important;
+  padding: 8px 10px;
+  border-left: 3px solid #b45309;
+  border-radius: 0 6px 6px 0;
+  background: #fffbeb;
+  color: #7c2d12;
+  font-size: 14px !important;
+  line-height: 1.45;
+}
 .drawer-answer-label:first-of-type { margin-top: 0 !important; }
 .drawer-answer-text { margin: 4px 0 8px !important; }

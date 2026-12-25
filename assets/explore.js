@@ -427,6 +427,7 @@
       bubble.append(q);
     }
     label("Answer:", "drawer-answer-label");
+    if (payload && payload.model_status === "unchecked") label(UNCHECKED_ANSWER_NOTE, "drawer-unchecked");
 
     label("According to Ayurveda:", "drawer-ref-head");
     if (ayurveda.length) citedParagraph(ayurveda.join(" "));
@@ -1212,6 +1213,13 @@
     return { ...payload, ...reply, summary_pending: false };
   }
 
+  // api/chat.mjs runs AyurParam's answer past the sentence check and, when no sentence matches the retrieved passages,
+  // it withholds the text into model_text and writes MODEL_UNCHECKED_LINE into answer. This panel showed model_text and
+  // dropped that warning, so an answer the check had rejected was read as though the verses below supported it.
+  const UNCHECKED_ANSWER_NOTE =
+    "AyurParam wrote this answer, and it could not be checked against the verses and studies listed below. "
+    + "Those references may not support what it says.";
+
   // The AyurParam answer for the chat panel, in plain words; "" when there is none.
   function summaryText(reply) {
     if (!reply) return "";
@@ -1221,8 +1229,9 @@
     if (reply.model_status === "working" && reply.answer) {
       return clean(reply.answer);
     }
+    // Not cleaned: where the check failed, a caution the model wrote itself is kept rather than removed.
     if (reply.model_status === "unchecked" && reply.model_text) {
-      return clean(reply.model_text);
+      return String(reply.model_text).trim();
     }
     return "";
   }

@@ -20,7 +20,10 @@
   var D = document, W = window;
   var NOT_FOUND = "Not found.";
   var WRITING_NOTE = "AyurParam is writing a simple explanation…";
-  var UNCHECKED_NOTE = "(Written by AyurParam. Not medical advice.)";
+  // "Not medical advice" alone did not say the thing that matters: the sentence check rejected this text, so the
+  // verses and studies on the page may not support it.
+  var UNCHECKED_NOTE = "(AyurParam wrote this. It could not be checked against the sources shown here, which may not "
+    + "support what it says. Not medical advice.)";
   var MAX_REFS = 5, MAX_FINDINGS = 5, MAX_STUDIES = 8, MAX_GAPS = 3, MAX_LIMITS = 4;
 
   /* ---------- small helpers ---------- */
