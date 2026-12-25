@@ -142,7 +142,6 @@
     var url = safeUrl(c.url);
     var ref = el("div", "lane-ref");
     add(ref, url ? link(url, label, "lane-title") : el("span", "lane-title", label));
-    if (!url) add(ref, el("span", "lane-nolink", "edition link not provided"));
     add(li, ref);
     var licence = el("div", "lane-licence");
     if (str(c.licence)) add(licence, el("span", "lane-flag", "Licence: " + c.licence));

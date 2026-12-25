@@ -2923,3 +2923,9 @@ img[src="assets/image.png"] {
 .drawer-profile label { display: flex; align-items: center; gap: 6px; }
 .drawer-profile select { font: inherit; padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #0f172a; }
 .drawer-profile-note { flex-basis: 100%; color: #64748b; }
+
+/* plain-layout.js: licence in one short line, long credits folded */
+#ayurveda-view .dot-list .plain-licence { font-size: 12px; color: #64748b; }
+#ayurveda-view .dot-list .plain-credits { margin-top: 2px; font-size: 11px; color: #64748b; }
+#ayurveda-view .dot-list .plain-credits summary { cursor: pointer; color: #64748b; }
+#ayurveda-view .dot-list .plain-credits p { margin: 4px 0 0; line-height: 1.4; }
