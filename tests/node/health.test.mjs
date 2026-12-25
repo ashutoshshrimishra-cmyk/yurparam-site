@@ -20,6 +20,11 @@ describe("model text clean-up", () => {
       "Sahadevi is a plant that is used in Ayurveda.");
   });
 
+  it("drops subtitle-style junk and the repeated summary after it", () => {
+    const text = "Ojas is the essence of all Dhatus. Its role in immunity is under-explored.   000000\n00:47:56.7\nThe dialogue suggests that research could explore Ojas.\nThe dialogue suggests that research could explore Ojas.";
+    assert.equal(tidyModelText(text), "Ojas is the essence of all Dhatus. Its role in immunity is under-explored.");
+  });
+
   it("tells the model what a Hindi word means, so it does not guess", () => {
     const asked = withGlossary("What is sahad or madhu?");
     assert.match(asked, /"sahad" means honey \(madhu\)/);
