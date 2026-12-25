@@ -535,10 +535,10 @@
   }
 
   function targets() {
-    var research = byId("panel-research"), evidence = byId("panel-evidence"), gapCard = byId("research-gap"), refs = q1("#panel-references .reference-panel");
+    var research = byId("panel-research"), evidence = byId("panel-evidence"), refs = q1("#panel-references .reference-panel");
     return {
       studies: research ? mount("litRoot", research, byId("resGrid"), "lit-root") : null,
-      gap: gapCard ? mount("litGap", gapCard, null, "lit-mount") : null,
+      gap: null,   // the main view's gap card is written by plain-layout.js in plain words
       evidence: evidence ? mount("litEvidence", evidence, null, "lit-root") : null,
       refs: refs ? mount("litRefs", refs, null, "lit-mount") : null
     };
@@ -565,17 +565,14 @@
   }
 
   // fallback = true when the literature search gave nothing: the gap section then shows the gaps of the chat payload under the note.
+  // fallback = true when the literature search gave nothing: the extra block is then left empty, with no error text
+  // for the reader (the answer's own studies are already shown).
   function showNote(text, fallback) {
     var t = targets();
     paint(function () {
-      [t.studies, t.gap].forEach(function (n) {
-        if (!n) return;
-        clear(n);
-        n.appendChild(message(text, "lit-withheld"));
-      });
-      if (fallback && t.gap) t.gap.appendChild(renderFallbackGaps(STATE.chat));
-      var old = q1("#research-gap ul");
-      if (old && t.gap) old.style.display = "none";
+      if (!t.studies) return;
+      clear(t.studies);
+      if (!fallback) t.studies.appendChild(message(text, "lit-sub"));
     });
   }
 
@@ -602,7 +599,7 @@
         STATE.payload = data;
         rerender();
         if (data.pending && n < MAX_POLLS) STATE.timer = setTimeout(function () { poll(question, run, n + 1); }, POLL_MS);
-        else if (data.pending) showNote("The search is still running after a long wait. The records retrieved so far are shown; gaps stay withheld.");
+        else if (data.pending) showNote("", true);
       })
       .catch(function () {
         if (run !== STATE.run) return;
@@ -619,7 +616,7 @@
     STATE.shown = {};
     STATE.openCards = {};
     STATE.refsShown = PAGE;
-    showNote("Searching PubMed, Europe PMC, OpenAlex and Crossref with expanded keywords. The first results appear within a few seconds; the rest update automatically.");
+    showNote("Searching more research databases…");
     poll(question, STATE.run, 0);
   }
 
