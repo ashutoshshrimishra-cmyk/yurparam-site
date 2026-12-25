@@ -138,6 +138,11 @@ export function readGroundedConfig(env = process.env, rag = null) {
 }
 
 const text = (value, max) => (typeof value === "string" ? value.slice(0, max) : null);
+// "Ca. Śā. 1.85 (SARIT Ca.4.1.85)" -> "Ca. Śā. 1.85": the bracket holds the digital edition's own id, which readers don't need.
+export function readableReference(value) {
+  if (typeof value !== "string") return value;
+  return value.replace(/\s*\((?:SARIT|Saktumiva|GRETIL|DCS|TITUS|edition)\b[^()]*\)\s*$/i, "").trim() || value;
+}
 // Journal titles can carry markup such as <i>Prakriti</i> or &amp;; the page shows plain text, so the tags are removed here.
 const plainTitle = (value) => (typeof value !== "string" ? value : value.replace(/<[^>]*>/g, "")
   .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ")
@@ -186,7 +191,7 @@ export function sanitizeResearch(payload) {
       .filter((item) => item && typeof item === "object")
       .map((item) => ({
         work: text(item.work, 200),
-        reference: text(item.reference, 200),
+        reference: text(readableReference(item.reference), 200),
         text: text(item.text, 2000),
         licence: text(item.licence, 60),
         attribution: text(item.attribution, 600),

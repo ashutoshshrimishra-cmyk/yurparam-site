@@ -455,8 +455,8 @@ describe("plain summary of the verses", () => {
   it("names the ideas the verses use, in plain words, most frequent first", () => {
     assert.deepEqual(verseTerms(refs).slice(0, 2), ["ashwagandha (aśvagandhā)", "rejuvenation (rasāyana)"]);
     const line = verseSummary(refs);
-    assert.match(line, /^The 2 classical verses from Carakasaṃhitā speak about ashwagandha/);
-    assert.match(line, /not a full translation/);
+    assert.match(line, /^The 2 classical verses from Carakasaṃhitā mention ashwagandha/);
+    assert.ok(!line.includes("("+"This list"));
   });
   it("is empty without verses, and the busy answer has no count-only line or 'ask again'", () => {
     assert.equal(verseSummary([]), "");
@@ -468,6 +468,17 @@ describe("plain summary of the verses", () => {
     const search = () => ({ ...body({ modern: 1 }), sources: [{ number: 1, title: "Role of <i>Prakriti</i> &amp; yoga", year: 2024 }] });
     const res = await call(createChatHandler({ fetchImpl: fakeRag({ search }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger }), "yoga");
     assert.equal(res.payload.sources[0].title, "Role of Prakriti & yoga");
+  });
+  it("a quoted case report line is not shown as the research finding", () => {
+    const text = plainAnswer({ classical_refs: [], sources: [{ number: 1, title: "T" }], findings: [{ text: "Case 3: The patient reported that he used to have reduced appetite.", source: 1 }] });
+    assert.ok(!/patient/i.test(text));
+    assert.match(text, /1 study on this topic found/);
+  });
+  it("a pain question keeps pain studies and drops unrelated ones", () => {
+    const sources = [{ number: 1, title: "A Case Report on Management of Liver Cirrhosis Using Ayurveda" },
+      { number: 2, title: "Ayurvedic Treatment for Lumbar Disc Herniation With Radiculopathy" }];
+    const out = keepOnTopicStudies("WHAT IS PAIN?", { sources, findings: [], gaps: [] });
+    assert.deepEqual(out.sources.map((s) => s.number), [2]);
   });
   it("a skewer (śūlaka) is not read as pain", () => {
     assert.ok(!verseTerms([{ text: "hāridra-śūlaka-prota-pācitam" }]).includes("pain (śūla)"));

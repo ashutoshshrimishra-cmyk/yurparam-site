@@ -113,8 +113,11 @@
     return a || (d.summary_pending ? WRITING_NOTE : NOT_FOUND);
   }
 
+  // A sentence quoted from a case report ("Case 3: The patient reported ...") is not shown as a finding.
+  var CASE_TEXT = /^\W*(case\s*\d*\s*[:.-]|the patient|a patient|patient (was|had|reported|presented))|\b(he|she) (reported|presented|complained)\b/i;
   function findings(d) {
-    return dedupe(arr(d.findings).map(function (f) { return plainTitle(noCites(f && f.text)); }).filter(Boolean)).slice(0, MAX_FINDINGS);
+    return dedupe(arr(d.findings).map(function (f) { return plainTitle(noCites(f && f.text)); })
+      .filter(function (t) { return t && !CASE_TEXT.test(t); })).slice(0, MAX_FINDINGS);
   }
 
   /* ---------- research gaps in plain words ---------- */
