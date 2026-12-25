@@ -2996,3 +2996,7 @@ body.chat-resizing .chat-drawer { transition: none !important; }
 }
 @keyframes drawer-send-spin { to { transform: rotate(360deg); } }
 .drawer-composer textarea { min-width: 0; }
+/* While a reply is loading the send button is a Stop button (a white square, like a chat app while it uploads). */
+.drawer-composer button.is-stop { background: #0f5d56 !important; cursor: pointer; opacity: 1; }
+.drawer-composer button.is-stop svg { display: none; }
+.drawer-composer button.is-stop::after { content: ""; width: 13px; height: 13px; border-radius: 3px; background: #ffffff; border: 0; animation: none; }
