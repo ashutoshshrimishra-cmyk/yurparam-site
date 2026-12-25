@@ -301,44 +301,87 @@
     verses.forEach((item, index) => byNumber.set(studies.length + index + 1, { kind: "verse", item, index, shown: studies.length + index + 1 }));
     return { studies, verses, byNumber };
   }
-  function appendAnswer(text, payload) {
+  // One answer in the approved layout (owner's spec, 25 Dec):
+  //   Question / Answer: According to Ayurveda (verses) / According to Modern Science (studies) /
+  //   References: Ayurveda References [1..V], Modern Science References [V+1..], each clickable / chips for key terms.
+  // Every reference line uses only the record's own fields; a missing field is left out, never filled in.
+  function authorsShort(value) {
+    const names = String(value || "").split(/\s*[,;]\s*/).filter(Boolean);
+    if (!names.length) return "";
+    return names.length > 1 ? `${names[0]} et al.` : names[0];
+  }
+  function studyReference(item) {
+    const parts = [];
+    const who = authorsShort(item.authors);
+    parts.push(`${who ? `${who} ` : ""}${item.year ? `(${item.year}). ` : who ? ". " : ""}`.replace(/\s+\.\s$/, ". "));
+    parts.push(`${String(item.title || "Study").replace(/\.\s*$/, "")}.`);
+    if (item.journal) parts.push(` ${String(item.journal).replace(/\.\s*$/, "")}.`);
+    if (item.doi) parts.push(` DOI: ${item.doi}`);
+    else if (item.pmid) parts.push(` PMID: ${String(item.pmid).replace(/\D/g, "")}`);
+    return parts.join("").replace(/\s+/g, " ").trim();
+  }
+  function verseReference(item) {
+    const where = [item.work, item.reference].filter(Boolean).join(", ") || "Classical verse";
+    return item.gist ? `${where} – ${item.gist}` : where;
+  }
+  const STUDY_KIND_WORDS = { "Randomised trial": "A randomised trial", "Clinical study": "A clinical study", "Systematic review": "A systematic review",
+    Review: "A review", "Laboratory study": "A laboratory study", "Case report": "A case report", "Protocol (no results yet)": "A trial protocol (no results yet)",
+    "Editorial or guideline": "An editorial", "Biography or history": "A historical article", Study: "A study" };
+  // Key terms of the answer for the chips: Sanskrit words with their diacritics, and the words in brackets after a gloss.
+  const NOT_TERMS = /^(carakasa|susrutasa|astangah|sutrasth|nidanasth|sarirasth|cikitsasth|kalpasth|uttaratantra|siddhisth|vimanasth|indriyasth)/;
+  function keyTerms(text, verses) {
+    const fold = (w) => w.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const found = [];
+    const add = (word) => {
+      const w = String(word || "").replace(/^[^\p{L}]+|[^\p{L}\p{M}]+$/gu, "");
+      if (w.length < 4 || NOT_TERMS.test(fold(w)) || found.some((f) => fold(f) === fold(w))) return;
+      found.push(w.charAt(0).toUpperCase() + w.slice(1));
+    };
+    // A gloss in brackets after an English word ("supports of life (Trayopastambha)") names the term first.
+    (String(text).match(/\(([\p{L}\p{M}]+)\)/gu) || []).forEach((m) => add(m.slice(1, -1)));
+    (String(text).match(/[\p{L}\p{M}]*[āīūṛṝḷṃḥṅñṭḍṇśṣĀĪŪṚṂḤṄÑṬḌṆŚṢ][\p{L}\p{M}]*/gu) || []).forEach(add);
+    verses.forEach((v) => (String(v.gist || "").match(/\(([^)]+)\)/g) || []).forEach((m) => add(m.slice(1, -1).split(" ").pop())));
+    return found.slice(0, 4);
+  }
+
+  function appendAnswer(text, payload, question) {
+    payload = payload || {};
     const message = document.createElement("article");
     message.className = "drawer-message drawer-message--assistant";
     message.append(createAssistantAvatar());
     const bubble = document.createElement("div");
     bubble.className = "drawer-answer";
-    const { studies, verses, byNumber } = numberedSources(payload || {});
+    const { studies, verses, byNumber } = numberedSources(payload);
+    // Shown numbers: Ayurveda first (1..V), then the studies (V+1..). byNumber keeps the numbers AyurParam was given.
+    byNumber.forEach((entry) => { entry.shown = entry.kind === "verse" ? entry.index + 1 : verses.length + entry.index + 1; });
     const verseItems = [];
-    // The search itself did not answer: say that, not "nothing was found".
-    const searchDown = (payload || {}).research_status === "unavailable";
+    const searchDown = payload.research_status === "unavailable";
     const SEARCH_DOWN = "The reference search did not answer this time, so nothing is listed. Please ask again in a minute.";
 
-    if (String(text || "").trim()) {
+    const label = (words, className) => {
       const p = document.createElement("p");
-      // "[1]" or "[1, 3]" become small links: a study opens its page, a verse opens below.
-      // Numbers with no source behind them are removed first, with the space before them.
-      const tidy = String(text).trim()
-        .replace(/\s*\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g, (all, inner) => (inner.split(/\s*[,–-]\s*/).some((n) => byNumber.has(Number(n))) ? all : ""))
-        .replace(/\s+([.,;:!?])/g, "$1");
-      tidy.split(/(\[\d+(?:\s*[,–-]\s*\d+)*\])/).forEach((part) => {
+      p.className = className;
+      p.textContent = words;
+      bubble.append(p);
+    };
+    // A paragraph whose [n] become small links: a study opens its page, a verse opens in the list below.
+    const citedParagraph = (sentence) => {
+      const p = document.createElement("p");
+      p.className = "drawer-answer-text";
+      sentence.split(/(\[\d+(?:\s*[,–-]\s*\d+)*\])/).forEach((part) => {
         const cite = part.match(/^\[(.+)\]$/);
         if (!cite) { if (part) p.append(document.createTextNode(part)); return; }
-        const numbers = cite[1].split(/\s*[,–-]\s*/).map(Number).filter(Number.isInteger);
-        const known = numbers.filter((n) => byNumber.has(n));
-        if (!known.length) return;   // a number with no source behind it is dropped
-        known.forEach((n) => {
+        cite[1].split(/\s*[,–-]\s*/).map(Number).filter((n) => byNumber.has(n)).forEach((n) => {
           const entry = byNumber.get(n);
-          const label = `[${entry.shown}]`;
+          const mark = `[${entry.shown}]`;
           if (entry.kind === "study") {
             const href = studyLink(entry.item);
-            const title = [entry.item.title, entry.item.year].filter(Boolean).join(", ");
-            p.append(href ? anchorTo(href, label, title) : document.createTextNode(label));
+            p.append(href ? anchorTo(href, mark, entry.item.title || "") : document.createTextNode(mark));
           } else {
             const button = document.createElement("button");
             button.type = "button";
             button.className = "drawer-cite";
-            button.textContent = label;
-            button.title = [entry.item.work, entry.item.reference].filter(Boolean).join(", ");
+            button.textContent = mark;
             button.addEventListener("click", () => {
               const target = verseItems[entry.index];
               if (target) { target.open = true; target.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
@@ -348,72 +391,89 @@
         });
       });
       bubble.append(p);
-    }
-
-    const section = (heading) => {
-      const h = document.createElement("p");
-      h.className = "drawer-ref-head";
-      h.textContent = heading;
-      bubble.append(h);
     };
-    // Ayurveda side.
-    section("Ayurveda reference");
-    if (verses.length) {
-      if (payload.verse_summary) {
-        const lead = document.createElement("p");
-        lead.className = "drawer-ref-lead";
-        lead.textContent = payload.verse_summary;
-        bubble.append(lead);
-      }
-      verses.slice(0, 6).forEach((item, index) => {
-        const details = document.createElement("details");
-        details.className = "drawer-ref";
-        const summary = document.createElement("summary");
-        summary.textContent = `[${studies.length + index + 1}] ${[item.work, item.reference].filter(Boolean).join(", ") || "Classical verse"}`;
-        details.append(summary);
-        if (item.text) {
-          const verse = document.createElement("p");
-          verse.className = "drawer-verse";
-          verse.lang = "sa";
-          verse.textContent = item.text;
-          details.append(verse);
-        }
-        const edition = httpsOnly(item.url);
-        if (edition) details.append(anchorTo(edition, "Open the source edition"));
-        bubble.append(details);
-        verseItems[index] = details;
-      });
-    } else {
-      const none = document.createElement("p");
-      none.className = "drawer-ref-lead";
-      none.textContent = searchDown ? SEARCH_DOWN : "No classical verse was found for this question.";
-      bubble.append(none);
+
+    // AyurParam's sentences: those that cite a study go under Modern Science, all others under Ayurveda.
+    const tidy = String(text || "").trim()
+      .replace(/\s*\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g, (all, inner) => (inner.split(/\s*[,–-]\s*/).some((n) => byNumber.has(Number(n))) ? all : ""))
+      .replace(/\s+([.,;:!?])/g, "$1");
+    const sentences = tidy ? tidy.split(/(?<=[.!?])\s+(?=[A-Z\[(])/) : [];
+    const citesStudy = (s) => (s.match(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g) || []).some((m) => m.slice(1, -1).split(/\s*[,–-]\s*/)
+      .some((n) => (byNumber.get(Number(n)) || {}).kind === "study"));
+    const ayurveda = sentences.filter((s) => !citesStudy(s));
+    const modern = sentences.filter(citesStudy);
+    const numberOf = (kind, index) => [...byNumber.entries()].find(([, e]) => e.kind === kind && e.index === index)?.[0];
+
+    if (question) {
+      const q = document.createElement("p");
+      q.className = "drawer-answer-question";
+      const b = document.createElement("strong");
+      b.textContent = "Question: ";
+      q.append(b, document.createTextNode(question));
+      bubble.append(q);
     }
-    // Modern research side.
-    section("Modern research reference");
-    if (studies.length) {
-      const list = document.createElement("ul");
-      list.className = "drawer-ref-list";
-      studies.slice(0, 6).forEach((item, index) => {
-        const li = document.createElement("li");
-        const label = `[${index + 1}] ${item.title || "Study"}${item.year ? ` (${item.year})` : ""}`;
-        const href = studyLink(item);
-        li.append(href ? anchorTo(href, label) : document.createTextNode(label));
-        list.append(li);
-      });
-      bubble.append(list);
-    } else {
-      const none = document.createElement("p");
-      none.className = "drawer-ref-lead";
-      none.textContent = searchDown ? SEARCH_DOWN : "No modern study was found for this question.";
-      bubble.append(none);
+    label("Answer:", "drawer-answer-label");
+
+    label("According to Ayurveda:", "drawer-ref-head");
+    if (ayurveda.length) citedParagraph(ayurveda.join(" "));
+    else if (verses.length) verses.slice(0, 3).forEach((v, i) => citedParagraph(`${[v.work, v.reference].filter(Boolean).join(", ")}${v.gist ? ` ${v.gist.charAt(0).toLowerCase()}${v.gist.slice(1)}`.replace(/\.$/, "") : " is the classical passage found for this question"} [${numberOf("verse", i)}].`));
+    else label(searchDown ? SEARCH_DOWN : "No classical verse was found for this question.", "drawer-ref-lead");
+
+    label("According to Modern Science:", "drawer-ref-head");
+    if (modern.length) modern.forEach((s) => citedParagraph(s));
+    else if (studies.length) studies.slice(0, 3).forEach((s, i) => citedParagraph(`${STUDY_KIND_WORDS[studyKindOf(s)] || "A study"}${s.year ? ` (${s.year})` : ""} on this question: "${String(s.title || "").replace(/\.\s*$/, "")}" [${numberOf("study", i)}].`));
+    else label(searchDown ? SEARCH_DOWN : "No modern study was found for this question.", "drawer-ref-lead");
+
+    if (verses.length || studies.length) {
+      label("References", "drawer-answer-label");
+      if (verses.length) {
+        label("Ayurveda References", "drawer-ref-head");
+        verses.slice(0, 6).forEach((item, index) => {
+          const details = document.createElement("details");
+          details.className = "drawer-ref";
+          const summary = document.createElement("summary");
+          summary.textContent = `[${index + 1}] ${verseReference(item)}`;
+          details.append(summary);
+          if (item.text) {
+            const verse = document.createElement("p");
+            verse.className = "drawer-verse";
+            verse.lang = "sa";
+            verse.textContent = item.text;
+            details.append(verse);
+          }
+          const edition = httpsOnly(item.url);
+          if (edition) details.append(anchorTo(edition, "Open the source edition"));
+          bubble.append(details);
+          verseItems[index] = details;
+        });
+      }
+      if (studies.length) {
+        label("Modern Science References", "drawer-ref-head");
+        const list = document.createElement("ul");
+        list.className = "drawer-ref-list";
+        studies.slice(0, 6).forEach((item, index) => {
+          const li = document.createElement("li");
+          const words = `[${verses.length + index + 1}] ${studyReference(item)}`;
+          const href = studyLink(item);
+          li.append(href ? anchorTo(href, words) : document.createTextNode(words));
+          list.append(li);
+        });
+        bubble.append(list);
+      }
     }
 
     message.append(bubble);
     chatThread.append(message);
-    scrollChatToEnd();
-    return message;
+    // Chips for the key terms: a tap asks about that term, as the next question in this chat.
+    const terms = keyTerms(tidy, verses);
+    if (terms.length) {
+      window.setTimeout(() => showSuggestions(terms.slice(0, 3).map((t) => ({
+        label: `Learn about ${t}`,
+        ask: `What is ${t} in Ayurveda?`
+      }))), 0);
+    }
   }
+
 
   // ---------------------------------------------------------------------------------------------------------------
   // Research mentor. A research question (or a topic named after the greeting) starts a research project that the
@@ -738,7 +798,7 @@
       const details = document.createElement("details");
       details.className = "drawer-ref";
       const summary = document.createElement("summary");
-      summary.textContent = `[${offset + index + 1}] ${[item.work, item.reference].filter(Boolean).join(", ") || "Classical verse"}`;
+      summary.textContent = `[${offset + index + 1}] ${verseReference(item)}`;
       details.append(summary);
       if (item.text) {
         const verse = document.createElement("p");
@@ -768,7 +828,7 @@
       list.className = "drawer-ref-list";
       group.forEach(({ item, index }) => {
         const li = document.createElement("li");
-        const label = `[${index + 1}] ${item.title || "Study"}${item.year ? ` (${item.year})` : ""}${item.journal ? `, ${item.journal}` : ""}`;
+        const label = `[${index + 1}] ${studyReference(item)}`;
         const href = studyLink(item);
         li.append(href ? anchorTo(href, label) : document.createTextNode(label));
         const kind = document.createElement("span");
@@ -1032,6 +1092,15 @@
         drawerSuggestions.append(button);
         return;
       }
+      // A key-term chip: its label says what it is about, and a tap asks the full question.
+      if (prompt && typeof prompt === "object" && typeof prompt.ask === "string") {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = prompt.label;
+        button.addEventListener("click", () => submitChatQuestion(prompt.ask));
+        drawerSuggestions.append(button);
+        return;
+      }
       if (typeof prompt !== "string" || !prompt.trim()) return;
       const button = document.createElement("button");
       button.type = "button";
@@ -1225,8 +1294,8 @@
         const text = summaryText(reply);
         const found = (payload.sources || []).length || (payload.classical_refs || []).length;
         typingMessage.remove();
-        if (text) appendAnswer(text, payload);
-        else if (found) appendAnswer("", payload);
+        if (text) appendAnswer(text, payload, question);
+        else if (found) appendAnswer("", payload, question);
         else {
           appendChatMessage("Not found, and AyurParam could not answer this right now. Try a simpler word or one of the questions below.", "assistant");
           showSuggestions(payload.suggestions);
@@ -1248,7 +1317,7 @@
       const reply = await fetchSummary(question, { sources: [], findings: [], classical_refs: [] }).catch(() => null);
       const text = summaryText(reply);
       typingMessage.remove();
-      if (text) appendAnswer(text, { sources: [], classical_refs: [] });
+      if (text) appendAnswer(text, { sources: [], classical_refs: [], research_status: "unavailable" }, question);
       else appendChatMessage("I could not get a response right now. Please try again in a little while.", "error");
     } finally {
       chatPending = false;

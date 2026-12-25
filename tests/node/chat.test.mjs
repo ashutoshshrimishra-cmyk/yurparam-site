@@ -542,7 +542,7 @@ describe("chat handler, Brahma Muhurta (topic check on)", () => {
       const body = /brāhme/.test(q)
         ? { answer: "TEST", sources: [], classical_refs: [{ work: "Aṣṭāṅgahṛdayasaṃhitā", reference: "Ah.1.2.001a", text: "brāhme muhūrta uttiṣṭhet svastho rakṣārtham āyuṣaḥ |" }], findings: [] }
         : /chronotype/.test(q)
-          ? { answer: "TEST", sources: [{ number: 1, title: "TEST chronotype and early awakening in adults" }], classical_refs: [], findings: [] }
+          ? { answer: "TEST", sources: [{ number: 1, title: "TEST chronotype and early awakening in adults", authors: "TEST A, TEST B" }], classical_refs: [], findings: [] }
           : { answer: "TEST", sources: [{ number: 1, title: "TEST Brahmi and memory" }], classical_refs: [{ work: "Carakasaṃhitā", reference: "T 1.1", text: "muhūrtaṃ ca tataḥ sthitvā" }], findings: [] };
       return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
     };
@@ -552,6 +552,8 @@ describe("chat handler, Brahma Muhurta (topic check on)", () => {
     assert.equal(res.statusCode, 200);
     assert.deepEqual(res.payload.classical_refs.map((r) => r.reference), ["Ah.1.2.001a"]);
     assert.deepEqual(res.payload.sources.map((s) => s.title), ["TEST chronotype and early awakening in adults"]);
+    assert.equal(res.payload.classical_refs[0].gist, "Mentions rising at Brahma Muhurta (brāhme muhūrta), long life (āyus).");
+    assert.equal(res.payload.sources[0].authors, "TEST A, TEST B");
     assert.ok(queries.length >= 3);
   });
 });
