@@ -201,10 +201,21 @@ export function classicalOnTopic(question, refs) {
 // "What is Brahma Muhurta?" then shows only verses with brāhme muhūrta, not ones that only share a word like "is".
 export function keepOnTopicVerses(question, result) {
   const refs = Array.isArray(result?.classical_refs) ? result.classical_refs : [];
-  const terms = unique([...iastTokens(question), ...asciiSanskrit(question), ...iastHints(question).split(" ")].filter(Boolean)
-    .map((t) => fold(t).slice(0, 5)).filter((t) => t.length >= 4));
-  if (!terms.length || !refs.length) return result;
-  const kept = refs.filter((ref) => terms.some((t) => fold(ref && ref.text).includes(t)));
+  const stem = (t) => fold(t).slice(0, 6);
+  // A two-word name ("brahma muhurta" → brāhme muhūrta) needs both words in the verse; "muhur" alone is a common word.
+  const phrases = hintKeys(question).filter((key) => key.includes(" "))
+    .map((key) => IAST_HINTS[key].split(" ").filter(Boolean).map(stem).filter((t) => t.length >= 4))
+    .filter((group) => group.length > 1);
+  const singles = phrases.length
+    ? iastTokens(question)
+    : [...iastTokens(question), ...asciiSanskrit(question), ...iastHints(question).split(" ")];
+  const groups = [...phrases, ...unique(singles.filter(Boolean).map(stem).filter((t) => t.length >= 4)).map((t) => [t])];
+  if (!groups.length || !refs.length) return result;
+  const kept = refs.filter((ref) => {
+    if (!ref || typeof ref.text !== "string" || !ref.text.trim()) return true;   // nothing to check: keep it
+    const text = fold(ref.text);
+    return groups.some((group) => group.every((t) => text.includes(t)));
+  });
   if (kept.length === refs.length) return result;
   return { ...result, classical_refs: kept };
 }

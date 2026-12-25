@@ -270,6 +270,148 @@
     return message;
   }
 
+  // An answer in the chat with its sources: AyurParam's text, where each [n] is a link to source n, then the classical
+  // verses (each opens to show the verse itself) and the studies (each links to its own PubMed, DOI or journal page).
+  // Links come only from the record's own fields; a record without one is shown as plain text.
+  const httpsOnly = (value) => {
+    try { const url = new URL(String(value || "")); return url.protocol === "https:" ? url.href : ""; } catch { return ""; }
+  };
+  function studyLink(item) {
+    const pmid = String(item.pmid || "").replace(/\D/g, "");
+    const doi = String(item.doi || "").trim();
+    if (pmid) return `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`;
+    if (/^10\.\d{4,9}\/\S+$/.test(doi)) return `https://doi.org/${encodeURI(doi)}`;
+    return httpsOnly(item.url);
+  }
+  function anchorTo(href, label, title) {
+    const a = document.createElement("a");
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = label;
+    if (title) a.title = title;
+    return a;
+  }
+  function numberedSources(payload) {
+    const studies = (Array.isArray(payload.sources) ? payload.sources : []).filter((item) => item && typeof item === "object");
+    const verses = (Array.isArray(payload.classical_refs) ? payload.classical_refs : []).filter((item) => item && typeof item === "object");
+    const byNumber = new Map();
+    studies.forEach((item, index) => byNumber.set(Number.isInteger(item.number) ? item.number : index + 1, { kind: "study", item, index }));
+    verses.forEach((item, index) => byNumber.set(studies.length + index + 1, { kind: "verse", item, index }));
+    return { studies, verses, byNumber };
+  }
+  function appendAnswer(text, payload) {
+    const message = document.createElement("article");
+    message.className = "drawer-message drawer-message--assistant";
+    message.append(createAssistantAvatar());
+    const bubble = document.createElement("div");
+    bubble.className = "drawer-answer";
+    const { studies, verses, byNumber } = numberedSources(payload || {});
+    const verseItems = [];
+
+    if (String(text || "").trim()) {
+      const p = document.createElement("p");
+      // "[1]" or "[1, 3]" become small links: a study opens its page, a verse opens below.
+      // Numbers with no source behind them are removed first, with the space before them.
+      const tidy = String(text).trim()
+        .replace(/\s*\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g, (all, inner) => (inner.split(/\s*[,–-]\s*/).some((n) => byNumber.has(Number(n))) ? all : ""))
+        .replace(/\s+([.,;:!?])/g, "$1");
+      tidy.split(/(\[\d+(?:\s*[,–-]\s*\d+)*\])/).forEach((part) => {
+        const cite = part.match(/^\[(.+)\]$/);
+        if (!cite) { if (part) p.append(document.createTextNode(part)); return; }
+        const numbers = cite[1].split(/\s*[,–-]\s*/).map(Number).filter(Number.isInteger);
+        const known = numbers.filter((n) => byNumber.has(n));
+        if (!known.length) return;   // a number with no source behind it is dropped
+        known.forEach((n) => {
+          const entry = byNumber.get(n);
+          const label = `[${n}]`;
+          if (entry.kind === "study") {
+            const href = studyLink(entry.item);
+            const title = [entry.item.title, entry.item.year].filter(Boolean).join(", ");
+            p.append(href ? anchorTo(href, label, title) : document.createTextNode(label));
+          } else {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "drawer-cite";
+            button.textContent = label;
+            button.title = [entry.item.work, entry.item.reference].filter(Boolean).join(", ");
+            button.addEventListener("click", () => {
+              const target = verseItems[entry.index];
+              if (target) { target.open = true; target.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+            });
+            p.append(button);
+          }
+        });
+      });
+      bubble.append(p);
+    }
+
+    const section = (heading) => {
+      const h = document.createElement("p");
+      h.className = "drawer-ref-head";
+      h.textContent = heading;
+      bubble.append(h);
+    };
+    // Ayurveda side.
+    section("Ayurveda reference");
+    if (verses.length) {
+      if (payload.verse_summary) {
+        const lead = document.createElement("p");
+        lead.className = "drawer-ref-lead";
+        lead.textContent = payload.verse_summary;
+        bubble.append(lead);
+      }
+      verses.slice(0, 6).forEach((item, index) => {
+        const details = document.createElement("details");
+        details.className = "drawer-ref";
+        const summary = document.createElement("summary");
+        summary.textContent = `[${studies.length + index + 1}] ${[item.work, item.reference].filter(Boolean).join(", ") || "Classical verse"}`;
+        details.append(summary);
+        if (item.text) {
+          const verse = document.createElement("p");
+          verse.className = "drawer-verse";
+          verse.lang = "sa";
+          verse.textContent = item.text;
+          details.append(verse);
+        }
+        const edition = httpsOnly(item.url);
+        if (edition) details.append(anchorTo(edition, "Open the source edition"));
+        bubble.append(details);
+        verseItems[index] = details;
+      });
+    } else {
+      const none = document.createElement("p");
+      none.className = "drawer-ref-lead";
+      none.textContent = "No classical verse was found for this question.";
+      bubble.append(none);
+    }
+    // Modern research side.
+    section("Modern research reference");
+    if (studies.length) {
+      const list = document.createElement("ul");
+      list.className = "drawer-ref-list";
+      studies.slice(0, 6).forEach((item, index) => {
+        const li = document.createElement("li");
+        const number = Number.isInteger(item.number) ? item.number : index + 1;
+        const label = `[${number}] ${item.title || "Study"}${item.year ? ` (${item.year})` : ""}`;
+        const href = studyLink(item);
+        li.append(href ? anchorTo(href, label) : document.createTextNode(label));
+        list.append(li);
+      });
+      bubble.append(list);
+    } else {
+      const none = document.createElement("p");
+      none.className = "drawer-ref-lead";
+      none.textContent = "No modern study was found for this question.";
+      bubble.append(none);
+    }
+
+    message.append(bubble);
+    chatThread.append(message);
+    scrollChatToEnd();
+    return message;
+  }
+
   // The chat can be dragged wider or narrower by its left edge on a computer; the width is kept on this device.
   (function setUpChatResize() {
     const drawer = document.getElementById("chatDrawer");
@@ -443,12 +585,14 @@
   // The AyurParam answer for the chat panel, in plain words; "" when there is none.
   function summaryText(reply) {
     if (!reply) return "";
-    const clean = (t) => String(t || "").replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, "").trim();
+    // The chat's own footer already says it is not for medical decisions, so no disclaimer line per answer. Source numbers
+    // like [1] stay: the chat turns them into links to the same verse or study listed under the answer.
+    const clean = (t) => String(t || "").replace(/\s*Not medical advice\.?/gi, "").replace(/\s*General background[^.]*\.?/gi, "").trim();
     if (reply.model_status === "working" && reply.answer) {
-      return clean(reply.answer) + (reply.mode === "model" ? "\n\nGeneral background. Not medical advice." : "");
+      return clean(reply.answer);
     }
     if (reply.model_status === "unchecked" && reply.model_text) {
-      return clean(reply.model_text) + "\n\nNot medical advice.";
+      return clean(reply.model_text);
     }
     return "";
   }
@@ -462,9 +606,8 @@
     if ((payload.model_status === "not_working" || payload.model_status === "unchecked") && answer.includes("\n\n")) answer = answer.slice(answer.indexOf("\n\n") + 2).trim();
     answer = answer.split("\n").filter((line) => !/^Ask again in a minute/i.test(line.trim())).join("\n").trim();
     if (/^Retrieved \d+ modern/i.test(answer) && payload.verse_summary) answer = payload.verse_summary;
-    answer = answer.replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, "");
+    answer = answer.replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, "").replace(/\s*Not medical advice\.?/gi, "");
     if (answer) parts.push(answer);
-    if (payload.mode === "model") parts.push("General background, not checked against sources. Not medical advice.");
     if (!sources.length && !refs.length) return answer || "Not found.";
     const list = sourcesText(payload);
     if (list) parts.push(list);
@@ -515,8 +658,8 @@
         const text = summaryText(reply);
         const found = (payload.sources || []).length || (payload.classical_refs || []).length;
         typingMessage.remove();
-        if (text) appendChatMessage([text, sourcesText(payload)].filter(Boolean).join("\n\n"), "assistant");
-        else if (found) appendChatMessage(answer, "assistant");
+        if (text) appendAnswer(text, payload);
+        else if (found) appendAnswer("", payload);
         else {
           appendChatMessage("Not found, and AyurParam could not answer this right now. Try a simpler word or one of the questions below.", "assistant");
           showSuggestions(payload.suggestions);
@@ -528,8 +671,12 @@
       }
     } catch (error) {
       console.error("AyurParam chat request failed", error);
+      // The search failed: AyurParam is still asked directly, and its answer is shown as general background.
+      const reply = await fetchSummary(question, { sources: [], findings: [], classical_refs: [] }).catch(() => null);
+      const text = summaryText(reply);
       typingMessage.remove();
-      appendChatMessage("I could not get a response right now. Please try again in a little while.", "error");
+      if (text) appendAnswer(text, { sources: [], classical_refs: [] });
+      else appendChatMessage("I could not get a response right now. Please try again in a little while.", "error");
     } finally {
       chatPending = false;
       drawerSendButton.disabled = false;
