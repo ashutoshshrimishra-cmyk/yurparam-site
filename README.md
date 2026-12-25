@@ -558,3 +558,4 @@ genuine errors. On correct Sanskrit no word was marked `[!]`.
 ## 17. Disclaimer
 
 AyurParam is an educational/research prototype for learning Ayurveda terminology and basic concepts. It is **not** a certified medical device or clinical decision-support tool, has **no** explicit safety mechanisms against harmful medical advice, and must **not** be used for diagnosis, treatment, remedy, or medication guidance. For any real health concern, consult a qualified, registered Ayurveda practitioner or doctor.
+Updated for ForgeHacks 2026.
