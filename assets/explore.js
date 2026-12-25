@@ -292,6 +292,13 @@
     if (title) a.title = title;
     return a;
   }
+  // api/chat.mjs runs AyurParam's answer past the sentence check and, when no sentence matches the retrieved passages,
+  // it withholds the text into model_text and writes MODEL_UNCHECKED_LINE into answer. This panel showed model_text and
+  // dropped that warning, so an answer the check had rejected was read as though the verses below supported it.
+  const UNCHECKED_ANSWER_NOTE =
+    "AyurParam wrote this answer, and it could not be checked against the verses and studies listed below. "
+    + "Those references may not support what it says.";
+
   // "Nothing was found" and "something was found and set aside" are different facts, and this panel stated the first
   // for both. api/topic.mjs drops a retrieved study when it matched a word of the question but is about another
   // topic, and records that in payload.search_stats; say which of the two actually happened.
@@ -449,6 +456,8 @@
     const numberOf = (kind, index) => [...byNumber.entries()].find(([, e]) => e.kind === kind && e.index === index)?.[0];
 
     // A chat answer: no "Question:" or "Answer:" labels (the question is already in the user's own bubble).
+    // The caution goes first, so it is read before the answer it is about rather than after it.
+    if (payload && payload.model_status === "unchecked") label(UNCHECKED_ANSWER_NOTE, "drawer-unchecked");
 
     if (sides.ayurveda) label("According to Ayurveda:", "drawer-ref-head drawer-ref-head--first");
     const citesVerse = (s) => (s.match(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g) || []).some((m) => m.slice(1, -1).split(/\s*[,–-]\s*/)
@@ -1246,6 +1255,7 @@
     return { ...payload, ...reply, summary_pending: false };
   }
 
+
   // The AyurParam answer for the chat panel, in plain words; "" when there is none.
   function summaryText(reply) {
     if (!reply) return "";
@@ -1255,8 +1265,9 @@
     if (reply.model_status === "working" && reply.answer) {
       return clean(reply.answer);
     }
+    // Not cleaned: where the check failed, a caution the model wrote itself is kept rather than removed.
     if (reply.model_status === "unchecked" && reply.model_text) {
-      return clean(reply.model_text);
+      return String(reply.model_text).trim();
     }
     return "";
   }

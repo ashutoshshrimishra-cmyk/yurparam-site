@@ -40,3 +40,39 @@ describe("chat drawer: what it says when no study is listed", () => {
     }
   });
 });
+
+describe("chat drawer: an answer the sentence check rejected", () => {
+  const lift = (name) => {
+    const found = new RegExp(`\\n {2}function ${name}\\(reply\\) \\{[\\s\\S]*?\\n {2}\\}\\n`).exec(SRC);
+    assert.ok(found, `assets/explore.js should define ${name}(reply)`);
+    return new Function(`${found[0]}; return ${name};`)();
+  };
+
+  it("keeps a caution the model wrote itself, instead of deleting it", () => {
+    /* clean() strips "Not medical advice" because the panel footer repeats it. On text that failed the check that
+       deletion removed the only warning the reader had, since the panel also dropped MODEL_UNCHECKED_LINE. */
+    const summaryText = lift("summaryText");
+    const text = "Ojas is the essence of all the dhatus. Not medical advice.";
+    assert.equal(summaryText({ model_status: "unchecked", model_text: text }), text);
+  });
+
+  it("still tidies a duplicate caution out of an answer that passed the check", () => {
+    const summaryText = lift("summaryText");
+    assert.equal(summaryText({ model_status: "working", answer: "Sleep is praised in the verses. Not medical advice." }),
+      "Sleep is praised in the verses.");
+  });
+
+  it("the panel carries a note that names what could not be checked", () => {
+    const found = /const UNCHECKED_ANSWER_NOTE =\s*([\s\S]*?);\n/.exec(SRC);
+    assert.ok(found, "assets/explore.js should define UNCHECKED_ANSWER_NOTE");
+    const note = new Function(`return ${found[1]};`)();
+    assert.match(note, /could not be checked/i, "the reader is told the check did not pass");
+    assert.match(note, /verses and studies listed below/i, "and which references it was not checked against");
+    assert.match(note, /may not support/i, "and that those references may not back it");
+  });
+
+  it("the note is shown exactly when the check rejected the answer", () => {
+    const shown = /if \(payload && payload\.model_status === "unchecked"\) label\(UNCHECKED_ANSWER_NOTE, "drawer-unchecked"\);/.test(SRC);
+    assert.ok(shown, "the note should be written into the answer bubble for model_status unchecked");
+  });
+});
