@@ -200,11 +200,9 @@ export function plainAnswer(result) {
   const lines = [];
   const verses = verseSummary(result.classical_refs);
   if (verses) lines.push(verses);
-  if (findings.length) {
-    const first = findings[0].text.trim().replace(/\s+/g, " ");
-    lines.push(`Modern research, in short: ${first.length > 220 ? `${first.slice(0, 217)}...` : first} [${findings[0].source}]`);
-  } else if ((result.sources || []).length) {
-    const n = (result.sources || []).length;
+  // Only a count of the studies: a sentence cut out of an abstract ("Conclusion The survey…") reads as noise.
+  if ((result.sources || []).length || findings.length) {
+    const n = (result.sources || []).length || findings.length;
     lines.push(`Modern research: ${n} ${n === 1 ? "study" : "studies"} on this topic found; see the list below.`);
   } else {
     lines.push("Modern research: no study on this topic was found.");

@@ -439,7 +439,7 @@ export const BRAIN_PREFIX = "तुम आचार्य हो";
 export function researchMessage(question, sources) {
   const ask = String(question ?? "").trim();
   const context = String(sources ?? "").trim();
-  if (!context) return `${BRAIN_PREFIX}, और तुम्हें केवल नीचे लिखा काम करना है। कोई अतिरिक्त वाक्य मत लिखो।\n\n${ask}`;
+  if (!context) return `${BRAIN_PREFIX}, और तुम्हें केवल नीचे लिखा काम करना है। कोई अतिरिक्त वाक्य मत लिखो, 6 वाक्यों से ज़्यादा नहीं।\n\n${ask}`;
   return `${BRAIN_PREFIX}, लेकिन तुम्हारा उत्तर केवल नीचे दिए गए शोध-स्रोतों पर आधारित होना चाहिए।
 
 सुरक्षा और प्रमाण नियम / Safety and evidence rules:
@@ -449,6 +449,7 @@ export function researchMessage(question, sources) {
 - किसी व्यक्ति का diagnosis मत करो और dosage, prescription, या treatment plan मत दो।
 - Emergency के संकेत हों तो तुरंत स्थानीय emergency service से संपर्क करने को कहो; भारत में 112 और qualified doctor की सलाह बताओ।
 - प्रश्न जिस भाषा में है, उसी भाषा में सरल उत्तर दो।
+- उत्तर छोटा रखो: ज़्यादा से ज़्यादा 6 वाक्य, कोई वाक्य दोहराओ मत।
 
 स्रोत / Sources:
 ${context}
@@ -467,11 +468,26 @@ export function withGlossary(question, original = question) {
   return `${question}\n\n(Word meanings: ${meanings.join("; ")}. Answer about this only, using the sources.)`;
 }
 
+// A long question written like a task ("Identify a research gap… Provide… Do not invent…") is searched by its key words
+// only; the model still gets the whole question. Short questions are searched as they are.
+const INSTRUCTION = /^(?:please\s+)?(?:provide|give|list|include|mention|cite|write|use|avoid|answer|explain|describe|do not|don't|make sure|be sure|keep)\b/i;
+const SEARCH_STOP = new Set("a an the and or but if of in on at to for from by with without into onto as is are was were be been being this that these those it its their there where which who whom whose what when why how not yet no nor so than then such can could should would may might must will shall do does did done has have had very more most also only just about between within clearly identify find show tell me us our your".split(" "));
+export function searchQuestion(question) {
+  const text = String(question || "").trim();
+  if (text.length <= 160) return text;
+  const sentences = text.split(/(?<=[.!?।])\s+/).filter((part) => !INSTRUCTION.test(part.trim()));
+  const words = (sentences.length ? sentences : [text]).join(" ").toLowerCase().match(/[\p{L}\p{M}]+/gu) || [];
+  const kept = [...new Set(words.filter((word) => word.length > 2 && !SEARCH_STOP.has(word)))];
+  return kept.slice(0, 14).join(" ") || text.slice(0, 160);
+}
+
 // A small model can fall into a loop ("1. What is X? 2. Why is X important? ..." again and again). Keep the answer up to the
 // first sentence that repeats, drop the questions it writes to itself, and keep at most 6 sentences.
 export function tidyModelText(text) {
   let flat = String(text ?? "").replace(/\r/g, "").replace(/\s+/g, " ").trim();
   if (!flat) return "";
+  // The model sometimes repeats our note on word meanings or the reader; it is not part of the answer.
+  flat = flat.replace(/\(?\s*(?:Word meanings|The reader is)\b[^)]*(?:\)|$)/gi, " ").replace(/Answer about this only, using the sources\.?/gi, " ").replace(/\s+/g, " ").trim();
   // Subtitle-style junk ("000000", "00:47:56.7"): everything from there on is dropped.
   const junk = flat.search(/\s\d{5,}(?:\s|$)|\b\d{1,2}:\d{2}:\d{2}/);
   if (junk > 0) flat = flat.slice(0, junk).trim();
@@ -775,12 +791,18 @@ export function createChatHandler({
       return;
     }
     if (rag) {
+      const laterOk = wantsSummaryLater(req.body) && switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER");
       try {
         const started = Date.now();
         const left = budgetLeft(env, started);
         const asked = withGlossary(greeted ? greetingQuestion(question) : question, question);
-        const searchFor = greeted ? question.trim().replace(/[.!?।]+$/g, "").trim() : question;
-        const result = await askResearchWithFallback(searchFor, rag, readGroundedConfig(env, rag), fetchImpl, logger);
+        const searchFor = greeted ? question.trim().replace(/[.!?।]+$/g, "").trim() : searchQuestion(question);
+        let result = await askResearchWithFallback(searchFor, rag, readGroundedConfig(env, rag), fetchImpl, logger);
+        if (result.rejected && laterOk) {
+          // The search refused the wording: AyurParam still answers, as background, with nothing retrieved.
+          logger.warn?.("AyurParam research API refused the question; the model answers without sources");
+          result = { sources: [], findings: [], classical_refs: [], gaps: [] };
+        }
         if (result.rejected) {
           send(res, 400, { error: "Please rephrase the question." });
           return;
@@ -807,6 +829,13 @@ export function createChatHandler({
         const withIdeas = { ...out, suggestions: suggestionsFor(searchFor) };
         send(res, 200, greeted ? { ...withIdeas, answer: `${GREETING_LINE}\n\n${out.answer || ""}`.trim() } : withIdeas);
       } catch (error) {
+        if (laterOk) {
+          // Search down or slow: the page still gets AyurParam's answer (as background) instead of an error.
+          logger.error("AyurParam research API failed; the model answers without sources:", error?.message ?? String(error));
+          send(res, 200, { sources: [], findings: [], classical_refs: [], gaps: [], answer: NOTHING_FOUND, model_status: "pending",
+            summary_pending: true, research_status: "unavailable", suggestions: suggestionsFor(searchQuestion(question)) });
+          return;
+        }
         if (isTimeout(error)) {
           logger.error(`AyurParam research API timed out after ${rag.timeoutMs} ms`);
           send(res, 504, { error: "The research service took too long to respond. Please try again." });

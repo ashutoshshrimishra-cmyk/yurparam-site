@@ -99,8 +99,9 @@
       // The server's plain line about the verses (built from the words they use); else just how many there are.
       if (str(d.verse_summary).trim()) bits.push(str(d.verse_summary).trim());
       else if (refs) bits.push(refs + (refs === 1 ? " classical verse on this topic is" : " classical verses on this topic are") + " listed below.");
-      if (f.length) bits.push("Modern research, in short: " + f[0]);
-      else if (!arr(d.sources).length) bits.push("Modern research: no study on this topic was found.");
+      var n = arr(d.sources).length || f.length;
+      if (n) bits.push("Modern research: " + n + (n === 1 ? " study" : " studies") + " on this topic found; see the list below.");
+      else bits.push("Modern research: no study on this topic was found.");
       a = bits.join(" ");
     }
     // Lines meant for the developer, never for the reader.

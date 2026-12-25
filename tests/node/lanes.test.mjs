@@ -383,7 +383,7 @@ describe("AyurParam summary in the middle", () => {
     assert.ok(res.payload.answer.startsWith(`${MODEL_NO_RESPONSE_LINE}\n\n`));
     assert.match(res.payload.answer, /2 classical verses from TESTWORK/);
     assert.ok(!/Ask again/.test(res.payload.answer));
-    assert.match(res.payload.answer, /Modern research, in short: TEST sleep quality improved\. \[1\]/);
+    assert.match(res.payload.answer, /Modern research: 1 study on this topic found/);
     assert.ok(!res.payload.answer.includes("This is a retrieval result"));
   });
 
@@ -653,6 +653,20 @@ describe("AyurParam answer in a second request (/api/summary)", () => {
     assert.match(res.payload.answer, /2 classical verses from TESTWORK/);
   });
 
+  it("a long task-like question is searched by its key words, and a refused or failed search still lets AyurParam answer", async () => {
+    const long = "Identify a research gap in classical Ayurveda where an Ayurvedic concept is described in ancient texts, but its mechanism is not yet clearly established in modern biomedical research. Provide relevant Sanskrit references. Do not invent connections.";
+    const calls = [];
+    for (const search of [() => ({ status: 400 }), () => ({ status: 500 }), () => body({ modern: 1 })]) {
+      const handler = createChatHandler({ fetchImpl: fakeRag({ search, calls }), connectGradio: fakeGradio({}), env: ENV, logger: silentLogger });
+      const res = fakeResponse();
+      await handler({ method: "POST", body: { data: [long], summary: "later" } }, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.payload.summary_pending, true);
+    }
+    const asked = searches(calls)[0].payload.question;
+    assert.ok(asked.length < 160 && /research gap/.test(asked) && !/provide|invent/i.test(asked));
+  });
+
   it("/api/summary asks the model with the whole budget and returns the checked answer", async () => {
     const gradioCalls = [];
     const handler = createSummaryHandler({ fetchImpl: fakeRag({ search: () => ({}), verify: () => verified() }), connectGradio: fakeGradio({ calls: gradioCalls }), env: ENV, logger: silentLogger });
@@ -707,7 +721,7 @@ describe("AyurParam answer in a second request (/api/summary)", () => {
   });
 
   it("verses that do not name the question's term are dropped (Brahma Muhurta)", () => {
-    const refs = [{ text: "ghṛtaṃ tailaṃ pathyam" }, { text: "brāhme muhūrte uttiṣṭhet svastho rakṣārtham āyuṣaḥ" }];
+    const refs = [{ text: "ghṛtaṃ tailaṃ pathyam muhur muhuḥ" }, { text: "brāhme muhūrte uttiṣṭhet svastho rakṣārtham āyuṣaḥ" }];
     assert.equal(keepOnTopicVerses("What is Brahma Muhurta?", { classical_refs: refs }).classical_refs.length, 1);
     assert.equal(keepOnTopicVerses("hello there", { classical_refs: refs }).classical_refs.length, 2);   // no known term: unchanged
   });
