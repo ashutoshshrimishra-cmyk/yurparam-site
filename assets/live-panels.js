@@ -309,15 +309,17 @@
       g.appendChild(card(tagOf(g),
         [r.work, r.reference].filter(Boolean).join(" \u00b7 ") || "Classical passage",
         shorten(r.text, 700),
-        [r.licence, r.attribution].filter(Boolean).join(" \u2014 ").slice(0, 260)));
+        r.licence ? "Licence: " + r.licence : ""));
     });
     if (!refs.length) g.appendChild(card(tagOf(g), "Nothing to show", held > 0 ? "Passages were found but are withheld pending licence review." : "No classical passage was found for this question. Try the Sanskrit term, for example nidra for sleep."));
   }
 
   /* Grounded answer: the fixed label comes first, then only the sentences that were checked against their sources. */
   function leadText(d) {
-    var a = str(d.answer).trim(), label = str(d.answer_label).trim();
-    return d.mode === "grounded_answer" && label && a ? label + " " + a : a;
+    if (W.__plainLayout && typeof W.__plainLayout.plainAnswer === "function") return W.__plainLayout.plainAnswer(d);
+    var a = str(d.answer).trim();
+    if ((d.model_status === "not_working" || d.model_status === "unchecked") && a.indexOf("\n\n") >= 0) a = a.slice(a.indexOf("\n\n") + 2);
+    return a;
   }
 
   function renderResearch(q, d) {
@@ -416,15 +418,9 @@
       }), "Title, journal, year, study type and links only." + (studies.length > 12 ? " Showing 12 of " + studies.length + "." : "")));
     }
     if (held) g.appendChild(card(h, held + " record(s) not displayed", "", "Licence review: the records are held back and their text is never shown here."));
-    arr(d.gap_candidates).filter(Boolean).slice(0, 8).forEach(function (c) {
-      var cov = c.coverage && typeof c.coverage === "object" ? c.coverage : {}, bits = [];
-      if (cov.databases) bits.push("searched: " + joinList(cov.databases));
-      if (cov.date) bits.push(str(cov.date));
-      if (cov.number_screened !== undefined) bits.push("screened " + str(cov.number_screened));
-      if (cov.number_included !== undefined) bits.push("included " + str(cov.number_included));
-      g.appendChild(card(h, pretty(c.category) || "Gap candidate", str(c.statement),
-        "Candidate \u2014 not reviewed by an expert." + (bits.length ? " " + bits.join(" \u00b7 ") + "." : "")));
-    });
+    // Research gaps in plain, deduplicated words (plain-layout.js), not one card per rule.
+    var plainGaps = W.__plainLayout && typeof W.__plainLayout.plainGaps === "function" ? W.__plainLayout.plainGaps(d) : [];
+    if (plainGaps.length) g.appendChild(listCard(h, "Research gaps", plainGaps.map(function (t) { return { text: t, links: [] }; }), ""));
     if (bridges.length) {
       var lines = bridges.slice(0, 6).map(function (b) {
         var a = str(b.term || b.classical_term || b.source), t = str(b.target_term || b.modern_term || b.target), rel = str(b.relation || b.label);
@@ -472,7 +468,7 @@
       a.appendChild(badge("Classical", "green"));
       a.appendChild(el(h, null, str(r.work) || "Classical work"));
       a.appendChild(el("p", null, [r.reference, r.licence].filter(Boolean).join(" \u00b7 ")));
-      if (r.attribution) a.appendChild(note(shorten(r.attribution, 240)));
+      if (r.attribution) a.appendChild(note(shorten(str(r.attribution).replace(/\s*\([^()]*@[^()]*\)/g, "").replace(/\S+@\S+/g, ""), 240)));
       box.appendChild(a);
     });
     sources.forEach(function (s) {
