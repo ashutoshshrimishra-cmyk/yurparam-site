@@ -2940,3 +2940,4 @@ img[src="assets/image.png"] {
 .check-list li.plain-empty, .study-list li.plain-empty, .dot-list li.plain-empty { display: block !important; padding-left: 0 !important; grid-template-columns: none !important; }
 .check-list li.plain-empty svg { display: none !important; }
 .study-list li.plain-empty::before, .dot-list li.plain-empty::before { content: none !important; }
+.drawer-message--writing p { font-style: italic; color: #64748b; }

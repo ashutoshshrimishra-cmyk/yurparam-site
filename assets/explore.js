@@ -351,7 +351,9 @@
     }
 
     window.__lastResearch = payload;
-    window.setTimeout(() => showSuggestions(payload.suggestions), 0);
+    // Question ideas only where they help: after a greeting or when nothing was found (not under every answer).
+    const foundSomething = (payload.sources || []).length || (payload.classical_refs || []).length;
+    if (payload.mode === "greeting" || !foundSomething) window.setTimeout(() => showSuggestions(payload.suggestions), 0);
     const text = formatChatPayload(payload);
     if (!text.trim()) {
       throw new Error(payload.error || "No evidence was found for this question.");
@@ -366,19 +368,27 @@
     const profile = readProfile();
     const research = { sources: payload.sources || [], findings: payload.findings || [], classical_refs: payload.classical_refs || [] };
     for (let attempt = 1; attempt <= 2; attempt += 1) {
+      const started = Date.now();
+      const stop = new AbortController();
+      const timer = window.setTimeout(() => stop.abort(), 58000);
       try {
         const response = await fetch("/api/summary", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question, research, ...(profile.prakriti || profile.age ? { profile } : {}) })
+          body: JSON.stringify({ question, research, ...(profile.prakriti || profile.age ? { profile } : {}) }),
+          signal: stop.signal
         });
         const reply = response.ok ? await response.json() : null;
         if (reply && (reply.model_status === "working" || (reply.model_status === "unchecked" && reply.model_text))) return reply;
         if (reply && reply.model_status === "off") return null;
       } catch (error) {
         console.warn("AyurParam summary request failed", error);
+      } finally {
+        window.clearTimeout(timer);
       }
-      if (attempt === 1) await new Promise((resolve) => window.setTimeout(resolve, 5000));
+      // Asked once more only after a quick failure (a model that was just starting); a long wait is not repeated.
+      if (attempt === 1 && Date.now() - started < 20000) await new Promise((resolve) => window.setTimeout(resolve, 5000));
+      else break;
     }
     return null;
   }
@@ -451,11 +461,21 @@
       typingMessage.remove();
       appendChatMessage(answer, "assistant");
       if (payload && payload.summary_pending) {
-        const waiting = appendTypingIndicator();
+        // One clear "writing" message that ends as the answer, or says plainly that no answer came.
+        const writing = appendChatMessage("AyurParam is writing an answer…", "assistant");
+        writing.classList.add("drawer-message--writing");
         const reply = await fetchSummary(question, payload);
-        waiting.remove();
         const text = summaryText(reply);
-        if (text) appendChatMessage(text, "assistant");
+        const found = (payload.sources || []).length || (payload.classical_refs || []).length;
+        const paragraph = writing.querySelector("p");
+        writing.classList.remove("drawer-message--writing");
+        if (text) paragraph.textContent = text;
+        else if (found) writing.remove();   // the sources above are the answer
+        else {
+          paragraph.textContent = "AyurParam could not answer this right now. Try one of the questions below.";
+          showSuggestions(payload.suggestions);
+        }
+        scrollChatToEnd();
       }
     } catch (error) {
       console.error("AyurParam chat request failed", error);
@@ -640,6 +660,7 @@
   });
 
   drawerChatInput?.addEventListener("input", () => {
+    if (drawerSuggestions && drawerChatInput.value.trim()) drawerSuggestions.hidden = true;   // typing hides the ideas
     drawerChatInput.style.height = "auto";
     drawerChatInput.style.height = `${Math.min(drawerChatInput.scrollHeight, 112)}px`;
   });
