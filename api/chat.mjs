@@ -4,7 +4,7 @@
 import { IAST_MARK, englishTokens, keepOnTopicVerses, mergeLanes, numberedPassages, planPasses, termGlossary } from "./lanes.mjs";
 import {
   EXPLAIN_LABEL, GREETING_LINE, SUGGESTED_QUESTIONS, explainQuestion, suggestionsFor, extractProfile, greetingQuestion,
-  keepOnTopicStudies, plainAnswer, verseSummary, withProfile
+  keepOnTopicStudies, plainAnswer, verseSummary, verseTerms, withProfile
 } from "./topic.mjs";
 
 export const DEFAULT_CHAT_API_URL = "https://25f3001314-ayurparam-api.hf.space/gradio_api/call/chat";
@@ -171,6 +171,7 @@ export function sanitizeResearch(payload) {
         title: text(plainTitle(item.title), 500),
         journal: text(item.journal, 200),
         year: int(item.year),
+        authors: text(item.authors, 300),
         study_type: typeof item.study_type === "string" && /^[a-z_]{1,40}$/.test(item.study_type) ? item.study_type : null,
         url: httpsUrl(item.url),
         pmid: text(item.pmid, 20),
@@ -854,7 +855,12 @@ export function createChatHandler({
           : await writeAnswerFromSources(withProfile(asked, extractProfile(req.body)), lanes, rag, fetchImpl, env, connectGradio, logger, left);
         // A plain line about the found verses, from their words, for the page to show when there is no checked summary.
         const verses = verseSummary(written.classical_refs);
-        const out = verses ? { ...written, verse_summary: verses } : written;
+        // A one-line gist for each verse (the ideas its words name), for the Ayurveda reference list.
+        const withGist = { ...written, classical_refs: (written.classical_refs || []).map((ref) => {
+          const terms = verseTerms([ref], 3);
+          return terms.length ? { ...ref, gist: `Mentions ${terms.join(", ")}.` } : ref;
+        }) };
+        const out = verses ? { ...withGist, verse_summary: verses } : withGist;
         // "namaste" with nothing found: the friendly reply, not "Not found."
         const nothing = !(out.sources || []).length && !(out.classical_refs || []).length;
         if (greeted && nothing) {
