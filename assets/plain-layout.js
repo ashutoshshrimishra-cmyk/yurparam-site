@@ -21,7 +21,7 @@
   var NOT_FOUND = "Not found.";
   var WRITING_NOTE = "AyurParam is writing a simple explanation…";
   var UNCHECKED_NOTE = "(Written by AyurParam. Not medical advice.)";
-  var MAX_REFS = 5, MAX_FINDINGS = 5, MAX_STUDIES = 8, MAX_GAPS = 3;
+  var MAX_REFS = 5, MAX_FINDINGS = 5, MAX_STUDIES = 8, MAX_GAPS = 3, MAX_LIMITS = 4;
 
   /* ---------- small helpers ---------- */
   function arr(x) { return Array.isArray(x) ? x : []; }
@@ -148,6 +148,50 @@
     [/no modern study|research gap/i, NO_STUDY_LINE],
     [/human/i, "Most of what was found was not tested in people.", "studies"]
   ];
+  // Limits of this page: what the search could not do, or found and is not allowed to show yet. They are not gaps in
+  // research, so they never join the gap lines -- but they were being dropped instead of moved, and the reader was
+  // left unaware that verses had matched and were being held for a licence check, or that the search had not
+  // finished. Each entry turns one backend sentence into plain words; {n} is read back out of that sentence.
+  var LIMIT_WORDS = [
+    [/not cleared for public display|licence review pending/i,
+      "{n} classical verse(s) matched your question but cannot be shown yet, because their licence is still being checked."],
+    [/retrieval steps did not finish|results may be incomplete/i,
+      "The search did not finish in time, so something may be missing from this page."],
+    [/none covered the question well enough to display|did not match the question closely enough to display/i,
+      "Records were found, but none matched your question closely enough to show here."],
+    [/have no verifiable verse number/i,
+      "{n} classical passage(s) matched but have no verse number that can be checked, so they are not quoted."],
+    [/not enough evidence to answer it/i,
+      "No source that was found covers the question well enough to answer it."],
+    [/cover only part of the question/i,
+      "The sources that were found are related, but cover only part of your question."]
+  ];
+  function isLimit(text) {
+    for (var i = 0; i < LIMIT_WORDS.length; i++) if (LIMIT_WORDS[i][0].test(text)) return true;
+    return false;
+  }
+  // Plain limit lines, from the backend's own sentences and from the counts the payload carries. Nothing is inferred:
+  // a limit is listed only when the payload says it happened.
+  function pageLimits(d) {
+    var out = [];
+    arr(d.gaps).forEach(function (raw) {
+      var text = str(raw).trim();
+      if (!text) return;
+      for (var i = 0; i < LIMIT_WORDS.length; i++) {
+        if (!LIMIT_WORDS[i][0].test(text)) continue;
+        var leading = /^(\d+)\b/.exec(text);
+        out.push(LIMIT_WORDS[i][1].replace("{n}", leading ? leading[1] : "Some"));
+        return;
+      }
+    });
+    var held = d.withheld_records;
+    if (held && typeof held === "object" && count0(held.count)) {
+      out.push(count0(held.count) + " study(ies) that matched can be listed only by title and journal for now, "
+        + "while their licence is being checked.");
+    }
+    return dedupe(out).slice(0, MAX_LIMITS);
+  }
+
   // Notes about the search itself, not gaps in research.
   var NOT_A_GAP = /matched a word of the question|not shown|licence|not cleared|withheld|could not be reached|retriev(ed|al) (for|depth)|searched sources|index/i;
 
@@ -188,6 +232,7 @@
         }
       }
       if (/classical/i.test(g) && hasVerses && /^no |not (found|retrieved)/i.test(g)) return;
+      if (isLimit(g)) return;   // a limit of the search; pageLimits() says it in plain words instead
       if (!NOT_A_GAP.test(g) && g.length <= 160) keep(noCites(g), item.rule);
     });
     if (!hasStudies) out.unshift({ text: NO_STUDY_LINE, rules: [] });
@@ -402,8 +447,8 @@
   function renderGaps(d) {
     var card = byId("research-gap");
     if (!card) return;
-    var rows = gapRows(d);
-    card.hidden = !rows.length;
+    var rows = gapRows(d), limits = pageLimits(d);
+    card.hidden = !rows.length && !limits.length;
     var lit = byId("litGap");
     if (lit) lit.parentNode.removeChild(lit);   // the long literature-search block is not part of this view
     var ul = card.querySelector("ul");
@@ -415,6 +460,19 @@
       li.appendChild(chainBlock(d, row));
       ul.appendChild(li);
     });
+    ul.hidden = !rows.length;
+    var old = byId("gap-limits");
+    if (old) old.parentNode.removeChild(old);
+    if (!limits.length) return;
+    // Kept apart from the gap lines on purpose: these say what this page could not show, which is not the same thing
+    // as something research has not studied.
+    var block = el("div", "gap-limits");
+    block.id = "gap-limits";
+    block.appendChild(el("h4", null, "What this page could not show"));
+    var list = el("ul");
+    limits.forEach(function (line) { list.appendChild(el("li", null, line)); });
+    block.appendChild(list);
+    card.appendChild(block);
   }
 
   function apply(question, d) {
@@ -432,5 +490,5 @@
     if (!payload || typeof payload !== "object") return;
     try { apply(question, payload); } catch (e) { if (W.console && console.error) console.error("plain-layout failed", e); }
   };
-  W.__plainLayout = { plainAnswer: plainAnswer, plainGaps: plainGaps, gapRows: gapRows, gapChain: gapChain, findings: findings };
+  W.__plainLayout = { plainAnswer: plainAnswer, plainGaps: plainGaps, gapRows: gapRows, gapChain: gapChain, pageLimits: pageLimits, findings: findings };
 })();
