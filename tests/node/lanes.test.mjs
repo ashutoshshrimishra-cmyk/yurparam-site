@@ -351,7 +351,7 @@ describe("AyurParam summary in the middle", () => {
     const { handler } = make({ search: () => body({}), gradio: { predict: async () => { throw new Error("busy"); } } });
     const res = await call(handler, "xyz unknown thing");
     assert.ok(res.payload.answer.startsWith(MODEL_NO_RESPONSE_LINE));
-    assert.match(res.payload.answer, /No source was found/);
+    assert.match(res.payload.answer, /Not found\. Try one of the suggested questions/);
     assert.equal(res.payload.model_status, "not_working");
   });
 

@@ -88,7 +88,7 @@ export function plainAnswer(result) {
   } else {
     lines.push("Modern research: no study on this topic was found.");
   }
-  lines.push("Please ask again in a minute for a fuller answer written by AyurParam.");
+  lines.push("Ask again in a minute for a fuller answer.");
   return lines.join("\n");
 }
 
@@ -135,4 +135,4 @@ export function explainQuestion(question) {
   return `${question}\n\nNo source passage was found. Explain the main Ayurveda term in this question in 3 to 4 simple sentences, say that this is general background, and suggest one related question to ask. No medicines, doses or diagnosis.`;
 }
 
-export const EXPLAIN_LABEL = "Written by AyurParam as general background; no source was found for this question, so it is not checked against sources. Not medical advice.";
+export const EXPLAIN_LABEL = "General background; no source was found for this question, so it is not checked against sources. Not medical advice.";
