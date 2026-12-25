@@ -58,6 +58,8 @@ const SAME_TOPIC = {
   fenugreek: ["fenugr", "trigon"],
   dincharya: ["routine", "lifestyle", "dinach"],
   dinacharya: ["routine", "lifestyle", "dinach"],
+  // Brahma Muhurta: studies call it early rising, wake time or chronotype.
+  muhurt: ["muhurt", "chrono", "circad", "waking", "wake", "awaken", "sunris"],
   neend: ["sleep", "insomnia"]
 };
 
@@ -129,6 +131,9 @@ const VERSE_TERMS = [
   [/(^|[^a-z])kalk/, "paste (kalka)"],
   [/(^|[^a-z])kvath/, "decoction (kvātha)"],
   [/(^|[^a-z])nidr/, "sleep (nidrā)"],
+  [/brahm[ea]? ?muhurt/, "rising at Brahma Muhurta (brāhme muhūrta)"],
+  [/upastambh/, "the supports of life (upastambha)"],
+  [/(^|[^a-z])brahmacar/, "disciplined living (brahmacarya)"],
   [/(^|[^a-z])svapn/, "sleep (svapna)"],
   [/(^|[^a-z])agni|agneh|analam?(?![a-z])|jatharagn/, "digestive fire (agni)"],
   [/(^|[^a-z])pacan/, "digestion (pācana)"],

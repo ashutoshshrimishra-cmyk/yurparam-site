@@ -367,6 +367,7 @@ def build_response(
             "title": citation.get("title") or card.get("title"),
             "journal": citation.get("journal"),
             "year": citation.get("year"),
+            "authors": citation.get("authors"),
             "study_type": evidence["study_type"],
             "study_type_basis": evidence.get("basis", {}).get("values"),
             "abstract_only": "abstract_only" in evidence_flags,
