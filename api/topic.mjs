@@ -243,6 +243,46 @@ export const SUGGESTED_QUESTIONS = [
   "How does Ayurveda describe good digestion (agni)?"
 ];
 
+// Follow-up questions by topic: a word of the question (start of a word, any case) picks its list.
+const FOLLOW_UPS = [
+  [/sleep|nidr|neend|nind|insomn/, ["What is the right time to sleep in Ayurveda?", "Is sleeping in the day good, according to Ayurveda?", "Which foods help sleep in Ayurveda?"]],
+  [/digest|agni|acidit|gas|constip|kabz|bloat/, ["What weakens agni (digestive fire)?", "What does Ayurveda say about eating late at night?", "What is ama in Ayurveda?"]],
+  [/ashwagandh|aswagandh|withania/, ["Ashwagandha for sleep: what does research say?", "What is rasayana in Ayurveda?", "Ashwagandha for stress: what does research say?"]],
+  [/turmeric|haldi|haridr|curcum/, ["Turmeric for skin: what does Ayurveda say?", "Turmeric with milk: what do the texts say?", "Curcumin for joint pain: what does research say?"]],
+  [/ghee|ghrt|ghrit/, ["Ghee for digestion: what does Ayurveda say?", "Is ghee good in winter?", "Milk or ghee: which suits vata?"]],
+  [/dinach|dinac|routine|morning/, ["What is Brahma Muhurta?", "What is abhyanga (oil massage)?", "What does Ayurveda say about exercise (vyayama)?"]],
+  [/ritu|season|summer|winter|monsoon/, ["What should we eat in winter, according to Ayurveda?", "What is ritucharya?", "How should the routine change in summer?"]],
+  [/stress|anxi|tension|mind|manas/, ["Meditation for stress: what does research say?", "What does Ayurveda say about the mind (manas)?", "Brahmi for memory: what does research say?"]],
+  [/skin|acne|pimple|twak|tvak/, ["Turmeric for skin: what does Ayurveda say?", "What does Ayurveda say about skin diseases (kushtha)?", "Neem for skin: what does research say?"]],
+  [/joint|arthrit|sandhi|knee/, ["Curcumin for joint pain: what does research say?", "What is amavata?", "Oil massage for joints: what do the texts say?"]],
+  [/diabet|sugar|prameh|madhumeh/, ["What does Ayurveda say about prameha?", "Fenugreek for blood sugar: what does research say?", "Which foods does Ayurveda avoid in prameha?"]],
+  [/vata|pitta|kapha|dosh|prakrit/, ["What is vata dosha?", "What is pitta dosha?", "What is kapha dosha?"]],
+  [/yoga|medit|dhyan|pranayam/, ["Yoga for sleep: what does research say?", "Meditation for stress: what does research say?", "What is dinacharya?"]],
+  [/immun|ojas|cold|cough|fever/, ["What is ojas in Ayurveda?", "Tulsi for cold and cough: what does research say?", "Giloy for fever: what does research say?"]]
+];
+const GENERAL = ["What is Dinacharya?", "What does Ayurveda say about nidra (sleep)?", "How does Ayurveda describe good digestion (agni)?",
+  "What is rasayana?", "What is ojas in Ayurveda?", "Ashwagandha ke kya fayde hain?", "Turmeric for joint pain", "Ghee ke kya fayde hain?",
+  "What is Brahma Muhurta?", "What is abhyanga (oil massage)?", "What is prakriti?", "What is ritucharya?"];
+
+// Three questions to ask next, related to this question where possible, and never the question itself.
+export function suggestionsFor(question) {
+  const q = String(question || "").toLowerCase();
+  const same = (text) => text.toLowerCase().replace(/[^a-z]/g, "") === q.replace(/[^a-z]/g, "");
+  const out = [];
+  for (const [pattern, list] of FOLLOW_UPS) {
+    if (new RegExp(`(^|[^a-z])(${pattern.source})`).test(q)) list.forEach((item) => { if (!out.includes(item) && !same(item)) out.push(item); });
+    if (out.length >= 3) break;
+  }
+  // Fill from the general list, starting at a place that depends on the question, so the chips change from question to question.
+  let start = 0;
+  for (const ch of q) start = (start * 31 + ch.charCodeAt(0)) % GENERAL.length;
+  for (let i = 0; out.length < 3 && i < GENERAL.length; i += 1) {
+    const item = GENERAL[(start + i) % GENERAL.length];
+    if (!out.includes(item) && !same(item)) out.push(item);
+  }
+  return out.slice(0, 3);
+}
+
 // The model is asked to explain a term when nothing was retrieved. The text is labelled as not checked against sources.
 export function explainQuestion(question) {
   return `${question}\n\nNo source passage was found. Explain the main Ayurveda term in this question in 3 to 4 simple sentences, say that this is general background, and suggest one related question to ask. No medicines, doses or diagnosis.`;

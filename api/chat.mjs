@@ -3,7 +3,7 @@
 
 import { IAST_MARK, englishTokens, mergeLanes, numberedPassages, planPasses } from "./lanes.mjs";
 import {
-  EXPLAIN_LABEL, GREETING_LINE, SUGGESTED_QUESTIONS, explainQuestion, extractProfile, greetingQuestion,
+  EXPLAIN_LABEL, GREETING_LINE, SUGGESTED_QUESTIONS, explainQuestion, suggestionsFor, extractProfile, greetingQuestion,
   keepOnTopicStudies, plainAnswer, verseSummary, withProfile
 } from "./topic.mjs";
 
@@ -288,6 +288,7 @@ export function isGibberish(question) {
 }
 
 export const GIBBERISH_ANSWER = "I could not understand that. Please ask a question about Ayurveda, for example: What is Dinacharya?";
+export const NOTHING_FOUND = "Not found. Try a simpler word (for example sleep, agni or ashwagandha), or one of the questions below.";
 export const GREETING_ANSWER = "Namaste! I am AyurParam. I explain Ayurveda in simple words, from the classical texts and modern research. Ask me about a herb, a food, your daily routine or a health topic, or try one of the questions below.";
 
 // Licence-review records: metadata only. No text field is ever passed, whatever upstream sends.
@@ -724,8 +725,8 @@ export function createChatHandler({
         // request's time instead of what the search left over. Until then the answer is a plain line from the sources.
         const later = wantsSummaryLater(req.body) && switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER") && !lanes.emergency && lanes.mode !== "grounded_answer";
         const written = later
-          ? { ...lanes, answer: numberedPassages(lanes).items.length ? plainAnswer(lanes) : "Not found.", model_status: "pending", summary_pending: true,
-              ...(numberedPassages(lanes).items.length ? {} : { suggestions: SUGGESTED_QUESTIONS }) }
+          ? { ...lanes, answer: numberedPassages(lanes).items.length ? plainAnswer(lanes) : NOTHING_FOUND, model_status: "pending", summary_pending: true,
+              suggestions: suggestionsFor(searchFor) }
           : await writeAnswerFromSources(withProfile(asked, extractProfile(req.body)), lanes, rag, fetchImpl, env, connectGradio, logger, left);
         // A plain line about the found verses, from their words, for the page to show when there is no checked summary.
         const verses = verseSummary(written.classical_refs);
@@ -733,10 +734,11 @@ export function createChatHandler({
         // "namaste" with nothing found: the friendly reply, not "Not found."
         const nothing = !(out.sources || []).length && !(out.classical_refs || []).length;
         if (greeted && nothing) {
-          send(res, 200, { ...out, answer: GREETING_ANSWER, mode: "greeting", summary_pending: false, model_status: undefined, suggestions: SUGGESTED_QUESTIONS });
+          send(res, 200, { ...out, answer: GREETING_ANSWER, mode: "greeting", summary_pending: false, model_status: undefined, suggestions: suggestionsFor("") });
           return;
         }
-        send(res, 200, greeted ? { ...out, answer: `${GREETING_LINE}\n\n${out.answer || ""}`.trim() } : out);
+        const withIdeas = { ...out, suggestions: suggestionsFor(searchFor) };
+        send(res, 200, greeted ? { ...withIdeas, answer: `${GREETING_LINE}\n\n${out.answer || ""}`.trim() } : withIdeas);
       } catch (error) {
         if (isTimeout(error)) {
           logger.error(`AyurParam research API timed out after ${rag.timeoutMs} ms`);
