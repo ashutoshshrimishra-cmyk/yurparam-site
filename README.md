@@ -1,7 +1,7 @@
 # ANVESHA
 
 A research explorer and chatbot that puts classical Ayurveda texts and modern research side by side, built on the AyurParam language model.
-
+Live demo for ForgeHacks
 Ayurveda content reviewed by Dr. Apurva Gupta (PhD, ITRA Jamnagar, Gujarat).
 
 > This is an educational research prototype. It is not a medical tool and must not be used for diagnosis, treatment or medication guidance.
