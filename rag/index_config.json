@@ -18,8 +18,14 @@
     "ngram_folding": "latin-diacritics-removed-casefolded-romanised-v2"
   },
   "reranker": {
-    "provider": "none",
-    "model_id": null
+    "provider": "cross-encoder",
+    "model_id": "BAAI/bge-reranker-v2-m3",
+    "note": "Re-scores the top RRF candidates of each collection (D-105). Needs no index rebuild. Loaded only by the API and the CLI; if it cannot load, or a search runs over budget_ms, that search keeps the RRF order. Set provider to none to switch it off.",
+    "max_length": 384,
+    "max_chars": 1500,
+    "candidates": 20,
+    "batch_size": 8,
+    "budget_ms": 4000
   },
   "modern_chunking": {
     "chunk_words": 220,

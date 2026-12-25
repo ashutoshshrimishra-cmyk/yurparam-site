@@ -1,8 +1,8 @@
 {
   "schema_version": "1.1",
-  "note": "Generator adapter (MASTER_PLAN §7). Model and adapter IDs are config values; the token comes only from the environment variable named in token_env. Generation only summarises already-retrieved, licence-cleared cards (2-3 per call) and claim_check.verify_claims always runs afterwards. Disabled until the private adapter is reachable from the API host.",
-  "enabled": false,
-  "provider": "local_peft",
+  "note": "Generator adapter (MASTER_PLAN §7). Model and adapter IDs are config values; the token comes only from the environment variable named in token_env. Generation only summarises already-retrieved, licence-cleared cards (2-3 per call) and claim_check.verify_claims always runs afterwards. Switched on with the gradio_space provider (D-104): while ANVESHA_GENERATOR_SPACE_URL is not set on the API host, start-up reports the generator as off and every answer stays retrieval-only.",
+  "enabled": true,
+  "provider": "gradio_space",
   "providers_available": [
     "none",
     "local_peft",

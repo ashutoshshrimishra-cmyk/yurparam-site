@@ -121,7 +121,7 @@ def start() -> None:
         index_dir = download_index()
         config = ui.load_config()
         lanes = ra.current_lanes()
-        STATE["index"] = ra.LaneOverrideIndex(ui.open_unified_index(index_dir, config), lanes)
+        STATE["index"] = ra.LaneOverrideIndex(ui.open_unified_index(index_dir, config, load_reranker=True), lanes)
         STATE["query_config"] = qr.load_query_config()
         STATE["lexicon"], STATE["lexicon_status"] = load_lexicon(STATE["query_config"])
         STATE["citation_index"] = ra.citation_index_from_chunks(ra.classical_chunks(index_dir))
@@ -213,6 +213,7 @@ def health() -> dict[str, Any]:
         "mode": "retrieval_only",
         "generator": STATE.get("generator_status"),
         "nli": STATE.get("nli_status"),
+        "reranker": getattr(STATE.get("index"), "reranker_status", None),
     }
 
 
