@@ -2985,3 +2985,14 @@ body.chat-resizing .chat-drawer { transition: none !important; }
 .drawer-answer-label { margin: 14px 0 2px !important; font-weight: 800; font-size: 16px !important; color: #0f3d38; }
 .drawer-answer-label:first-of-type { margin-top: 0 !important; }
 .drawer-answer-text { margin: 4px 0 8px !important; }
+.drawer-ref-head--first { margin-top: 0 !important; }
+.drawer-suggestions[hidden] { display: none !important; }
+/* While a reply is loading the send button is grey with a small spinner, so it does not look ready to send. */
+.drawer-composer button:disabled { opacity: 1; background: #c9d4d2 !important; box-shadow: none; cursor: not-allowed; }
+.drawer-composer button:disabled svg { display: none; }
+.drawer-composer button:disabled::after {
+  content: ""; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid #ffffff; border-top-color: transparent; animation: drawer-send-spin 0.8s linear infinite;
+}
+@keyframes drawer-send-spin { to { transform: rotate(360deg); } }
+.drawer-composer textarea { min-width: 0; }
