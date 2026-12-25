@@ -259,10 +259,24 @@ function emergencyFlag(value) {
 }
 
 export function isGreeting(question) {
-  const english = question.trim().toLowerCase().replace(/[.!?]+$/g, "").trim();
-  if (/^(hi+|hello|hey|namaste|how can you help( me)?|what can you do|who are you)$/.test(english)) return true;
-  const hindi = question.trim().replace(/[।!?]+$/g, "").trim();
-  return /^(नमस्ते|नमस्कार)$/.test(hindi);
+  return isHello(question) || isNamaste(question);
+}
+
+// "hi", "hiiii", "hello", "hey there", "good morning", "who are you": a short friendly reply, no search.
+export function isHello(question) {
+  if (/[\u0900-\u097F0-9]/.test(String(question || ""))) return false;   // "hi, वात दोष क्या है?" is a question
+  const words = String(question || "").toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+  if (!words) return false;
+  return /^(h+i+|h+e+l+o+|h+e+y+|hii+ya|hola|yo|good (morning|afternoon|evening|night))( (there|claude|ayurparam|ji|sir|bro|all))?$/.test(words)
+    || /^(how can you help( me)?|what can you do|who are you)$/.test(words);
+}
+
+// "namaste" / "नमस्ते": the word is searched and explained (it has a place in daily conduct).
+export function isNamaste(question) {
+  const latin = String(question || "").trim().toLowerCase().replace(/[.!?।🙏\s]+$/gu, "").trim();
+  if (/^(namaste+|namaskar(am)?|pranam)( ji)?$/.test(latin)) return true;
+  const hindi = String(question || "").trim().replace(/[।!?🙏\s]+$/gu, "").trim();
+  return /^(नमस्ते|नमस्कार|प्रणाम)( जी)?$/.test(hindi);
 }
 
 // Latin text with no vowel in any word of 3+ letters is not a question (e.g. "fcdfcsd").
@@ -274,7 +288,7 @@ export function isGibberish(question) {
 }
 
 export const GIBBERISH_ANSWER = "I could not understand that. Please ask a question about Ayurveda, for example: What is Dinacharya?";
-export const GREETING_ANSWER = "Namaste! I am AyurParam. Ask me about Ayurveda concepts such as Dinacharya, doshas or Brahma Muhurta.";
+export const GREETING_ANSWER = "Namaste! I am AyurParam. I explain Ayurveda in simple words, from the classical texts and modern research. Ask me about a herb, a food, your daily routine or a health topic, or try one of the questions below.";
 
 // Licence-review records: metadata only. No text field is ever passed, whatever upstream sends.
 function withheldRecords(block) {
@@ -682,6 +696,11 @@ export function createChatHandler({
       return;
     }
     // A one-word greeting ("namaste") is searched and explained like a question when the research API is on.
+    // "hi" / "hello": a short friendly reply with question ideas; nothing is searched.
+    if (isHello(question)) {
+      send(res, 200, { answer: GREETING_ANSWER, mode: "greeting", sources: [], classical_refs: [], findings: [], gaps: [], suggestions: SUGGESTED_QUESTIONS });
+      return;
+    }
     const greeted = isGreeting(question);
     if (greeted && !rag) {
       send(res, 200, { answer: GREETING_ANSWER, mode });
@@ -711,6 +730,12 @@ export function createChatHandler({
         // A plain line about the found verses, from their words, for the page to show when there is no checked summary.
         const verses = verseSummary(written.classical_refs);
         const out = verses ? { ...written, verse_summary: verses } : written;
+        // "namaste" with nothing found: the friendly reply, not "Not found."
+        const nothing = !(out.sources || []).length && !(out.classical_refs || []).length;
+        if (greeted && nothing) {
+          send(res, 200, { ...out, answer: GREETING_ANSWER, mode: "greeting", summary_pending: false, model_status: undefined, suggestions: SUGGESTED_QUESTIONS });
+          return;
+        }
         send(res, 200, greeted ? { ...out, answer: `${GREETING_LINE}\n\n${out.answer || ""}`.trim() } : out);
       } catch (error) {
         if (isTimeout(error)) {
