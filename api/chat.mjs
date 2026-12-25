@@ -138,6 +138,11 @@ export function readGroundedConfig(env = process.env, rag = null) {
 }
 
 const text = (value, max) => (typeof value === "string" ? value.slice(0, max) : null);
+// "Ca. Śā. 1.85 (SARIT Ca.4.1.85)" -> "Ca. Śā. 1.85": the bracket holds the digital edition's own id, which readers don't need.
+export function readableReference(value) {
+  if (typeof value !== "string") return value;
+  return value.replace(/\s*\((?:SARIT|Saktumiva|GRETIL|DCS|TITUS|edition)\b[^()]*\)\s*$/i, "").trim() || value;
+}
 // Journal titles can carry markup such as <i>Prakriti</i> or &amp;; the page shows plain text, so the tags are removed here.
 const plainTitle = (value) => (typeof value !== "string" ? value : value.replace(/<[^>]*>/g, "")
   .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ")
@@ -186,7 +191,7 @@ export function sanitizeResearch(payload) {
       .filter((item) => item && typeof item === "object")
       .map((item) => ({
         work: text(item.work, 200),
-        reference: text(item.reference, 200),
+        reference: text(readableReference(item.reference), 200),
         text: text(item.text, 2000),
         licence: text(item.licence, 60),
         attribution: text(item.attribution, 600),
@@ -454,6 +459,34 @@ ${ask}
 उत्तर / Answer:`;
 }
 
+// A small model can fall into a loop ("1. What is X? 2. Why is X important? ..." again and again). Keep the answer up to the
+// first sentence that repeats, drop the questions it writes to itself, and keep at most 6 sentences.
+export function tidyModelText(text) {
+  const flat = String(text ?? "").replace(/\r/g, "").replace(/\s+/g, " ").trim();
+  if (!flat) return "";
+  const parts = flat.split(/(?<=[.!?।])\s+|\s+(?=\d+\.\s)/).map((part) => part.replace(/^\d+\.\s*/, "").trim()).filter(Boolean);
+  const seen = new Set();
+  const kept = [];
+  const keptWords = [];
+  const wordsOf = (key) => new Set(key.split(" ").filter((w) => w.length > 3));
+  for (const part of parts) {
+    const key = part.toLowerCase().replace(/\[\d+\]/g, "").replace(/[^a-z0-9\u0900-\u097f]+/g, " ").trim();
+    if (!key) continue;
+    if (seen.has(key)) break;            // the loop starts here
+    seen.add(key);
+    if (/\?$/.test(part)) continue;      // a question the model asks itself
+    // Nearly the same sentence again ("... produced by the nervous system" twice): left out.
+    const words = wordsOf(key);
+    const repeats = words.size && keptWords.some((other) => [...words].filter((w) => other.has(w)).length / words.size >= 0.6);
+    if (repeats) continue;
+    keptWords.push(words);
+    kept.push(part);
+    if (kept.length >= 6) break;
+  }
+  const out = kept.join(" ").trim();
+  return out.length > 1200 ? `${out.slice(0, 1197).replace(/\s+\S*$/, "")}...` : out;
+}
+
 // The Space exposes /chat (one `message`). A notebook app (for example a temporary *.gradio.live link) may expose
 // /research or, for a plain gr.Interface, /predict, both with `question` and `sources`. The next name is tried only when
 // the app says it has no endpoint of that name.
@@ -482,7 +515,8 @@ async function callResearchModel(question, sources, env, connectGradio, timeoutM
   try {
     const work = (async () => {
       const client = await connectGradio(new URL(config.apiUrl).origin, options);
-      return (await predictAny(client, researchMessage(question, sources), question, sources))?.data?.[0];
+      const raw = (await predictAny(client, researchMessage(question, sources), question, sources))?.data?.[0];
+      return typeof raw === "string" ? tidyModelText(raw) : raw;
     })();
     work.catch(() => {}); // a late failure after the deadline must not become an unhandled rejection
     const deadline = new Promise((_, reject) => {
@@ -768,9 +802,9 @@ export function createChatHandler({
         const options = hfToken ? { token: hfToken, hf_token: hfToken } : {};
         const client = await connectGradio(new URL(config.apiUrl).origin, options);
         const result = await predictAny(client, question, question, "");
-        const value = result?.data?.[0];
-        if (typeof value !== "string" || !value.trim()) throw new UpstreamError("Gradio returned no answer");
-        return value.trim();
+        const value = typeof result?.data?.[0] === "string" ? tidyModelText(result.data[0]) : "";
+        if (!value) throw new UpstreamError("Gradio returned no answer");
+        return value;
       })();
       const deadline = new Promise((_, reject) => {
         timer = setTimeout(() => reject(Object.assign(new Error("timeout"), { name: "TimeoutError" })), config.timeoutMs);

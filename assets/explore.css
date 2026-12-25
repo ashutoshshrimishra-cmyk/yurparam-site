@@ -2941,3 +2941,8 @@ img[src="assets/image.png"] {
 .check-list li.plain-empty svg { display: none !important; }
 .study-list li.plain-empty::before, .dot-list li.plain-empty::before { content: none !important; }
 .drawer-message--writing p { font-style: italic; color: #64748b; }
+/* Chat text large enough to read on a phone and on a laptop */
+.drawer-message p { font-size: 14px !important; line-height: 1.55 !important; }
+.drawer-composer textarea { font-size: 15px !important; }
+.drawer-suggestions button { font-size: 13px !important; }
+@media (max-width: 640px) { .drawer-message p { font-size: 15px !important; } .drawer-composer textarea { font-size: 16px !important; } }
