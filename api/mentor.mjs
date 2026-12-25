@@ -49,8 +49,8 @@ export function mentorInput(body) {
   const step = STEPS.includes(payload.step) ? payload.step : "";
   if (!topic || !step) throw Object.assign(new Error("A topic and a known step are required"), { statusCode: 400 });
   const research = payload.research && typeof payload.research === "object" ? payload.research : {};
-  const studies = (Array.isArray(research.sources) ? research.sources : []).slice(0, 8).filter((x) => x && typeof x === "object")
-    .map((x) => ({ title: str(x.title, 300), journal: str(x.journal, 120), year: int(x.year), study_type: str(x.study_type, 40), abstract: str(x.abstract, 600),
+  const studies = (Array.isArray(research.sources) ? research.sources : []).slice(0, 8).filter((x) => x && typeof x === "object" && x.relevance !== "C")
+    .map((x) => ({ title: str(x.title, 300), journal: str(x.journal, 120), year: int(x.year), study_type: str(x.study_type, 40), abstract: str(x.abstract, 300),
       relevance: ["A", "B", "C"].includes(x.relevance) ? x.relevance : "B" }));
   const verses = (Array.isArray(research.classical_refs) ? research.classical_refs : []).slice(0, 6).filter((x) => x && typeof x === "object")
     .map((x) => ({ work: str(x.work, 120), reference: str(x.reference, 120), text: str(x.text, 700) }));
@@ -109,7 +109,7 @@ export function mentorMessage(input) {
     RULES,
     `TOPIC: ${input.topic}`,
     input.memory ? `RESEARCH MEMORY (what has been discussed so far):\n${input.memory}` : "",
-    input.step === "answer" && input.question ? `RESEARCHER'S QUESTION: ${input.question}` : "",
+    input.question ? `${input.step === "answer" ? "RESEARCHER'S QUESTION" : "RESEARCHER'S REQUEST"}: ${input.question}` : "",
     ["gaps", "topics", "verdict", "roadmap"].includes(input.step) ? evidenceFacts(input) : "",
     input.context ? `EARLIER TEXT:\n${input.context}` : "",
     sources ? `SOURCES:\n${sources}` : "SOURCES: none were found by the search. Say so, and only explain general concepts; give no references.",
@@ -125,8 +125,10 @@ export function mentorMessage(input) {
 const LABELS = "Gap \\d+:|Topic \\d+:|Step \\d+:|[ABC][.\u2024] (?:Classical|Hypothesis|Supported):|Direct answer:|Evidence:|What this means:|What remains unknown:|Next step:";
 const LABEL_START = new RegExp(`^(${LABELS})`);
 const HOME_TREATMENT = /\b(for example|an example|example is|e\.g\.|such as|simple example)\b[^.]*\b(drink|drinking|take|taking|consum\w*|use|using|apply|bath|steam|castor|enema|vomit\w*|purg\w*|at home|before bed|bedtime)\b|\b(induces? vomiting|castor oil|steam box|at bedtime|before bed|at home)\b|^(?:drink|take|consume|apply|use)\b/i;
-const UNSUPPORTED = /\b(studies|research|trials?|evidence|data)\s+(?:have\s+|has\s+)?(?:shown?|suggests?|indicates?|demonstrates?|proves?|supports?|confirms?)\b|\bhas been (?:shown|proven|demonstrated)\b|\bit is known to\b/i;
-const META = /^(?:the text below|i will explain|i will also|text:|research summary:|here is|below is|as an ai|note:)/i;
+const UNSUPPORTED = /\b(studies|research|trials?|evidence|data|literature)\s+(?:have\s+|has\s+)?(?:shown?|suggests?|indicates?|demonstrates?|proves?|supports?|confirms?|explored|found|reported)\b|\bhas been (?:shown|proven|demonstrated|explored|studied|reported)\b|\b(?:many|several|numerous|various|most|earlier|previous) (?:studies|trials|researchers|papers)\b|\bwell[- ](?:documented|established|known|studied|understood)\b|\bwidely (?:reported|accepted|studied)\b|\bit is known\b/i;
+const META = /^(?:the text below|i will explain|i will also|text:|research summary:|here is|below is|as an ai|note:|step \d+\.?$)/i;
+// Pieces of our own prompt that the model copied back.
+const PROMPT_ECHO = /⚙|\bSTUDY \(|\bVERSE:|SOURCES:|RESEARCH MEMORY|EARLIER TEXT|RESEARCHER'S (?:REQUEST|QUESTION)|Found by the search:|\bGive exactly\b|\bSTEP \d+\.|as 'Gap|as 'Topic|as 'Question|in \d short parts|\bUse only the numbered sources\b|Never invent/;
 
 const wordsOf = (text) => new Set(String(text).toLowerCase().replace(/\[\d+\]/g, "").replace(/[^a-z0-9\u0900-\u097f]+/g, " ").split(" ").filter((w) => w.length > 3));
 const overlap = (a, b) => (a.size ? [...a].filter((w) => b.has(w)).length / a.size : 0);
@@ -165,6 +167,7 @@ export function tidyMentorText(raw, input) {
     const bad = /\bPMID\b|\bdoi\b|10\.\d{4,9}\/|https?:\/\/|www\.|\d\s?%|\bp\s?[<=]\s?0?\.\d/i.test(body)
       || body.includes("\u2063BADREF\u2063")
       || META.test(body)
+      || PROMPT_ECHO.test(sentence)
       || HOME_TREATMENT.test(body)
       || (UNSUPPORTED.test(body) && !cites.some((n) => evidence.has(n)))
       || (label && /^C[.\u2024] Supported:/.test(label[1]) && !/none of the studies/i.test(body) && !cites.some((n) => evidence.has(n)));
@@ -172,6 +175,7 @@ export function tidyMentorText(raw, input) {
     const echo = words.size >= 4 && contextSentences.some((c) => overlap(words, c) >= 0.7);
     const repeat = words.size >= 3 && keptWords.some((w) => overlap(words, w) >= 0.6);
     if (bad || echo || repeat || !body) {
+      number = "";   // the list number belonged to the dropped sentence
       if (label && !kept.includes(label[1])) {
         kept.push(/^C[.\u2024] Supported:/.test(label[1]) ? "C. Supported: none of the studies found tests this yet." : label[1]);
       }

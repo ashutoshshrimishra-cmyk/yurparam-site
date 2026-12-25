@@ -202,9 +202,10 @@ export function classicalOnTopic(question, refs) {
 export function keepOnTopicVerses(question, result) {
   const refs = Array.isArray(result?.classical_refs) ? result.classical_refs : [];
   const stem = (t) => fold(t).slice(0, 6);
+  const phraseStem = (t) => fold(t).slice(0, 5);   // brāhme / brāhma, muhūrta / muhūrte: sandhi changes the ending
   // A two-word name ("brahma muhurta" → brāhme muhūrta) needs both words in the verse; "muhur" alone is a common word.
   const phrases = hintKeys(question).filter((key) => key.includes(" "))
-    .map((key) => IAST_HINTS[key].split(" ").filter(Boolean).map(stem).filter((t) => t.length >= 4))
+    .map((key) => IAST_HINTS[key].split(" ").filter(Boolean).map(phraseStem).filter((t) => t.length >= 4))
     .filter((group) => group.length > 1);
   const singles = phrases.length
     ? iastTokens(question)

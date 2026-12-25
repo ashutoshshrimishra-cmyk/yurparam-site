@@ -434,8 +434,14 @@
     panchakarma: ["panchakarma", "pañcakarma", "panchkarma", "vamana", "virechana", "virecana", "basti", "vasti", "nasya", "raktamokshana", "snehana", "swedana", "svedana", "purgation", "emesis", "enema"],
     basti: ["basti", "vasti", "enema"], virechana: ["virechana", "virecana", "purgation"], vamana: ["vamana", "emesis"],
     rasayana: ["rasayana", "rasāyana", "rejuvenat", "ageing", "aging"], agni: ["agni", "digest"], ama: ["ama ", "āma"],
-    prakriti: ["prakriti", "prakṛti", "constitution"], ojas: ["ojas", "immun"], dinacharya: ["dinacharya", "daily routine", "circadian"]
+    prakriti: ["prakriti", "prakṛti", "constitution"], ojas: ["ojas", "immun"], dinacharya: ["dinacharya", "daily routine", "circadian"],
+    "brahma muhurta": ["brahma muhurta", "brahmamuhurta", "brāhme", "early rising", "early waking", "morning awakening", "wake time"]
   };
+  // Science words a researcher may name; the ones in their question join the study search and count for relevance.
+  const SCIENCE = ["circadian", "melatonin", "cortisol", "chronotype", "sleep", "sunrise", "seasonal", "light exposure", "insomnia", "microbiome",
+    "gut", "inflammation", "immun", "metabol", "glucose", "insulin", "cognit", "memory", "stress", "anxiety", "depress", "hormon", "ageing", "aging",
+    "oxidative", "epigenet", "gene expression", "metabolom", "proteom", "eeg", "heart rate", "blood pressure", "obesity", "diabetes", "arthritis", "pain"];
+  const scienceTerms = (text) => SCIENCE.filter((t) => String(text).toLowerCase().includes(t));
   const STOP = new Set("about after also and are between can does explore find for from have identify into its more research study studies that the their them then these this topic topics what when where which with phd level three specific strong scientific potential remain insufficiently investigated".split(" "));
   let mentor = null;                 // the current research project
   let askedForTopic = true;          // the greeting asks which topic to investigate
@@ -464,14 +470,15 @@
 
   // A: about the topic itself. B: Ayurveda research that bears on it indirectly. C: background (history, editorials,
   // reporting guidelines). Anything else is not about this topic and is left out.
-  function relevanceOf(item, terms) {
+  function relevanceOf(item, terms, science) {
     const title = ` ${String(item?.title || "").toLowerCase()} `;
     const kind = studyKindOf(item);
     const onTopic = terms.some((t) => title.includes(t));
-    if (kind === "Biography or history" || kind === "Editorial or guideline") return onTopic || /ayurved/.test(title) ? "C" : "";
+    const onScience = (science || []).some((t) => title.includes(t));
+    if (kind === "Biography or history" || kind === "Editorial or guideline") return onTopic ? "C" : "";
     if (onTopic) return "A";
-    if (/ayurved|ayush|siddha|unani|traditional indian/.test(title)) return "B";
-    return "";
+    if (onScience) return "B";   // the science the researcher asked about, studied without the Ayurvedic name
+    return "";                   // not about this topic: left out, so it cannot pull the answer off topic
   }
 
   async function searchOnce(query) {
@@ -494,12 +501,13 @@
 
   // Several searches for one topic (the topic itself, its trials, and for Panchakarma its procedures), merged, judged
   // for relevance and numbered by position: studies first, A then B then C, then verses.
-  async function gatherResearch(topic, firstPayload, terms) {
-    const short = topicTerms(topic).slice(0, 3).join(" ") || topic;
-    const queries = [`${short} clinical trial`, `${short} randomized controlled trial mechanism`];
+  async function gatherResearch(title, firstPayload, terms, science) {
+    const queries = [title, `${title} clinical trial`];
+    if (science.length) queries.push(`${title} ${science.slice(0, 3).join(" ")}`, `${science.slice(0, 4).join(" ")} human study`);
     if (terms.includes("vamana")) queries.push("virechana basti clinical trial", "vamana nasya clinical study");
-    const payloads = [firstPayload, ...(await Promise.all(queries.slice(0, 3).map(searchOnce)))].filter(Boolean);
+    const payloads = [firstPayload, ...(await Promise.all(queries.slice(0, 4).map(searchOnce)))].filter(Boolean);
     const studies = [];
+    const background = [];
     const verses = [];
     const seenStudy = new Set();
     const seenVerse = new Set();
@@ -510,12 +518,12 @@
         if (!item || typeof item !== "object") return;
         const key = String(item.title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
         if (!key || seenStudy.has(key)) return;
-        const relevance = relevanceOf(item, terms);
+        const relevance = relevanceOf(item, terms, science);
         if (!relevance) return;
         seenStudy.add(key);
         const original = Number.isInteger(item.number) ? item.number : index + 1;
-        const abstract = findings.filter((f) => f && f.source === original && typeof f.text === "string").map((f) => f.text).join(" ").slice(0, 600);
-        studies.push({ ...item, abstract, relevance });
+        const abstract = findings.filter((f) => f && f.source === original && typeof f.text === "string").map((f) => f.text).join(" ").slice(0, 300);
+        (relevance === "C" ? background : studies).push({ ...item, abstract, relevance });
       });
       (Array.isArray(payload.classical_refs) ? payload.classical_refs : []).forEach((item) => {
         if (!item || typeof item !== "object") return;
@@ -526,30 +534,35 @@
       });
       if (!verseSummary && payload.verse_summary) verseSummary = payload.verse_summary;
     }
-    const order = { A: 0, B: 1, C: 2 };
-    studies.sort((a, b) => order[a.relevance] - order[b.relevance]);
+    studies.sort((a, b) => (a.relevance === b.relevance ? 0 : a.relevance === "A" ? -1 : 1));
     return {
-      sources: studies.slice(0, 8).map((item, index) => ({ ...item, number: index + 1 })),
+      // Only A and B are numbered and sent to AyurParam; background records are listed apart and never cited.
+      sources: studies.slice(0, 6).map((item, index) => ({ ...item, number: index + 1 })),
+      background: background.slice(0, 3),
       classical_refs: verses.slice(0, 6),
       findings: [],
       verse_summary: verseSummary
     };
   }
 
-  // The project's name on screen: the known topic word ("Panchakarma") when there is one, else the question itself.
+  // The project's name: the known topic ("Brahma muhurta") with the science asked about, or the first few words.
   function projectTitle(topic) {
-    const words = String(topic).toLowerCase().match(/[\p{L}\p{M}]+/gu) || [];
-    const key = Object.keys(TOPIC_FAMILY).find((k) => words.some((w) => w.startsWith(k.slice(0, 5))));
-    if (key) return key.charAt(0).toUpperCase() + key.slice(1);
-    const text = String(topic).trim();
-    return text.length > 70 ? `${text.slice(0, 67).replace(/\s+\S*$/, "")}…` : text;
+    const text = String(topic).toLowerCase();
+    const words = text.match(/[\p{L}\p{M}]+/gu) || [];
+    const key = Object.keys(TOPIC_FAMILY).find((k) => (k.includes(" ") ? text.includes(k) || text.includes(k.replace(" ", "")) : words.some((w) => w.startsWith(k.slice(0, 5)))));
+    const science = scienceTerms(text).filter((t) => t.length > 3).slice(0, 2);
+    if (key) return `${key.charAt(0).toUpperCase()}${key.slice(1)}${science.length ? ` and ${science.join(", ")}` : ""}`;
+    const kept = words.filter((w) => w.length > 3 && !STOP.has(w) && !/^(investigat|evaluat|propos|provid|distinguish|recommend|explor|identif)/.test(w)).slice(0, 6);
+    const short = kept.join(" ");
+    return short ? `${short.charAt(0).toUpperCase()}${short.slice(1)}` : String(topic).slice(0, 60);
   }
 
   function newProject(topic) {
     return {
       topic,
       title: projectTitle(topic),
-      terms: topicTerms(topic),
+      terms: topicTerms(projectTitle(topic).split(" and ")[0]),
+      science: scienceTerms(topic),
       research: { sources: [], classical_refs: [], findings: [] },
       texts: {},
       memory: { asked: [], explained: [], decisions: [], unresolved: [], next: "" },
@@ -563,7 +576,7 @@
     const m = mentor.memory;
     const studies = mentor.research.sources.map((s, i) => `[${i + 1}] ${s.title || "Study"}${s.year ? ` (${s.year})` : ""}: ${studyKindOf(s)}, ${{ A: "direct", B: "indirect", C: "background" }[s.relevance]}`).join("; ");
     const lines = [
-      `Topic: ${mentor.topic}`,
+      `Topic: ${mentor.title}`,
       `Stages: ${STAGES.map(([key, name]) => `${name} ${mentor.stages[key].toLowerCase()}`).join("; ")}`,
       studies ? `Papers found: ${studies}` : "Papers found: none",
       m.explained.length ? `Already explained: ${m.explained.join("; ")}` : "",
@@ -581,7 +594,7 @@
     if (!mentor || !text) return;
     mentor.texts[step] = text;
     const m = mentor.memory;
-    if (step === "concept") { m.explained.push(`classical concept of ${mentor.topic}`); mentor.stages.understanding = "Completed"; }
+    if (step === "concept") { m.explained.push(`classical concept of ${mentor.title}`); mentor.stages.understanding = "Completed"; }
     if (step === "gaps") {
       mentor.stages.gaps = "Proposed, to be verified";
       m.unresolved = (text.match(/Not studied:[^\n]*/g) || []).map((x) => x.replace(/^Not studied:\s*/, "").slice(0, 120)).slice(0, 3);
@@ -622,7 +635,8 @@
         const response = await fetch("/api/mentor", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ topic: mentor.topic, step, research, memory: memoryText(), context: (extra && extra.context) || "", question: (extra && extra.question) || "" }),
+          body: JSON.stringify({ topic: mentor.title, step, research: { sources: research.sources, classical_refs: research.classical_refs },
+            memory: memoryText(), context: (extra && extra.context) || "", question: ((extra && extra.question) || mentor.topic).slice(0, 600) }),
           signal: stop.signal
         });
         const reply = response.ok ? await response.json() : null;
@@ -739,7 +753,7 @@
   }
 
   function studyList(body, studies) {
-    const groups = [["A", "A. Directly relevant"], ["B", "B. Indirectly relevant"], ["C", "C. Background only (not evidence)"]];
+    const groups = [["A", "A. Directly relevant"], ["B", "B. Indirectly relevant (the science you asked about)"]];
     groups.forEach(([key, name]) => {
       const group = studies.map((item, index) => ({ item, index })).filter(({ item }) => item.relevance === key);
       if (!group.length) return;
@@ -809,7 +823,7 @@
     mentor = newProject(topic);
     const bubble = mentorBubble(`Research mentor: ${mentor.title}`);
     const searching = lead(bubble, "Searching the classical texts and modern studies…");
-    mentor.research = await gatherResearch(topic, payload, mentor.terms);
+    mentor.research = await gatherResearch(mentor.title, payload, mentor.terms, mentor.science);
     mentor.stages.literature = "In progress";
     searching.remove();
     const research = mentor.research;
@@ -832,10 +846,30 @@
 
     const step2 = mentorSection(bubble, "Step 2: Existing research found");
     if (studies.length) studyList(step2, studies);
-    const evidence = studies.filter((s) => s.relevance !== "C").length;
+    if ((research.background || []).length) {
+      const h = document.createElement("p");
+      h.className = "drawer-group";
+      h.textContent = "C. Background only (not evidence, not cited)";
+      step2.append(h);
+      const list = document.createElement("ul");
+      list.className = "drawer-ref-list";
+      research.background.forEach((item) => {
+        const li = document.createElement("li");
+        const label = `${item.title || "Record"}${item.year ? ` (${item.year})` : ""}`;
+        const href = studyLink(item);
+        li.append(href ? anchorTo(href, label) : document.createTextNode(label));
+        const kind = document.createElement("span");
+        kind.className = "drawer-kind";
+        kind.textContent = ` · ${studyKindOf(item)}`;
+        li.append(kind);
+        list.append(li);
+      });
+      step2.append(list);
+    }
+    const evidence = studies.length;
     lead(step2, evidence <= 2
       ? `Our searches found ${evidence === 0 ? "no study" : evidence === 1 ? "only 1 study" : "only 2 studies"} that can count as evidence. That does not prove the topic is unexplored; check PubMed, CTRI and ClinicalTrials.gov before deciding.`
-      : `These ${studies.length} records come from four searches, not the whole literature.`);
+      : `These ${studies.length} records come from several searches, not the whole literature.`);
     mentor.stages.literature = "First pass done";
 
     await modelStep(bubble, "Step 3: Research gaps", "gaps", research, verseItems, { context: mentor.texts.concept || "" });
@@ -863,7 +897,8 @@
     if (/\broadmap\b|how (do|should) i (do|conduct|plan)/i.test(question)) { await runMentorStep("roadmap"); return; }
     const bubble = mentorBubble(`Research mentor: ${mentor.title}`);
     const searching = lead(bubble, "Checking the sources for this question…");
-    const fresh = await gatherResearch(`${mentor.topic} ${question}`, await searchOnce(`${mentor.terms.slice(0, 2).join(" ")} ${question}`.slice(0, 300)), mentor.terms);
+    const science = [...new Set([...mentor.science, ...scienceTerms(question)])];
+    const fresh = await gatherResearch(mentor.title, await searchOnce(`${mentor.title} ${question}`.slice(0, 300)), mentor.terms, science);
     searching.remove();
     // New studies join the project's list (old numbers stay the same; new ones come after).
     const known = new Set(mentor.research.sources.map((s) => String(s.title || "").toLowerCase()));
