@@ -8,7 +8,7 @@
   var NOTE = "font-size:12px;color:#64748b;margin-top:8px;line-height:1.45;overflow-wrap:anywhere;";
   var ASK = "Ask a question to begin";
   var WAIT = "Appears after you ask a question";
-  var NO_CLASSICAL = "No classical passage is cleared for public display for this question yet.";
+  var NO_CLASSICAL = "No classical passage was found for this question.";
   var NO_MODERN = "No modern study was retrieved for this question.";
   var NO_GAP = "No research gap was derived for this question.";
   var NO_GAP_NOTE = "This means the rules found none in the retrieved records. It was not found in the searched sources; that does not mean no research exists.";
@@ -311,7 +311,7 @@
         shorten(r.text, 700),
         [r.licence, r.attribution].filter(Boolean).join(" \u2014 ").slice(0, 260)));
     });
-    if (!refs.length) g.appendChild(card(tagOf(g), "Nothing to show", "No classical passage was retrieved that can be displayed publicly."));
+    if (!refs.length) g.appendChild(card(tagOf(g), "Nothing to show", held > 0 ? "Passages were found but are withheld pending licence review." : "No classical passage was found for this question. Try the Sanskrit term, for example nidra for sleep."));
   }
 
   /* Grounded answer: the fixed label comes first, then only the sentences that were checked against their sources. */
@@ -392,7 +392,7 @@
     var refs = arr(d.classical_refs).filter(Boolean), sources = arr(d.sources).filter(Boolean);
     var matrix = d.evidence_matrix && Array.isArray(d.evidence_matrix.studies) ? d.evidence_matrix.studies.filter(Boolean) : [];
     var bridges = arr(d.concept_bridges).filter(Boolean), tt = tierText(d.meta);
-    setText("evSmall1", refs.length ? refs.length + " passage(s) \u00b7 " + shorten(worksOf(refs).join(", "), 90) : "None cleared for public display");
+    setText("evSmall1", refs.length ? refs.length + " passage(s) \u00b7 " + shorten(worksOf(refs).join(", "), 90) : (withheldCount(d) ? "Found, but not cleared for public display" : "No passage found"));
     setText("evSmall2", (tt || "Evidence strength not reported") + " \u00b7 " + bridges.length + " approved concept bridge(s)");
     var designs = matrix.length
       ? countBy(matrix.map(function (s) { return s.design || s.study_design || s.study_type; }))

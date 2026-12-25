@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
+import { EXPLAIN_LABEL, SUGGESTED_QUESTIONS, keepOnTopicStudies, topicStems } from "../../api/topic.mjs";
 import {
   MODEL_NO_RESPONSE_LINE,
   MODEL_UNCHECKED_LINE,
@@ -332,12 +333,58 @@ describe("AyurParam summary in the middle", () => {
     assert.ok(res.payload.answer.startsWith(MODEL_NO_RESPONSE_LINE));
   });
 
-  it("nothing retrieved: the model is not asked", async () => {
-    const { handler, gradioCalls } = make({ search: () => body({}) });
+  it("nothing retrieved: the model explains the term as labelled background, with suggested questions", async () => {
+    const { handler, gradioCalls } = make({ search: () => body({}), gradio: { answer: "TEST background text." } });
     const res = await call(handler, "xyz unknown thing");
-    assert.equal(gradioCalls.length, 0);
-    assert.equal(res.payload.answer, "");
-    assert.equal(res.payload.model_status, undefined);
+    assert.equal(gradioCalls.length, 1);
+    assert.equal(gradioCalls[0].args.sources, "");
+    assert.equal(res.payload.mode, "model");
+    assert.equal(res.payload.answer, "TEST background text.");
+    assert.equal(res.payload.answer_label, EXPLAIN_LABEL);
+    assert.deepEqual(res.payload.suggestions, SUGGESTED_QUESTIONS);
+  });
+
+  it("nothing retrieved and the model is busy: a plain line and suggested questions", async () => {
+    const { handler } = make({ search: () => body({}), gradio: { predict: async () => { throw new Error("busy"); } } });
+    const res = await call(handler, "xyz unknown thing");
+    assert.ok(res.payload.answer.startsWith(MODEL_NO_RESPONSE_LINE));
+    assert.match(res.payload.answer, /No source was found/);
+    assert.equal(res.payload.model_status, "not_working");
+  });
+
+  it("a busy model is asked once more, and the second answer is used", async () => {
+    let tries = 0;
+    const { handler, gradioCalls } = make({
+      search: () => body({ modern: 1 }), verify: () => verified("TEST nidrā matters [1].", [1]),
+      gradio: { predict: async () => { tries += 1; if (tries === 1) throw new Error("cold start"); return { data: ["TEST nidrā matters [1]."] }; } }
+    });
+    const res = await call(handler, "ashwagandha sleep");
+    assert.equal(gradioCalls.length, 2);
+    assert.equal(res.payload.model_status, "working");
+  });
+
+  it("model still busy: a short plain answer from the sources replaces the long retrieval text", async () => {
+    const { handler } = make({ search: () => body({ modern: 1, classical: 2 }), gradio: { predict: async () => { throw new Error("boom"); } } });
+    const res = await call(handler, "ashwagandha sleep");
+    assert.ok(res.payload.answer.startsWith(`${MODEL_NO_RESPONSE_LINE}\n\n`));
+    assert.match(res.payload.answer, /Classical texts: 2 passage\(s\) found in TESTWORK/);
+    assert.match(res.payload.answer, /Modern research, in short: TEST sleep quality improved\. \[1\]/);
+    assert.ok(!res.payload.answer.includes("This is a retrieval result"));
+  });
+
+  it("the reader's prakriti and age group go to the model only, never to the search", async () => {
+    const calls = [];
+    const gradioCalls = [];
+    const handler = createChatHandler({ fetchImpl: fakeRag({ search: () => body({ modern: 1 }), verify: () => verified("TEST nidrā matters [1].", [1]), calls }),
+      connectGradio: fakeGradio({ calls: gradioCalls }), env: { ...RAG_ENV, ...MODEL_ON }, logger: silentLogger });
+    const res = fakeResponse();
+    await handler({ method: "POST", body: { data: ["ashwagandha sleep"], profile: { prakriti: "Vata", age: "teen", other: "x" } } }, res);
+    assert.match(gradioCalls[0].args.question, /vata prakriti, a teenager/);
+    assert.ok(searches(calls).every((c) => c.payload.question === "ashwagandha sleep"));
+    const bad = [];
+    const h2 = createChatHandler({ fetchImpl: fakeRag({ search: () => body({ modern: 1 }) }), connectGradio: fakeGradio({ calls: bad }), env: { ...RAG_ENV, ...MODEL_ON }, logger: silentLogger });
+    await h2({ method: "POST", body: { data: ["ashwagandha sleep"], profile: { prakriti: "<script>", age: 5 } } }, fakeResponse());
+    assert.equal(bad[0].args.question, "ashwagandha sleep");
   });
 
   it("when the check is unavailable or keeps nothing, the model text is not shown", async () => {
@@ -383,5 +430,41 @@ describe("classical links", () => {
     const handler = createChatHandler({ fetchImpl: fakeRag({ search: () => payload }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger });
     const res = await call(handler, "nidrā");
     assert.deepEqual(res.payload.classical_refs.map((r) => r.url), [null, "https://github.com/test/repo/blob/main/t.xml"]);
+  });
+});
+
+describe("topic check (AYURPARAM_TOPIC_CHECK)", () => {
+  const CSR = { number: 1, title: "Prakriti phenotyping in Central Serous Retinopathy (CSR): case series on Ayurvedic therapeutic outcomes in Vata individuals.", year: 2025, pmid: "41488094" };
+  const SLEEP = { number: 2, title: "Effect of Ashwagandha on sleep quality: a randomised trial", year: 2024, pmid: "2" };
+  const result = { answer: "x", sources: [CSR, SLEEP], classical_refs: [], gaps: [],
+    findings: [{ text: "The emphasis on lifestyle correction- timely sleep ...", source: 1 }, { text: "TEST sleep improved", source: 2 }] };
+
+  it("drops a study whose title is about another topic, with its findings, and says how many", () => {
+    const out = keepOnTopicStudies("What does Ayurveda say about good sleep?", result);
+    assert.deepEqual(out.sources.map((s) => s.pmid), ["2"]);
+    assert.deepEqual(out.findings.map((f) => f.source), [2]);
+    assert.deepEqual(out.search_stats, { studies_found: 2, studies_shown: 1, studies_off_topic: 1, passages_found: 0 });
+    assert.ok(out.gaps.some((g) => /1 study\(ies\) matched a word of the question but were about another topic/.test(g)));
+  });
+
+  it("insomnia and nidra count as the sleep topic; a question with no topic word changes nothing", () => {
+    assert.ok(topicStems("good sleep").includes("insomn"));
+    const nothing = keepOnTopicStudies("What does Ayurveda say?", result);
+    assert.equal(nothing.sources.length, 2);
+  });
+
+  it("when every study is off topic, the gap says so", () => {
+    const out = keepOnTopicStudies("good sleep", { ...result, sources: [CSR], findings: [result.findings[0]] });
+    assert.equal(out.sources.length, 0);
+    assert.ok(out.gaps.some((g) => /may be a research gap/.test(g)));
+  });
+
+  it("is used by the proxy only when switched on", async () => {
+    const search = () => ({ ...body({}), sources: [CSR, SLEEP], findings: result.findings, answer: "Retrieved 2 modern studies." });
+    const off = await call(createChatHandler({ fetchImpl: fakeRag({ search }), connectGradio: fakeGradio(), env: RAG_ENV, logger: silentLogger }), "good sleep");
+    assert.equal(off.payload.sources.length, 2);
+    const on = await call(createChatHandler({ fetchImpl: fakeRag({ search }), connectGradio: fakeGradio(), env: { ...RAG_ENV, AYURPARAM_TOPIC_CHECK: "1" }, logger: silentLogger }), "good sleep");
+    assert.equal(on.payload.sources.length, 1);
+    assert.equal(on.payload.search_stats.studies_off_topic, 1);
   });
 });
