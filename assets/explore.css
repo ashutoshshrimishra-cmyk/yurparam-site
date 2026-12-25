@@ -2954,3 +2954,18 @@ body.chat-resizing, body.chat-resizing * { cursor: ew-resize !important; user-se
 body.chat-resizing .chat-drawer { transition: none !important; }
 .chat-launcher { z-index: 2; }
 @media (max-width: 760px) { .chat-resize-handle { display: none; } }
+
+/* Chat answers with their sources: [n] links, the two reference lists, verses that open in place. */
+.drawer-answer p { margin: 0 0 8px; white-space: pre-line; }
+.drawer-answer a { color: #0f6b5f; text-decoration: underline; text-underline-offset: 2px; word-break: break-word; }
+.drawer-answer p > a, .drawer-cite { font-size: 0.82em; vertical-align: super; margin: 0 1px; }
+.drawer-cite { border: 0; background: none; padding: 0; color: #0f6b5f; text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.82em; }
+.drawer-ref-head { margin: 12px 0 4px !important; font-weight: 700; color: #134e48; font-size: 15px !important; }
+.drawer-ref-lead { color: #475569; font-size: 15px !important; }
+.drawer-ref { margin: 2px 0; }
+.drawer-ref summary { cursor: pointer; color: #0f6b5f; font-size: 15px; line-height: 1.5; }
+.drawer-ref[open] summary { font-weight: 600; }
+.drawer-verse { margin: 4px 0 4px 14px !important; padding-left: 8px; border-left: 3px solid rgba(22, 103, 94, 0.3); font-style: italic; color: #334155; }
+.drawer-ref > a { display: inline-block; margin: 0 0 6px 14px; font-size: 14px; }
+.drawer-ref-list { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.5; }
+.drawer-ref-list li { margin: 2px 0; }
