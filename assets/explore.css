@@ -2985,3 +2985,4 @@ body.chat-resizing .chat-drawer { transition: none !important; }
 .drawer-answer-label { margin: 14px 0 2px !important; font-weight: 800; font-size: 16px !important; color: #0f3d38; }
 .drawer-answer-label:first-of-type { margin-top: 0 !important; }
 .drawer-answer-text { margin: 4px 0 8px !important; }
+.drawer-ref-head--first { margin-top: 0 !important; }

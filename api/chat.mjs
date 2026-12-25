@@ -1,6 +1,7 @@
 // Proxy between the website and the AyurParam Gradio Space.
 // Shared by the Vercel function (default export) and the local server (server.js).
 
+import { searchPubmed } from "./pubmed.mjs";
 import { IAST_MARK, englishTokens, keepOnTopicVerses, mergeLanes, numberedPassages, planPasses, termGlossary } from "./lanes.mjs";
 import {
   EXPLAIN_LABEL, GREETING_LINE, SUGGESTED_QUESTIONS, explainQuestion, suggestionsFor, extractProfile, greetingQuestion,
@@ -518,7 +519,8 @@ export function tidyModelText(text) {
     kept.push(part);
     if (kept.length >= 6) break;
   }
-  const out = kept.join(" ").trim();
+  // A bare number left at the end ("… and prosperity. 0.") is model noise, not part of the answer.
+  const out = kept.join(" ").trim().replace(/(^|[.!?])\s*\d{1,3}\s*[.)]?\s*$/, "$1").trim();
   return out.length > 1200 ? `${out.slice(0, 1197).replace(/\s+\S*$/, "")}...` : out;
 }
 
@@ -845,7 +847,17 @@ export function createChatHandler({
         }
         const found = await completeLanes(searchFor, result, rag, fetchImpl, env, connectGradio, logger, left);
         // On unless AYURPARAM_TOPIC_CHECK is 0/false/off/no.
-        const lanes = switchOff(env, "AYURPARAM_TOPIC_CHECK") ? found : keepOnTopicStudies(searchFor, keepOnTopicVerses(searchFor, found));
+        const checked = switchOff(env, "AYURPARAM_TOPIC_CHECK") ? found : keepOnTopicStudies(searchFor, keepOnTopicVerses(searchFor, found));
+        // No study on the topic in the index: PubMed itself is asked (only the question's English topic words are sent).
+        // On unless AYURPARAM_PUBMED_FALLBACK is 0/false/off/no.
+        let lanes = checked;
+        if (!checked.emergency && !(checked.sources || []).length && !switchOff(env, "AYURPARAM_PUBMED_FALLBACK") && left() > 15_000) {
+          const pubmed = await searchPubmed(searchFor, { fetchImpl, ms: Math.min(8000, Math.floor((left() - 10_000) / 2)), logger });
+          if (pubmed.studies.length) {
+            logger.info?.(`PubMed search: ${pubmed.query} -> ${pubmed.studies.length} studies`);
+            lanes = { ...checked, sources: pubmed.studies, findings: [...(checked.findings || []), ...pubmed.findings], modern_from: "pubmed" };
+          }
+        }
         // The page asks for the AyurParam answer in a second request (POST /api/summary), so the model gets a whole
         // request's time instead of what the search left over. Until then the answer is a plain line from the sources.
         const later = wantsSummaryLater(req.body) && switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER") && !lanes.emergency && lanes.mode !== "grounded_answer";
