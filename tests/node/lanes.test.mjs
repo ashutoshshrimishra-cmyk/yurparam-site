@@ -563,6 +563,22 @@ describe("the message sent to the AyurParam Space", () => {
     assert.match(predicts[0].args.message, /TEST trial 1/);                // the retrieved passage is in the prompt
   });
 
+  it("a notebook app with only /predict (plain gr.Interface, e.g. a gradio.live link) gets question and sources", async () => {
+    const seen = [];
+    const { handler } = make({
+      search: () => body({ modern: 1 }), verify: () => verified(),
+      gradio: { predict: (endpoint, args) => {
+        seen.push(endpoint);
+        if (endpoint !== "/predict") throw new Error("There is no endpoint matching that name of fn_index matching that number.");
+        assert.ok(args.question && args.sources.includes("[1]"));
+        return { data: ["TEST sleep quality improved [1]."] };
+      } }
+    });
+    const res = await call(handler, "ashwagandha sleep");
+    assert.deepEqual(seen, ["/chat", "/research", "/predict"]);
+    assert.equal(res.payload.mode, "grounded_answer");
+  });
+
   it("falls back to /research only for a Space that reports no /chat", async () => {
     const seen = [];
     const { handler } = make({
