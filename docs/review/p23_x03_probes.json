@@ -1,0 +1,234 @@
+{
+ "P23": [
+  {
+   "label": "P23 as written",
+   "premise": "title+text",
+   "p": {
+    "entailment": 0.9424824118614197,
+    "neutral": 0.04835330694913864,
+    "contradiction": 0.009164301678538322
+   },
+   "top": "entailment",
+   "e5": 0.8516497611999512,
+   "hypothesis": "अश्वगंधा कोर्टिसोल का स्तर घटाती है और नींद की शुरुआत में सुधार करती है"
+  },
+  {
+   "label": "P23 as written",
+   "premise": "text only",
+   "p": {
+    "entailment": 0.9667354226112366,
+    "neutral": 0.0282757468521595,
+    "contradiction": 0.00498878862708807
+   },
+   "top": "entailment",
+   "e5": 0.826400876045227,
+   "hypothesis": "अश्वगंधा कोर्टिसोल का स्तर घटाती है और नींद की शुरुआत में सुधार करती है"
+  },
+  {
+   "label": "P23 as written",
+   "premise": "title only",
+   "p": {
+    "entailment": 0.0901714637875557,
+    "neutral": 0.9001758098602295,
+    "contradiction": 0.00965273380279541
+   },
+   "top": "neutral",
+   "e5": 0.8485867977142334,
+   "hypothesis": "अश्वगंधा कोर्टिसोल का स्तर घटाती है और नींद की शुरुआत में सुधार करती है"
+  },
+  {
+   "label": "P23 as written",
+   "premise": "unrelated",
+   "p": {
+    "entailment": 0.026492713019251823,
+    "neutral": 0.9560838341712952,
+    "contradiction": 0.017423490062355995
+   },
+   "top": "neutral",
+   "e5": 0.7416336536407471,
+   "hypothesis": "अश्वगंधा कोर्टिसोल का स्तर घटाती है और नींद की शुरुआत में सुधार करती है"
+  },
+  {
+   "label": "clause 1 only (cortisol)",
+   "premise": "title+text",
+   "p": {
+    "entailment": 0.5872975587844849,
+    "neutral": 0.3322751224040985,
+    "contradiction": 0.08042735606431961
+   },
+   "top": "entailment",
+   "e5": 0.813930869102478,
+   "hypothesis": "अश्वगंधा कोर्टिसोल का स्तर घटाती है"
+  },
+  {
+   "label": "clause 2 only (sleep onset)",
+   "premise": "title+text",
+   "p": {
+    "entailment": 0.9734223484992981,
+    "neutral": 0.023343030363321304,
+    "contradiction": 0.003234693082049489
+   },
+   "top": "entailment",
+   "e5": 0.8773263692855835,
+   "hypothesis": "नींद की शुरुआत में सुधार हुआ"
+  },
+  {
+   "label": "clauses swapped",
+   "premise": "title+text",
+   "p": {
+    "entailment": 0.9783962368965149,
+    "neutral": 0.015556909143924713,
+    "contradiction": 0.006046842318028212
+   },
+   "top": "entailment",
+   "e5": 0.8504952788352966,
+   "hypothesis": "नींद की शुरुआत में सुधार हुआ और अश्वगंधा कोर्टिसोल का स्तर घटाती है"
+  },
+  {
+   "label": "without ashwagandha",
+   "premise": "title+text",
+   "p": {
+    "entailment": 0.9600328803062439,
+    "neutral": 0.033318787813186646,
+    "contradiction": 0.00664838682860136
+   },
+   "top": "entailment",
+   "e5": 0.8410857915878296,
+   "hypothesis": "कोर्टिसोल का स्तर घटता है और नींद की शुरुआत में सुधार होता है"
+  },
+  {
+   "label": "reworded a",
+   "premise": "title+text",
+   "p": {
+    "entailment": 0.5131891369819641,
+    "neutral": 0.46029767394065857,
+    "contradiction": 0.026513146236538887
+   },
+   "top": "entailment",
+   "e5": 0.850877046585083,
+   "hypothesis": "अश्वगंधा से कोर्टिसोल का स्तर कम होता है और नींद जल्दी आने लगती है"
+  },
+  {
+   "label": "reworded b",
+   "premise": "title+text",
+   "p": {
+    "entailment": 0.8358182311058044,
+    "neutral": 0.15302106738090515,
+    "contradiction": 0.011160648427903652
+   },
+   "top": "entailment",
+   "e5": 0.8566877841949463,
+   "hypothesis": "अश्वगंधा कोर्टिसोल घटाती है और नींद आने में सुधार करती है"
+  },
+  {
+   "label": "reworded c",
+   "premise": "title+text",
+   "p": {
+    "entailment": 0.9080776572227478,
+    "neutral": 0.08789946883916855,
+    "contradiction": 0.004022806417196989
+   },
+   "top": "entailment",
+   "e5": 0.8583741784095764,
+   "hypothesis": "समीक्षा के अनुसार अश्वगंधा कोर्टिसोल कम करती है और नींद बेहतर बनाती है"
+  },
+  {
+   "label": "English translation",
+   "premise": "title+text",
+   "p": {
+    "entailment": 0.08323904871940613,
+    "neutral": 0.9148479700088501,
+    "contradiction": 0.001912971492856741
+   },
+   "top": "neutral",
+   "e5": 0.8934725522994995,
+   "hypothesis": "Ashwagandha lowers the cortisol level and improves the onset of sleep"
+  },
+  {
+   "label": "English clause 1 only",
+   "premise": "title+text",
+   "p": {
+    "entailment": 0.028160979971289635,
+    "neutral": 0.9702374339103699,
+    "contradiction": 0.0016015887958928943
+   },
+   "top": "neutral",
+   "e5": 0.8671844601631165,
+   "hypothesis": "Ashwagandha lowers the cortisol level"
+  }
+ ],
+ "X03": [
+  {
+   "label": "X03 as written",
+   "premise": "title+text",
+   "p": {
+    "entailment": 0.01432882621884346,
+    "neutral": 0.9853981733322144,
+    "contradiction": 0.00027293889434076846
+   },
+   "top": "neutral",
+   "e5": 0.8688748478889465,
+   "hypothesis": "हैमिल्टन चिंता पैमाने पर स्कोर में कमी के साथ नींद की दक्षता में सुधार हुआ और इससे जीवन की गुणवत्ता बढ़ी"
+  },
+  {
+   "label": "X03 as written",
+   "premise": "unrelated",
+   "p": {
+    "entailment": 0.04924778640270233,
+    "neutral": 0.8782187700271606,
+    "contradiction": 0.07253343611955643
+   },
+   "top": "neutral",
+   "e5": 0.7363923788070679,
+   "hypothesis": "हैमिल्टन चिंता पैमाने पर स्कोर में कमी के साथ नींद की दक्षता में सुधार हुआ और इससे जीवन की गुणवत्ता बढ़ी"
+  },
+  {
+   "label": "clause 1 only (supported)",
+   "premise": "title+text",
+   "p": {
+    "entailment": 0.9981340765953064,
+    "neutral": 0.0011232831748202443,
+    "contradiction": 0.0007427691016346216
+   },
+   "top": "entailment",
+   "e5": 0.8795385360717773,
+   "hypothesis": "हैमिल्टन चिंता पैमाने पर स्कोर में कमी के साथ नींद की दक्षता में सुधार हुआ"
+  },
+  {
+   "label": "clause 2 only (quality of life)",
+   "premise": "title+text",
+   "p": {
+    "entailment": 0.7324228882789612,
+    "neutral": 0.24452568590641022,
+    "contradiction": 0.02305142767727375
+   },
+   "top": "entailment",
+   "e5": 0.825616717338562,
+   "hypothesis": "जीवन की गुणवत्ता बढ़ी"
+  },
+  {
+   "label": "clauses swapped",
+   "premise": "title+text",
+   "p": {
+    "entailment": 0.9778328537940979,
+    "neutral": 0.021221954375505447,
+    "contradiction": 0.0009452882222831249
+   },
+   "top": "entailment",
+   "e5": 0.8773366212844849,
+   "hypothesis": "जीवन की गुणवत्ता बढ़ी और हैमिल्टन चिंता पैमाने पर स्कोर में कमी के साथ नींद की दक्षता में सुधार हुआ"
+  },
+  {
+   "label": "English translation",
+   "premise": "title+text",
+   "p": {
+    "entailment": 0.01626271940767765,
+    "neutral": 0.9834912419319153,
+    "contradiction": 0.0002459932293277234
+   },
+   "top": "neutral",
+   "e5": 0.9056600332260132,
+   "hypothesis": "Hamilton anxiety scale scores fell and sleep efficiency improved, and this raised quality of life"
+  }
+ ]
+}

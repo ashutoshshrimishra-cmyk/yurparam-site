@@ -4,9 +4,11 @@ import { describe, it } from "node:test";
 
 import { EXPLAIN_LABEL, SUGGESTED_QUESTIONS, keepOnTopicStudies, topicStems } from "../../api/topic.mjs";
 import {
+  BRAIN_PREFIX,
   MODEL_NO_RESPONSE_LINE,
   MODEL_UNCHECKED_LINE,
-  createChatHandler
+  createChatHandler,
+  researchMessage
 } from "../../api/chat.mjs";
 import {
   classicalQuery,
@@ -254,7 +256,7 @@ describe("both lanes through the proxy", () => {
     });
     const res = await call(handler, "What is a regular bedtime?");
     assert.equal(gradioCalls.length, 1);
-    assert.match(gradioCalls[0].args.question, /search keywords for an Ayurveda text database/);
+    assert.match(gradioCalls[0].args.message, /search keywords for an Ayurveda text database/);
     assert.equal(searches(calls)[1].payload.question, "nidrā");
     assert.equal(res.payload.classical_refs.length, 1);
   });
@@ -284,10 +286,10 @@ describe("AyurParam summary in the middle", () => {
     assert.equal(res.payload.model_status, "working");
     assert.equal(res.payload.retrieval_answer.startsWith("Retrieved 1 modern"), true);
     // the model saw numbered passages from the retrieved records only
-    assert.equal(gradioCalls[0].endpoint, "/research");
-    assert.match(gradioCalls[0].args.sources, /\[1\] TEST trial 1\. TEST J, 2024\. PMID 1\./);
-    assert.match(gradioCalls[0].args.sources, /Abstract: TEST sleep quality improved\./);
-    assert.match(gradioCalls[0].args.sources, /\[2\] TESTWORK T 1\.1\.\nText: TEST nidrā verse 1/);
+    assert.equal(gradioCalls[0].endpoint, "/chat");
+    assert.match(gradioCalls[0].args.message, /\[1\] TEST trial 1\. TEST J, 2024\. PMID 1\./);
+    assert.match(gradioCalls[0].args.message, /Abstract: TEST sleep quality improved\./);
+    assert.match(gradioCalls[0].args.message, /\[2\] TESTWORK T 1\.1\.\nText: TEST nidrā verse 1/);
     // the check got the same passages
     const verifyCall = calls.find((c) => String(c.url).endsWith("/verify"));
     assert.equal(verifyCall.url, "https://example-rag.hf.space/verify");
@@ -337,7 +339,8 @@ describe("AyurParam summary in the middle", () => {
     const { handler, gradioCalls } = make({ search: () => body({}), gradio: { answer: "TEST background text." } });
     const res = await call(handler, "xyz unknown thing");
     assert.equal(gradioCalls.length, 1);
-    assert.equal(gradioCalls[0].args.sources, "");
+    assert.match(gradioCalls[0].args.message, /No source passage was found/);
+    assert.ok(!gradioCalls[0].args.message.includes("स्रोत / Sources:"));
     assert.equal(res.payload.mode, "model");
     assert.equal(res.payload.answer, "TEST background text.");
     assert.equal(res.payload.answer_label, EXPLAIN_LABEL);
@@ -379,12 +382,12 @@ describe("AyurParam summary in the middle", () => {
       connectGradio: fakeGradio({ calls: gradioCalls }), env: { ...RAG_ENV, ...MODEL_ON }, logger: silentLogger });
     const res = fakeResponse();
     await handler({ method: "POST", body: { data: ["ashwagandha sleep"], profile: { prakriti: "Vata", age: "teen", other: "x" } } }, res);
-    assert.match(gradioCalls[0].args.question, /vata prakriti, a teenager/);
+    assert.match(gradioCalls[0].args.message, /vata prakriti, a teenager/);
     assert.ok(searches(calls).every((c) => c.payload.question === "ashwagandha sleep"));
     const bad = [];
     const h2 = createChatHandler({ fetchImpl: fakeRag({ search: () => body({ modern: 1 }) }), connectGradio: fakeGradio({ calls: bad }), env: { ...RAG_ENV, ...MODEL_ON }, logger: silentLogger });
     await h2({ method: "POST", body: { data: ["ashwagandha sleep"], profile: { prakriti: "<script>", age: 5 } } }, fakeResponse());
-    assert.equal(bad[0].args.question, "ashwagandha sleep");
+    assert.ok(!bad[0].args.message.includes("prakriti"), bad[0].args.message);
   });
 
   it("when the check is unavailable or keeps nothing, the model text is not shown", async () => {
@@ -466,5 +469,74 @@ describe("topic check (AYURPARAM_TOPIC_CHECK)", () => {
     const on = await call(createChatHandler({ fetchImpl: fakeRag({ search }), connectGradio: fakeGradio(), env: { ...RAG_ENV, AYURPARAM_TOPIC_CHECK: "1" }, logger: silentLogger }), "good sleep");
     assert.equal(on.payload.sources.length, 1);
     assert.equal(on.payload.search_stats.studies_off_topic, 1);
+  });
+});
+
+describe("the message sent to the AyurParam Space", () => {
+  const verified = (text = "TEST sleep quality improved [1].", sources = [1]) => ({
+    body: { claims: [{ text, sources }], answer: text, answer_label: "TEST label" }
+  });
+  const make = ({ search, verify, gradio, env = {}, gradioCalls = [] }) => ({
+    handler: createChatHandler({
+      fetchImpl: fakeRag({ search, verify }),
+      connectGradio: fakeGradio({ calls: gradioCalls, ...gradio }),
+      env: { ...RAG_ENV, ...MODEL_ON, ...env }, logger: silentLogger
+    }),
+    gradioCalls
+  });
+
+  it("builds one complete prompt that the Space reads as the brain prompt", () => {
+    const message = researchMessage("ashwagandha for sleep?", "[1] TEST trial 1. TEST sleep quality improved.");
+    assert.ok(message.startsWith(BRAIN_PREFIX), message.slice(0, 40));
+    assert.match(message, /\[1\] TEST trial 1\./);
+    assert.match(message, /ashwagandha for sleep\?/);
+    assert.match(message, /citation/);                       // the grounding rules are present
+  });
+
+  it("sends only the ask when there are no passages, so the lane planner is not given answer rules", () => {
+    const message = researchMessage("Give only search keywords.\n\nQUESTION: nidrā", "");
+    assert.ok(message.startsWith(BRAIN_PREFIX), message.slice(0, 40));
+    assert.match(message, /QUESTION: nidrā/);
+    assert.ok(!message.includes("स्रोत / Sources:"), message);
+    for (const empty of [null, undefined, "   "]) assert.equal(researchMessage("ask", empty), researchMessage("ask", ""));
+  });
+
+  it("asks the /chat endpoint, which is the only one the Space has", async () => {
+    const { handler, gradioCalls } = make({ search: () => body({ modern: 1 }), verify: () => verified() });
+    const res = await call(handler, "ashwagandha sleep");
+    assert.equal(res.payload.mode, "grounded_answer");
+    const predicts = gradioCalls.filter((c) => c.endpoint === "/chat");
+    assert.equal(predicts.length, gradioCalls.length);                     // nothing went to /research
+    assert.deepEqual(Object.keys(predicts[0].args), ["message"]);
+    assert.ok(predicts[0].args.message.startsWith(BRAIN_PREFIX));
+    assert.match(predicts[0].args.message, /ashwagandha sleep/);
+    assert.match(predicts[0].args.message, /TEST trial 1/);                // the retrieved passage is in the prompt
+  });
+
+  it("falls back to /research only for a Space that reports no /chat", async () => {
+    const seen = [];
+    const { handler } = make({
+      search: () => body({ modern: 1 }), verify: () => verified(),
+      gradio: { predict: (endpoint) => {
+        seen.push(endpoint);
+        if (endpoint === "/chat") throw new Error("No endpoint matching /chat");
+        return { data: ["TEST sleep quality improved [1]."] };
+      } }
+    });
+    const res = await call(handler, "ashwagandha sleep");
+    assert.deepEqual(seen, ["/chat", "/research"]);
+    assert.equal(res.payload.mode, "grounded_answer");
+  });
+
+  it("never falls back to /research on any other failure; a busy Space is asked once more on /chat", async () => {
+    const seen = [];
+    const { handler } = make({
+      search: () => body({ modern: 1 }),
+      gradio: { predict: (endpoint) => { seen.push(endpoint); throw new Error("GPU task aborted"); } }
+    });
+    const res = await call(handler, "ashwagandha sleep");
+    assert.deepEqual(seen, ["/chat", "/chat"]);
+    assert.equal(res.payload.model_status, "not_working");
+    assert.ok(res.payload.answer.startsWith(MODEL_NO_RESPONSE_LINE));
   });
 });
