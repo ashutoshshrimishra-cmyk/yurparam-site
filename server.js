@@ -185,6 +185,11 @@ function handleRequest(request, response) {
     return;
   }
 
+  if (pathname === "/api/mentor") {
+    void handleChatApi(request, response, "./api/mentor.mjs");
+    return;
+  }
+
   if (pathname === "/api/literature") {
     void handleChatApi(request, response, "./api/literature.mjs");
     return;

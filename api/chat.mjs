@@ -294,7 +294,7 @@ export function isGibberish(question) {
 
 export const GIBBERISH_ANSWER = "I could not understand that. Please ask a question about Ayurveda, for example: What is Dinacharya?";
 export const NOTHING_FOUND = "Not found. Try a simpler word (for example sleep, agni or ashwagandha), or one of the questions below.";
-export const GREETING_ANSWER = "Namaste! I am AyurParam. I explain Ayurveda in simple words, from the classical texts and modern research. Ask me about a herb, a food, your daily routine or a health topic, or try one of the questions below.";
+export const GREETING_ANSWER = "Namaste! I am AyurParam, your Ayurveda research mentor. Which Ayurvedic concept, treatment, classical text, disease or research area would you like to investigate? For a quick answer, just ask a question.";
 
 // Licence-review records: metadata only. No text field is ever passed, whatever upstream sends.
 function withheldRecords(block) {
@@ -346,7 +346,7 @@ async function askResearch(question, rag, fetchImpl, { generate = false, timeout
   return sanitizeResearch(payload);
 }
 
-async function defaultConnectGradio(origin, options) {
+export async function defaultConnectGradio(origin, options) {
   const { Client } = await import("@gradio/client");
   return Client.connect(origin, options);
 }
@@ -553,6 +553,28 @@ async function findEndpoint(client) {
     .map(([name, spec]) => ({ name, params: (spec?.parameters || []).map((p) => String(p?.parameter_name || p?.label || "").toLowerCase()) }))
     .filter((endpoint) => endpoint.params.length);
   return endpoints.find((e) => e.params.includes("question")) || endpoints.find((e) => e.params.includes("message")) || endpoints[0] || null;
+}
+
+// One call with a message written by the caller (the research mentor's steps); returns the model's raw text.
+export async function callModelMessage(message, env, connectGradio, timeoutMs) {
+  const config = readChatConfig(env);
+  const hfToken = new URL(config.apiUrl).hostname.endsWith(".hf.space") ? (env.HF_TOKEN || "").trim() : "";
+  const options = hfToken ? { token: hfToken, hf_token: hfToken } : {};
+  let timer;
+  try {
+    const work = (async () => {
+      const client = await connectGradio(new URL(config.apiUrl).origin, options);
+      const raw = (await predictAny(client, message, message, ""))?.data?.[0];
+      return typeof raw === "string" ? raw : "";
+    })();
+    work.catch(() => {});
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(Object.assign(new Error("model timeout"), { name: "TimeoutError" })), timeoutMs);
+    });
+    return await Promise.race([work, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 // One call to the AyurParam Space. The Space exposes the Gradio endpoint /chat (a single `message`); /research
