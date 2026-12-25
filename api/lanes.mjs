@@ -11,14 +11,57 @@ export const IAST_HINTS = {
   swedana: "svedana", emesis: "vamana", purgation: "virecana", enema: "basti",
   brahmi: "brāhmī", guduchi: "guḍūcī", neem: "nimba", tulsi: "tulasī", ginger: "śuṇṭhī",
   amla: "āmalakī", shatavari: "śatāvarī", ghee: "ghṛta", sleep: "nidrā", insomnia: "anidrā nidrā",
-  "brahma muhurta": "brāhme muhūrta", routine: "dinacaryā", dinacharya: "dinacaryā",
-  season: "ṛtucaryā", digestion: "agni jaṭharāgni", dosha: "doṣa", vata: "vāta", pitta: "pitta",
-  kapha: "kapha", prakriti: "prakṛti", rasayana: "rasāyana", panchakarma: "pañcakarma",
+  "brahma muhurta": "brāhme muhūrta", "brahma muhurat": "brāhme muhūrta", brahmamuhurta: "brāhme muhūrta", "brahm muhurt": "brāhme muhūrta", routine: "dinacaryā", dinacharya: "dinacaryā",
+  season: "ṛtucaryā", digestion: "agni jaṭharāgni pācana", dosha: "doṣa", vata: "vāta", pitta: "pitta",
+  kapha: "kapha", prakriti: "prakṛti", rasayana: "rasāyana", panchakarma: "pañcakarma vamana virecana basti nasya", panchkarma: "pañcakarma vamana virecana basti nasya", raktamokshana: "raktamokṣaṇa", bloodletting: "raktamokṣaṇa",
   massage: "abhyaṅga", diet: "āhāra pathya", fever: "jvara", diabetes: "prameha madhumeha",
   obesity: "sthaulya", arthritis: "āmavāta", skin: "tvak kuṣṭha", anxiety: "cittodvega manas",
-  stress: "cittodvega", memory: "medhya", heart: "hṛdaya", asthma: "śvāsa", cough: "kāsa",
-  immunity: "ojas", eye: "netra", hair: "keśa", toxin: "āma", herb: "auṣadha dravya"
+  stress: "cittodvega cintā mānasa", memory: "medhya", heart: "hṛdaya", asthma: "śvāsa", cough: "kāsa",
+  immunity: "ojas", eye: "netra", hair: "keśa", toxin: "āma", herb: "auṣadha dravya",
+  // Hindi / Hinglish names and more English words, so an English or Hinglish question also finds the verses.
+  agni: "agni jaṭharāgni pācana", haldi: "haridrā", giloy: "guḍūcī", adrak: "śuṇṭhī ārdraka", nind: "nidrā", neend: "nidrā",
+  aswagandha: "aśvagandhā", joint: "sandhi sandhivāta", pain: "śūla vedanā", acidity: "amlapitta",
+  constipation: "vibandha malabaddhatā", meditation: "dhyāna", indigestion: "ajīrṇa agnimāndya", swelling: "śotha", milk: "kṣīra", honey: "madhu",
+  // Foods and everyday things
+  "clarified butter": "ghṛta sarpis", butter: "navanīta", curd: "dadhi", yogurt: "dadhi", buttermilk: "takra", salt: "lavaṇa",
+  sugar: "śarkarā", jaggery: "guḍa", rice: "śāli", wheat: "godhūma", barley: "yava", sesame: "tila", water: "jala", meat: "māṃsa",
+  fasting: "laṅghana upavāsa", exercise: "vyāyāma", bath: "snāna", oil: "taila", wine: "madya", alcohol: "madya",
+  // Herbs and spices
+  garlic: "laśuna", onion: "palāṇḍu", pepper: "marica", "long pepper": "pippalī", cumin: "jīraka", fenugreek: "methikā",
+  cardamom: "elā", licorice: "yaṣṭimadhu", liquorice: "yaṣṭimadhu", guggul: "guggulu", shilajit: "śilājatu", castor: "eraṇḍa",
+  aloe: "kumārī", sandalwood: "candana", saffron: "kuṅkuma", haritaki: "harītakī", bibhitaki: "bibhītaka", pippali: "pippalī",
+  // Conditions
+  headache: "śiraḥśūla", piles: "arśas", hemorrhoids: "arśas", jaundice: "kāmalā", anemia: "pāṇḍu", anaemia: "pāṇḍu",
+  diarrhea: "atisāra", diarrhoea: "atisāra", vomiting: "chardi", epilepsy: "apasmāra", wound: "vraṇa", poison: "viṣa",
+  worms: "krimi", "kidney stone": "aśmarī", thirst: "tṛṣṇā", hiccup: "hikkā", weakness: "daurbalya", pregnancy: "garbhiṇī",
+  menstruation: "ārtava rajas", period: "ārtava", infertility: "vandhyā", cold: "pratiśyāya", tuberculosis: "rājayakṣman",
+  urine: "mūtra", liver: "yakṛt", spleen: "plīhan", blood: "rakta", bone: "asthi", child: "bāla", children: "bāla",
+  "old age": "jarā", ageing: "jarā", aging: "jarā", mind: "manas", depression: "viṣāda", fatigue: "klama",
+  // Seasons
+  summer: "grīṣma", winter: "hemanta śiśira", monsoon: "varṣā", rainy: "varṣā", spring: "vasanta", autumn: "śarad",
+  // Hinglish
+  dahi: "dadhi", chhach: "takra", shahad: "madhu", sahad: "madhu", shehad: "madhu", shahd: "madhu", sehad: "madhu", namak: "lavaṇa", lahsun: "laśuna", pyaz: "palāṇḍu", jeera: "jīraka",
+  methi: "methikā", elaichi: "elā", mulethi: "yaṣṭimadhu", doodh: "kṣīra", chawal: "śāli", gehu: "godhūma", jau: "yava",
+  bukhar: "jvara", khansi: "kāsa", kabz: "vibandha", dast: "atisāra", bawasir: "arśas", piliya: "kāmalā", motapa: "sthaulya",
+  sardi: "pratiśyāya", zukam: "pratiśyāya", sirdard: "śiraḥśūla", malish: "abhyaṅga", yog: "yoga", dhyan: "dhyāna"
 };
+
+// Hindi words written in Latin letters that only ask the question ("Ghee ke kya fayde hain?"). Not search words.
+export const HINGLISH_FILLER = new Set(`kya hai hain ho hota hote hoti fayde faayde fayda faida labh laabh nuksan nuksaan kaise kaisa kaisi
+kab kyon kyun kyu batao bataiye bare baare mein aur liye kuch koi karta karte karne sakte chahiye wala wale ke ka ki ko se me
+mujhe hamein apne niyam tarika upay ilaj matlab arth`.split(/\s+/));
+
+// Words that ask for an explanation, with common misspellings. Not search words.
+export const ASK_WORDS = new Set(`definition defination defenition definiton define meaning meanings mean explanation explain
+describe description concept concepts benefit benefits use uses`.split(/\s+/));
+
+// Hinglish names → the English word that study titles use, for the modern search.
+const HINGLISH_EN = { haldi: "turmeric", adrak: "ginger", giloy: "tinospora", lahsun: "garlic", shahad: "honey", sahad: "honey",
+  shehad: "honey", shahd: "honey", sehad: "honey", doodh: "milk",
+  dahi: "curd", neend: "sleep", nind: "sleep", bukhar: "fever", khansi: "cough", kabz: "constipation", motapa: "obesity",
+  piliya: "jaundice", methi: "fenugreek", jeera: "cumin", elaichi: "cardamom", mulethi: "licorice", sardi: "common cold",
+  zukam: "common cold", dast: "diarrhea", bawasir: "hemorrhoids", malish: "massage", yog: "yoga", dhyan: "meditation",
+  pyaz: "onion", chawal: "rice", namak: "salt", dincharya: "daily routine", dinacharya: "daily routine" };
 
 export const IAST_MARK = /[āīūṛṝḷḹṃḥṭḍṇśṣñṅ]/i;
 
@@ -80,20 +123,58 @@ const REVERSE = (() => {
   return map;
 })();
 
+// A Sanskrit word typed without accents ("nidra", "dinacharya", "abhyanga") → its IAST form, for the terms in the list above.
+// Spellings are compared loosely: ch/c, sh/s, w/v, doubled vowels and a final "a" or "aa" are treated alike.
+const loose = (word) => fold(word).replace(/ch/g, "c").replace(/sh/g, "s").replace(/w/g, "v").replace(/aa/g, "a").replace(/ee/g, "i")
+  .replace(/oo/g, "u").replace(/ri/g, "r").replace(/a$/, "");
+const ASCII_IAST = (() => {
+  const map = new Map();
+  for (const value of Object.values(IAST_HINTS)) {
+    for (const term of value.split(" ")) if (term && term.length >= 3 && !map.has(loose(term))) map.set(loose(term), term);
+  }
+  return map;
+})();
+// Words that are keys of the list (English or Hinglish names such as "ashwagandha") are found by iastHints already.
+const hasHintKey = (word) => Object.prototype.hasOwnProperty.call(IAST_HINTS, word);
+export function asciiSanskrit(question) {
+  return unique(tokens(question).filter((word) => /^[a-z]{3,}$/.test(word) && !STOP.has(word) && !hasHintKey(word))
+    .map((word) => ASCII_IAST.get(loose(word))).filter(Boolean));
+}
+
+// Hindi or Sanskrit words of the question with their meaning, for the model ("sahad" means honey (madhu)), so that it
+// does not guess a word it does not know. Only words from the lists above.
+export function termGlossary(question) {
+  const out = [];
+  for (const word of unique(tokens(question))) {
+    const english = HINGLISH_EN[word];
+    const iast = (IAST_HINTS[word] || "").split(" ")[0] || ASCII_IAST.get(loose(word)) || "";
+    if (english && iast) out.push(`"${word}" means ${english} (${iast})`);
+    else if (!english && iast && !hasHintKey(word)) out.push(`"${word}" is the Sanskrit word ${iast}${REVERSE.get(fold(iast)) ? ` (${REVERSE.get(fold(iast))})` : ""}`);
+  }
+  return out;
+}
+
 // Search text for the classical lane: the IAST words of the question, the work names it mentions, then the terms
 // for its English words. "" when there is nothing to search with.
 export function classicalQuery(question) {
   const fromHints = iastHints(question).split(" ").filter(Boolean);
-  return unique([...iastTokens(question), ...workTokens(question), ...fromHints]).slice(0, MAX_TERMS).join(" ");
+  return unique([...iastTokens(question), ...asciiSanskrit(question), ...workTokens(question), ...fromHints]).slice(0, MAX_TERMS).join(" ");
 }
 
 // Search text for the modern lane. Only questions that contain IAST words need it (the first search was written for
 // English); an English question that found no study would just repeat itself. "" means: do not search again.
 export function modernQuery(question) {
   const iast = iastTokens(question);
-  if (!iast.length) return "";
-  const reversed = iast.map((word) => REVERSE.get(fold(word))).filter(Boolean);
-  const words = unique([...englishTokens(question), ...reversed]).slice(0, 10);
+  const all = tokens(question);
+  // A question written in Hinglish ("Ghee ke kya fayde hain?") is searched again with its English words only.
+  const hinglish = all.some((word) => HINGLISH_FILLER.has(word) || HINGLISH_EN[word] || ASK_WORDS.has(word));
+  const ascii = asciiSanskrit(question);
+  if (!iast.length && !hinglish && !ascii.length) return "";
+  const reversed = [...iast, ...ascii].map((word) => REVERSE.get(fold(word))).filter(Boolean);
+  const asciiWords = new Set(all.filter((word) => !hasHintKey(word) && ASCII_IAST.has(loose(word))));
+  const english = englishTokens(question).filter((word) => !HINGLISH_FILLER.has(word) && !ASK_WORDS.has(word) && !asciiWords.has(word))
+    .map((word) => HINGLISH_EN[word] || word);
+  const words = unique([...english, ...reversed]).slice(0, 10);
   return words.length ? words.join(" ") : "";
 }
 
@@ -104,12 +185,49 @@ export function laneState(result) {
   };
 }
 
+// True when at least one verse names a Sanskrit term of the question (its IAST words, or the terms for its English and
+// Hinglish words; the first 5 letters, accents ignored). True too when the question gives no term to check against.
+export function classicalOnTopic(question, refs) {
+  const terms = unique([...iastTokens(question), ...asciiSanskrit(question), ...iastHints(question).split(" ")].filter(Boolean).map((t) => fold(t).slice(0, 5)))
+    .filter((t) => t.length >= 4);
+  if (!terms.length) return true;
+  return (Array.isArray(refs) ? refs : []).some((ref) => {
+    const text = fold(ref && ref.text);
+    return terms.some((t) => text.includes(t));
+  });
+}
+
+// Verses that name none of the question's Sanskrit terms are dropped when at least one term is known (topic check).
+// "What is Brahma Muhurta?" then shows only verses with brāhme muhūrta, not ones that only share a word like "is".
+export function keepOnTopicVerses(question, result) {
+  const refs = Array.isArray(result?.classical_refs) ? result.classical_refs : [];
+  const stem = (t) => fold(t).slice(0, 6);
+  // A two-word name ("brahma muhurta" → brāhme muhūrta) needs both words in the verse; "muhur" alone is a common word.
+  const phrases = hintKeys(question).filter((key) => key.includes(" "))
+    .map((key) => IAST_HINTS[key].split(" ").filter(Boolean).map(stem).filter((t) => t.length >= 4))
+    .filter((group) => group.length > 1);
+  const singles = phrases.length
+    ? iastTokens(question)
+    : [...iastTokens(question), ...asciiSanskrit(question), ...iastHints(question).split(" ")];
+  const groups = [...phrases, ...unique(singles.filter(Boolean).map(stem).filter((t) => t.length >= 4)).map((t) => [t])];
+  if (!groups.length || !refs.length) return result;
+  const kept = refs.filter((ref) => {
+    if (!ref || typeof ref.text !== "string" || !ref.text.trim()) return true;   // nothing to check: keep it
+    const text = fold(ref.text);
+    return groups.some((group) => group.every((t) => text.includes(t)));
+  });
+  if (kept.length === refs.length) return result;
+  return { ...result, classical_refs: kept };
+}
+
 // Which second passes are worth running. Never for an emergency answer.
 export function planPasses(question, result) {
   if (!result || result.emergency || result.rejected) return { classical: "", modern: "", wantsClassical: false, wantsModern: false };
   const have = laneState(result);
   const same = (query) => fold(query).replace(/\s+/g, " ").trim() === fold(question).replace(/\s+/g, " ").trim();
-  const classical = have.classical ? "" : classicalQuery(question);
+  // Verses that name none of the question's Sanskrit terms (e.g. "niyama" found for "Dinacharya ke niyam") count as
+  // an empty lane, so the classical search is run once more with the terms themselves.
+  const classical = have.classical && classicalOnTopic(question, result.classical_refs) ? "" : classicalQuery(question);
   const modern = have.modern ? "" : modernQuery(question);
   return {
     classical: classical && !same(classical) ? classical : "",

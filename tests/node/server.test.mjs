@@ -3,7 +3,7 @@ import http from "node:http";
 import net from "node:net";
 import { createRequire } from "node:module";
 import { after, before, describe, it } from "node:test";
-import { SUGGESTED_QUESTIONS } from "../../api/topic.mjs";
+import { SUGGESTED_QUESTIONS, suggestionsFor } from "../../api/topic.mjs";
 
 const require = createRequire(import.meta.url);
 const { createServer } = require("../../server.js");
@@ -41,6 +41,7 @@ before(async () => {
     savedSwitches[name] = process.env[name];
     delete process.env[name];
   }
+  process.env.AYURPARAM_CLASSICAL_SECOND_PASS = "0";   // on by default; these tests check one search
   const gradioPort = await listen(fakeGradio);
   savedUrl = process.env.AYURPARAM_RAG_API_URL;
   process.env.AYURPARAM_RAG_API_URL = `http://127.0.0.1:${gradioPort}`;
@@ -147,7 +148,7 @@ describe("POST /api/chat", () => {
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {
       answer: "echo: Agni?", sources: [], classical_refs: [], findings: [], gaps: [], gap_candidates: [], concept_bridges: [], withheld_records: null, search_log: null, mode: "retrieval_only", emergency: null,
-      suggestions: SUGGESTED_QUESTIONS,
+      suggestions: suggestionsFor("Agni?"),
       lanes: { modern: { count: 0, second_pass: false, searched_as: null }, classical: { count: 0, second_pass: false, searched_as: null } }
     });
     assert.deepEqual(fakeGradio.lastBody, { question: "Agni?" });

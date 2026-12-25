@@ -1,10 +1,10 @@
 // Proxy between the website and the AyurParam Gradio Space.
 // Shared by the Vercel function (default export) and the local server (server.js).
 
-import { IAST_MARK, englishTokens, mergeLanes, numberedPassages, planPasses } from "./lanes.mjs";
+import { IAST_MARK, englishTokens, keepOnTopicVerses, mergeLanes, numberedPassages, planPasses, termGlossary } from "./lanes.mjs";
 import {
-  EXPLAIN_LABEL, GREETING_LINE, SUGGESTED_QUESTIONS, explainQuestion, extractProfile, greetingQuestion,
-  keepOnTopicStudies, plainAnswer, withProfile
+  EXPLAIN_LABEL, GREETING_LINE, SUGGESTED_QUESTIONS, explainQuestion, suggestionsFor, extractProfile, greetingQuestion,
+  keepOnTopicStudies, plainAnswer, verseSummary, withProfile
 } from "./topic.mjs";
 
 export const DEFAULT_CHAT_API_URL = "https://25f3001314-ayurparam-api.hf.space/gradio_api/call/chat";
@@ -38,6 +38,11 @@ function byteLength(value) {
   return Buffer.byteLength(value, "utf8");
 }
 
+// Pasted text can carry a list number or code fences ("2. ```What is agni?"): they are not part of the question.
+export function cleanQuestion(value) {
+  return String(value ?? "").replace(/`{3,}[a-z]*/gi, " ").replace(/^\s*(\d+[.)]|[-*•])\s+/, "").replace(/\s+/g, " ").trim();
+}
+
 // Vercel hands the function an already-parsed object for JSON requests, and a string or
 // Buffer otherwise. The local server always passes a parsed object.
 export function extractQuestion(body) {
@@ -66,7 +71,7 @@ export function extractQuestion(body) {
   if (typeof question !== "string") {
     throw new ChatRequestError(400, `A question of 1 to ${MAX_QUESTION_CHARS} characters is required`);
   }
-  const trimmed = question.trim();
+  const trimmed = cleanQuestion(question);
   if (!trimmed || trimmed.length > MAX_QUESTION_CHARS) {
     throw new ChatRequestError(400, `A question of 1 to ${MAX_QUESTION_CHARS} characters is required`);
   }
@@ -133,6 +138,15 @@ export function readGroundedConfig(env = process.env, rag = null) {
 }
 
 const text = (value, max) => (typeof value === "string" ? value.slice(0, max) : null);
+// "Ca. Śā. 1.85 (SARIT Ca.4.1.85)" -> "Ca. Śā. 1.85": the bracket holds the digital edition's own id, which readers don't need.
+export function readableReference(value) {
+  if (typeof value !== "string") return value;
+  return value.replace(/\s*\((?:SARIT|Saktumiva|GRETIL|DCS|TITUS|edition)\b[^()]*\)\s*$/i, "").trim() || value;
+}
+// Journal titles can carry markup such as <i>Prakriti</i> or &amp;; the page shows plain text, so the tags are removed here.
+const plainTitle = (value) => (typeof value !== "string" ? value : value.replace(/<[^>]*>/g, "")
+  .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ")
+  .replace(/&amp;/g, "&").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim());
 const int = (value) => (Number.isInteger(value) ? value : null);
 const httpsUrl = (value) => {
   if (typeof value !== "string") return null;
@@ -154,7 +168,7 @@ export function sanitizeResearch(payload) {
       .filter((item) => item && typeof item === "object")
       .map((item) => ({
         number: int(item.number),
-        title: text(item.title, 500),
+        title: text(plainTitle(item.title), 500),
         journal: text(item.journal, 200),
         year: int(item.year),
         study_type: typeof item.study_type === "string" && /^[a-z_]{1,40}$/.test(item.study_type) ? item.study_type : null,
@@ -177,7 +191,7 @@ export function sanitizeResearch(payload) {
       .filter((item) => item && typeof item === "object")
       .map((item) => ({
         work: text(item.work, 200),
-        reference: text(item.reference, 200),
+        reference: text(readableReference(item.reference), 200),
         text: text(item.text, 2000),
         licence: text(item.licence, 60),
         attribution: text(item.attribution, 600),
@@ -250,10 +264,24 @@ function emergencyFlag(value) {
 }
 
 export function isGreeting(question) {
-  const english = question.trim().toLowerCase().replace(/[.!?]+$/g, "").trim();
-  if (/^(hi+|hello|hey|namaste|how can you help( me)?|what can you do|who are you)$/.test(english)) return true;
-  const hindi = question.trim().replace(/[।!?]+$/g, "").trim();
-  return /^(नमस्ते|नमस्कार)$/.test(hindi);
+  return isHello(question) || isNamaste(question);
+}
+
+// "hi", "hiiii", "hello", "hey there", "good morning", "who are you": a short friendly reply, no search.
+export function isHello(question) {
+  if (/[\u0900-\u097F0-9]/.test(String(question || ""))) return false;   // "hi, वात दोष क्या है?" is a question
+  const words = String(question || "").toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+  if (!words) return false;
+  return /^(h+i+|h+e+l+o+|h+e+y+|hii+ya|hola|yo|good (morning|afternoon|evening|night))( (there|claude|ayurparam|ji|sir|bro|all))?$/.test(words)
+    || /^(how can you help( me)?|what can you do|who are you)$/.test(words);
+}
+
+// "namaste" / "नमस्ते": the word is searched and explained (it has a place in daily conduct).
+export function isNamaste(question) {
+  const latin = String(question || "").trim().toLowerCase().replace(/[.!?।🙏\s]+$/gu, "").trim();
+  if (/^(namaste+|namaskar(am)?|pranam)( ji)?$/.test(latin)) return true;
+  const hindi = String(question || "").trim().replace(/[।!?🙏\s]+$/gu, "").trim();
+  return /^(नमस्ते|नमस्कार|प्रणाम)( जी)?$/.test(hindi);
 }
 
 // Latin text with no vowel in any word of 3+ letters is not a question (e.g. "fcdfcsd").
@@ -265,7 +293,8 @@ export function isGibberish(question) {
 }
 
 export const GIBBERISH_ANSWER = "I could not understand that. Please ask a question about Ayurveda, for example: What is Dinacharya?";
-export const GREETING_ANSWER = "Namaste! I am AyurParam. Ask me about Ayurveda concepts such as Dinacharya, doshas or Brahma Muhurta.";
+export const NOTHING_FOUND = "Not found. Try a simpler word (for example sleep, agni or ashwagandha), or one of the questions below.";
+export const GREETING_ANSWER = "Namaste! I am AyurParam, your Ayurveda research mentor. Which Ayurvedic concept, treatment, classical text, disease or research area would you like to investigate? For a quick answer, just ask a question.";
 
 // Licence-review records: metadata only. No text field is ever passed, whatever upstream sends.
 function withheldRecords(block) {
@@ -317,7 +346,7 @@ async function askResearch(question, rag, fetchImpl, { generate = false, timeout
   return sanitizeResearch(payload);
 }
 
-async function defaultConnectGradio(origin, options) {
+export async function defaultConnectGradio(origin, options) {
   const { Client } = await import("@gradio/client");
   return Client.connect(origin, options);
 }
@@ -380,11 +409,14 @@ async function askResearchWithFallback(question, rag, grounded, fetchImpl, logge
 export const MODEL_NO_RESPONSE_LINE = "AyurParam model did not respond; showing retrieved evidence only.";
 export const MODEL_UNCHECKED_LINE = "AyurParam's summary could not be checked against the retrieved passages, so it is not shown; showing retrieved evidence only.";
 export const DEFAULT_MODEL_TIMEOUT_MS = 35_000;
+export const SUMMARY_MODEL_TIMEOUT_MS = 48_000;
+const MAX_SUMMARY_BODY_BYTES = 64_000;
 export const SECOND_PASS_TIMEOUT_MS = 12_000;
 const PLANNER_TIMEOUT_MS = 10_000;
 const VERIFY_TIMEOUT_MS = 8_000;
 
 const switchOn = (env, name) => /^(1|true|on|yes)$/i.test(String(env[name] || "").trim());
+const switchOff = (env, name) => /^(0|false|off|no)$/i.test(String(env[name] || "").trim());
 
 // Returns a function that says how many ms of the request budget are left.
 function budgetLeft(env, started) {
@@ -398,13 +430,6 @@ function modelTimeoutMs(env) {
   return Number.isInteger(raw) && raw >= 1000 ? Math.min(raw, 170_000) : DEFAULT_MODEL_TIMEOUT_MS;
 }
 
-// gr.ChatInterface wires chat(message, history) to two inputs: the textbox and a State holding the history.
-// Gradio checks the count before the function runs, so a call carrying the message alone is refused with
-// "An event handler (chat) didn't receive enough input values (needed: 2, got: 1)" and never reaches the model.
-// The history goes empty on purpose: every question carries its own sources and must not be coloured by an
-// earlier turn. Sent positionally because ChatInterface does not list the history State in its API description.
-export const chatArgs = (message) => [message, []];
-
 // The Space's app reads a message that begins with this as a complete prompt (rules + sources + question) and answers it
 // greedily. Anything else it wraps in the page's own short Aacharya prompt and samples, which is not what this path wants.
 export const BRAIN_PREFIX = "तुम आचार्य हो";
@@ -414,7 +439,7 @@ export const BRAIN_PREFIX = "तुम आचार्य हो";
 export function researchMessage(question, sources) {
   const ask = String(question ?? "").trim();
   const context = String(sources ?? "").trim();
-  if (!context) return `${BRAIN_PREFIX}, और तुम्हें केवल नीचे लिखा काम करना है। कोई अतिरिक्त वाक्य मत लिखो।\n\n${ask}`;
+  if (!context) return `${BRAIN_PREFIX}, और तुम्हें केवल नीचे लिखा काम करना है। कोई अतिरिक्त वाक्य मत लिखो, 6 वाक्यों से ज़्यादा नहीं।\n\n${ask}`;
   return `${BRAIN_PREFIX}, लेकिन तुम्हारा उत्तर केवल नीचे दिए गए शोध-स्रोतों पर आधारित होना चाहिए।
 
 सुरक्षा और प्रमाण नियम / Safety and evidence rules:
@@ -424,6 +449,7 @@ export function researchMessage(question, sources) {
 - किसी व्यक्ति का diagnosis मत करो और dosage, prescription, या treatment plan मत दो।
 - Emergency के संकेत हों तो तुरंत स्थानीय emergency service से संपर्क करने को कहो; भारत में 112 और qualified doctor की सलाह बताओ।
 - प्रश्न जिस भाषा में है, उसी भाषा में सरल उत्तर दो।
+- उत्तर छोटा रखो: ज़्यादा से ज़्यादा 6 वाक्य, कोई वाक्य दोहराओ मत।
 
 स्रोत / Sources:
 ${context}
@@ -432,6 +458,131 @@ ${context}
 ${ask}
 
 उत्तर / Answer:`;
+}
+
+// The question for the model, with the meaning of its Hindi or Sanskrit words, so that it answers about the right thing
+// ("sahad" is honey, not a drink). The search is not changed.
+export function withGlossary(question, original = question) {
+  const meanings = termGlossary(original);
+  if (!meanings.length) return question;
+  return `${question}\n\n(Word meanings: ${meanings.join("; ")}. Answer about this only, using the sources.)`;
+}
+
+// A long question written like a task ("Identify a research gap… Provide… Do not invent…") is searched by its key words
+// only; the model still gets the whole question. Short questions are searched as they are.
+const INSTRUCTION = /^(?:please\s+)?(?:provide|give|list|include|mention|cite|write|use|avoid|answer|explain|describe|do not|don't|make sure|be sure|keep)\b/i;
+const SEARCH_STOP = new Set("a an the and or but if of in on at to for from by with without into onto as is are was were be been being this that these those it its their there where which who whom whose what when why how not yet no nor so than then such can could should would may might must will shall do does did done has have had very more most also only just about between within clearly identify find show tell me us our your".split(" "));
+export function searchQuestion(question) {
+  const text = String(question || "").trim();
+  if (text.length <= 160) return text;
+  const sentences = text.split(/(?<=[.!?।])\s+/).filter((part) => !INSTRUCTION.test(part.trim()));
+  const words = (sentences.length ? sentences : [text]).join(" ").toLowerCase().match(/[\p{L}\p{M}]+/gu) || [];
+  const kept = [...new Set(words.filter((word) => word.length > 2 && !SEARCH_STOP.has(word)))];
+  return kept.slice(0, 14).join(" ") || text.slice(0, 160);
+}
+
+// A small model can fall into a loop ("1. What is X? 2. Why is X important? ..." again and again). Keep the answer up to the
+// first sentence that repeats, drop the questions it writes to itself, and keep at most 6 sentences.
+export function tidyModelText(text) {
+  let flat = String(text ?? "").replace(/\r/g, "").replace(/\s+/g, " ").trim();
+  if (!flat) return "";
+  // The model sometimes repeats our note on word meanings or the reader; it is not part of the answer.
+  flat = flat.replace(/\(?\s*(?:Word meanings|The reader is)\b[^)]*(?:\)|$)/gi, " ").replace(/Answer about this only, using the sources\.?/gi, " ").replace(/\s+/g, " ").trim();
+  // "The following are three areas: <one area>" promises a count the answer may not keep, so the number is dropped.
+  flat = flat.replace(/\b(the following are|following are|here are|there are|these are)\s+(?:two|three|four|five|six|seven|\d+)\s+/gi, "$1 ");
+  // Subtitle-style junk ("000000", "00:47:56.7"): everything from there on is dropped.
+  const junk = flat.search(/\s\d{5,}(?:\s|$)|\b\d{1,2}:\d{2}:\d{2}/);
+  if (junk > 0) flat = flat.slice(0, junk).trim();
+  // A word or short phrase said three times in a row ("Sahadevi, Sahadevi, Sahadevi"): the text is cut before it.
+  const loop = flat.match(/(^|[\s,;:(])((?:[\p{L}\p{M}\d'-]+\s*){1,4}?)(?:[\s,;]+\2){2,}/u);
+  const cutText = loop ? flat.slice(0, loop.index).replace(/[\s,;:(]+$/, "") : flat;
+  let parts = cutText.split(/(?<=[.!?।])\s+|\s+(?=\d+\.\s)/).map((part) => part.replace(/^\d+\.\s*/, "").trim()).filter(Boolean);
+  // A sentence left without its end by the cut is dropped.
+  if (loop && parts.length && !/[.!?।]$/.test(parts[parts.length - 1])) parts = parts.slice(0, -1);
+  const seen = new Set();
+  const kept = [];
+  const keptWords = [];
+  const wordsOf = (key) => new Set(key.split(" ").filter((w) => w.length > 3));
+  for (const part of parts) {
+    const key = part.toLowerCase().replace(/\[\d+\]/g, "").replace(/[^a-z0-9\u0900-\u097f]+/g, " ").trim();
+    if (!key) continue;
+    if (seen.has(key)) break;            // the loop starts here
+    seen.add(key);
+    if (/\?$/.test(part)) continue;      // a question the model asks itself
+    // Nearly the same sentence again ("... produced by the nervous system" twice): left out.
+    const words = wordsOf(key);
+    const repeats = words.size && keptWords.some((other) => [...words].filter((w) => other.has(w)).length / words.size >= 0.6);
+    if (repeats) continue;
+    keptWords.push(words);
+    kept.push(part);
+    if (kept.length >= 6) break;
+  }
+  const out = kept.join(" ").trim();
+  return out.length > 1200 ? `${out.slice(0, 1197).replace(/\s+\S*$/, "")}...` : out;
+}
+
+// The Space exposes /chat (one `message`). A notebook app (for example a temporary *.gradio.live link) may expose
+// /research or, for a plain gr.Interface, /predict, both with `question` and `sources`. The next name is tried only when
+// the app says it has no endpoint of that name.
+// gr.ChatInterface wires chat(message, history) to two inputs: the textbox and a State holding the history.
+// Gradio checks the input count before the function runs, so a call carrying the message alone is refused with
+// "An event handler (chat) didn't receive enough input values (needed: 2, got: 1)" and never reaches the model --
+// which is why every answer used to fall back to "AyurParam model did not respond". The history goes empty on
+// purpose: each question carries its own sources and must not be coloured by an earlier turn. Positional, because
+// ChatInterface does not list the history State in its API description.
+export const chatArgs = (message) => [message, []];
+
+const NO_ENDPOINT = /no endpoint matching/i;
+async function predictAny(client, message, question, sources) {
+  const tries = [["/chat", chatArgs(message)], ["/research", { question, sources }], ["/predict", { question, sources }]];
+  let last;
+  for (const [name, args] of tries) {
+    try {
+      return await client.predict(name, args);
+    } catch (error) {
+      if (!NO_ENDPOINT.test(error?.message || "")) throw error;
+      last = error;
+    }
+  }
+  // A notebook app with another endpoint name: ask the app which endpoints it has and use the one that takes a
+  // question (or a message), so a new notebook link needs only the new address.
+  const found = await findEndpoint(client);
+  if (!found) throw last;
+  const value = { question, sources, message, query: question, prompt: message, text: message, context: sources };
+  const args = Object.fromEntries(found.params.map((param, index) => [param, value[param] ?? (index === 0 ? question : sources)]));
+  return client.predict(found.name, args);
+}
+
+async function findEndpoint(client) {
+  if (typeof client?.view_api !== "function") return null;
+  let info;
+  try { info = await client.view_api(); } catch { return null; }
+  const endpoints = Object.entries(info?.named_endpoints || {})
+    .map(([name, spec]) => ({ name, params: (spec?.parameters || []).map((p) => String(p?.parameter_name || p?.label || "").toLowerCase()) }))
+    .filter((endpoint) => endpoint.params.length);
+  return endpoints.find((e) => e.params.includes("question")) || endpoints.find((e) => e.params.includes("message")) || endpoints[0] || null;
+}
+
+// One call with a message written by the caller (the research mentor's steps); returns the model's raw text.
+export async function callModelMessage(message, env, connectGradio, timeoutMs) {
+  const config = readChatConfig(env);
+  const hfToken = new URL(config.apiUrl).hostname.endsWith(".hf.space") ? (env.HF_TOKEN || "").trim() : "";
+  const options = hfToken ? { token: hfToken, hf_token: hfToken } : {};
+  let timer;
+  try {
+    const work = (async () => {
+      const client = await connectGradio(new URL(config.apiUrl).origin, options);
+      const raw = (await predictAny(client, message, message, ""))?.data?.[0];
+      return typeof raw === "string" ? raw : "";
+    })();
+    work.catch(() => {});
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(Object.assign(new Error("model timeout"), { name: "TimeoutError" })), timeoutMs);
+    });
+    return await Promise.race([work, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 // One call to the AyurParam Space. The Space exposes the Gradio endpoint /chat (a single `message`); /research
@@ -444,14 +595,8 @@ async function callResearchModel(question, sources, env, connectGradio, timeoutM
   try {
     const work = (async () => {
       const client = await connectGradio(new URL(config.apiUrl).origin, options);
-      let out;
-      try {
-        out = await client.predict("/chat", chatArgs(researchMessage(question, sources)));
-      } catch (firstError) {
-        if (!/No endpoint matching/i.test(firstError?.message || "")) throw firstError;
-        out = await client.predict("/research", { question, sources });
-      }
-      return out?.data?.[0];
+      const raw = (await predictAny(client, researchMessage(question, sources), question, sources))?.data?.[0];
+      return typeof raw === "string" ? tidyModelText(raw) : raw;
     })();
     work.catch(() => {}); // a late failure after the deadline must not become an unhandled rejection
     const deadline = new Promise((_, reject) => {
@@ -490,7 +635,7 @@ async function modelSearchTerms(question, lane, env, connectGradio, logger, time
 // returns the first result unchanged. Always adds `lanes` (counts, and what a second search looked for).
 async function completeLanes(question, result, rag, fetchImpl, env, connectGradio, logger, left) {
   if (result.emergency || result.rejected) return result;
-  if (!switchOn(env, "AYURPARAM_CLASSICAL_SECOND_PASS")) return mergeLanes(result);
+  if (switchOff(env, "AYURPARAM_CLASSICAL_SECOND_PASS")) return mergeLanes(result);   // on unless set to 0/false/off/no
   const plan = planPasses(question, result);
   let classicalQ = plan.classical;
   let modernQ = plan.modern;
@@ -568,6 +713,7 @@ async function askModelWithRetry(question, sourcesText, env, connectGradio, logg
     try {
       const written = await callResearchModel(question, sourcesText, env, connectGradio, Math.min(modelTimeoutMs(env), room));
       if (typeof written !== "string" || !written.trim()) throw new Error("the model returned no text");
+      if (written.trim().split(/\s+/).length < 3) throw new Error("the model returned too little text to be an answer");
       return written.trim();
     } catch (error) {
       lastError = error;
@@ -598,7 +744,7 @@ async function writeAnswerFromSources(question, result, rag, fetchImpl, env, con
       await verifySummary(written, passages, question, rag, fetchImpl, Math.min(VERIFY_TIMEOUT_MS, Math.max(2000, left()))),
       new Set(passages.items.map((item) => item.number))
     );
-    if (!checked) return withNotice(result, MODEL_UNCHECKED_LINE, "unchecked");
+    if (!checked) return { ...withNotice(result, MODEL_UNCHECKED_LINE, "unchecked"), model_text: written.slice(0, 4000) };
     logger.info?.(`AyurParam summary kept: ${checked.claims.length} checked sentence(s)`);
     return {
       ...result,
@@ -611,7 +757,7 @@ async function writeAnswerFromSources(question, result, rag, fetchImpl, env, con
     };
   } catch (error) {
     logger.warn?.(`AyurParam summary could not be checked: ${error?.message || error}`);
-    return withNotice(result, MODEL_UNCHECKED_LINE, "unchecked");
+    return { ...withNotice(result, MODEL_UNCHECKED_LINE, "unchecked"), model_text: written.slice(0, 4000) };
   }
 }
 
@@ -666,27 +812,62 @@ export function createChatHandler({
       return;
     }
     // A one-word greeting ("namaste") is searched and explained like a question when the research API is on.
+    // "hi" / "hello": a short friendly reply with question ideas; nothing is searched.
+    if (isHello(question)) {
+      send(res, 200, { answer: GREETING_ANSWER, mode: "greeting", sources: [], classical_refs: [], findings: [], gaps: [], suggestions: SUGGESTED_QUESTIONS });
+      return;
+    }
     const greeted = isGreeting(question);
     if (greeted && !rag) {
       send(res, 200, { answer: GREETING_ANSWER, mode });
       return;
     }
     if (rag) {
+      const laterOk = wantsSummaryLater(req.body) && switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER");
       try {
         const started = Date.now();
         const left = budgetLeft(env, started);
-        const asked = greeted ? greetingQuestion(question) : question;
-        const searchFor = greeted ? question.trim().replace(/[.!?।]+$/g, "").trim() : question;
-        const result = await askResearchWithFallback(searchFor, rag, readGroundedConfig(env, rag), fetchImpl, logger);
+        const asked = withGlossary(greeted ? greetingQuestion(question) : question, question);
+        const searchFor = greeted ? question.trim().replace(/[.!?।]+$/g, "").trim() : searchQuestion(question);
+        let result = await askResearchWithFallback(searchFor, rag, readGroundedConfig(env, rag), fetchImpl, logger);
+        if (result.rejected && laterOk) {
+          // The search refused the wording: AyurParam still answers, as background, with nothing retrieved.
+          logger.warn?.("AyurParam research API refused the question; the model answers without sources");
+          result = { sources: [], findings: [], classical_refs: [], gaps: [] };
+        }
         if (result.rejected) {
           send(res, 400, { error: "Please rephrase the question." });
           return;
         }
         const found = await completeLanes(searchFor, result, rag, fetchImpl, env, connectGradio, logger, left);
-        const lanes = switchOn(env, "AYURPARAM_TOPIC_CHECK") ? keepOnTopicStudies(searchFor, found) : found;
-        const out = await writeAnswerFromSources(withProfile(asked, extractProfile(req.body)), lanes, rag, fetchImpl, env, connectGradio, logger, left);
-        send(res, 200, greeted ? { ...out, answer: `${GREETING_LINE}\n\n${out.answer || ""}`.trim() } : out);
+        // On unless AYURPARAM_TOPIC_CHECK is 0/false/off/no.
+        const lanes = switchOff(env, "AYURPARAM_TOPIC_CHECK") ? found : keepOnTopicStudies(searchFor, keepOnTopicVerses(searchFor, found));
+        // The page asks for the AyurParam answer in a second request (POST /api/summary), so the model gets a whole
+        // request's time instead of what the search left over. Until then the answer is a plain line from the sources.
+        const later = wantsSummaryLater(req.body) && switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER") && !lanes.emergency && lanes.mode !== "grounded_answer";
+        const written = later
+          ? { ...lanes, answer: numberedPassages(lanes).items.length ? plainAnswer(lanes) : NOTHING_FOUND, model_status: "pending", summary_pending: true,
+              suggestions: suggestionsFor(searchFor) }
+          : await writeAnswerFromSources(withProfile(asked, extractProfile(req.body)), lanes, rag, fetchImpl, env, connectGradio, logger, left);
+        // A plain line about the found verses, from their words, for the page to show when there is no checked summary.
+        const verses = verseSummary(written.classical_refs);
+        const out = verses ? { ...written, verse_summary: verses } : written;
+        // "namaste" with nothing found: the friendly reply, not "Not found."
+        const nothing = !(out.sources || []).length && !(out.classical_refs || []).length;
+        if (greeted && nothing) {
+          send(res, 200, { ...out, answer: GREETING_ANSWER, mode: "greeting", summary_pending: false, model_status: undefined, suggestions: suggestionsFor("") });
+          return;
+        }
+        const withIdeas = { ...out, suggestions: suggestionsFor(searchFor) };
+        send(res, 200, greeted ? { ...withIdeas, answer: `${GREETING_LINE}\n\n${out.answer || ""}`.trim() } : withIdeas);
       } catch (error) {
+        if (laterOk) {
+          // Search down or slow: the page still gets AyurParam's answer (as background) instead of an error.
+          logger.error("AyurParam research API failed; the model answers without sources:", error?.message ?? String(error));
+          send(res, 200, { sources: [], findings: [], classical_refs: [], gaps: [], answer: NOTHING_FOUND, model_status: "pending",
+            summary_pending: true, research_status: "unavailable", suggestions: suggestionsFor(searchQuestion(question)) });
+          return;
+        }
         if (isTimeout(error)) {
           logger.error(`AyurParam research API timed out after ${rag.timeoutMs} ms`);
           send(res, 504, { error: "The research service took too long to respond. Please try again." });
@@ -714,16 +895,10 @@ export function createChatHandler({
       const work = (async () => {
         const options = hfToken ? { token: hfToken, hf_token: hfToken } : {};
         const client = await connectGradio(new URL(config.apiUrl).origin, options);
-        let result;
-        try {
-          result = await client.predict("/chat", chatArgs(question));
-        } catch (firstError) {
-          if (!/No endpoint matching/i.test(firstError?.message || "")) throw firstError;
-          result = await client.predict("/research", { question, sources: "" });
-        }
-        const value = result?.data?.[0];
-        if (typeof value !== "string" || !value.trim()) throw new UpstreamError("Gradio returned no answer");
-        return value.trim();
+        const result = await predictAny(client, question, question, "");
+        const value = typeof result?.data?.[0] === "string" ? tidyModelText(result.data[0]) : "";
+        if (!value) throw new UpstreamError("Gradio returned no answer");
+        return value;
       })();
       const deadline = new Promise((_, reject) => {
         timer = setTimeout(() => reject(Object.assign(new Error("timeout"), { name: "TimeoutError" })), config.timeoutMs);
@@ -742,6 +917,85 @@ export function createChatHandler({
       send(res, 502, { error: "The model service is unavailable right now. Please try again shortly." });
     } finally {
       clearTimeout(timer);
+    }
+  };
+}
+
+function wantsSummaryLater(body) {
+  let payload = body;
+  if (Buffer.isBuffer(payload)) payload = payload.toString("utf8");
+  if (typeof payload === "string") { try { payload = JSON.parse(payload); } catch { return false; } }
+  return Boolean(payload && typeof payload === "object" && payload.summary === "later");
+}
+
+// The research fields the page sends back to /api/summary, cut to what the model reads. Anything else is dropped.
+export function summaryInput(body) {
+  let payload = body;
+  if (Buffer.isBuffer(payload)) payload = payload.toString("utf8");
+  if (typeof payload === "string") {
+    if (byteLength(payload) > MAX_SUMMARY_BODY_BYTES) throw new ChatRequestError(413, "Request body is too large");
+    try { payload = JSON.parse(payload); } catch { throw new ChatRequestError(400, "Request body must be valid JSON"); }
+  }
+  if (!payload || typeof payload !== "object") throw new ChatRequestError(400, "Request body must be a JSON object");
+  if (byteLength(JSON.stringify(payload)) > MAX_SUMMARY_BODY_BYTES) throw new ChatRequestError(413, "Request body is too large");
+  const question = cleanQuestion(typeof payload.question === "string" ? payload.question : "");
+  if (!question || question.length > MAX_QUESTION_CHARS) throw new ChatRequestError(400, `A question of 1 to ${MAX_QUESTION_CHARS} characters is required`);
+  const research = payload.research && typeof payload.research === "object" ? payload.research : {};
+  const sources = (Array.isArray(research.sources) ? research.sources : []).slice(0, 12)
+    .filter((item) => item && typeof item === "object")
+    .map((item, index) => ({ number: Number.isInteger(item.number) ? item.number : index + 1, title: text(item.title, 500), journal: text(item.journal, 200),
+      year: int(item.year), pmid: text(item.pmid, 20), study_type: text(item.study_type, 40) }));
+  const findings = (Array.isArray(research.findings) ? research.findings : []).slice(0, 12)
+    .filter((item) => item && typeof item.text === "string" && Number.isInteger(item.source))
+    .map((item) => ({ text: item.text.slice(0, 700), source: item.source }));
+  const classical = (Array.isArray(research.classical_refs) ? research.classical_refs : []).slice(0, 8)
+    .filter((item) => item && typeof item === "object" && typeof item.text === "string")
+    .map((item) => ({ work: text(item.work, 120), reference: text(item.reference, 120), text: item.text.slice(0, 1200) }));
+  return { question, greeted: isGreeting(question), result: { sources, findings, classical_refs: classical, gaps: [] } };
+}
+
+// POST /api/summary: AyurParam writes the answer from the passages the page already shows. It has the whole request
+// budget for this (the search ran in /api/chat). Same rules as before: checked sentences are shown as the answer; text
+// the check could not match is returned as model_text and the page labels it; no passages -> labelled background.
+export function createSummaryHandler({ fetchImpl = globalThis.fetch, env = process.env, logger = console, connectGradio = defaultConnectGradio } = {}) {
+  return async function handler(req, res) {
+    if (req.method !== "POST") {
+      res.setHeader?.("Allow", "POST");
+      send(res, 405, { error: "Method not allowed" });
+      return;
+    }
+    let input;
+    try {
+      input = summaryInput(req.body);
+    } catch (error) {
+      if (error instanceof ChatRequestError) { send(res, error.statusCode, { error: error.message }); return; }
+      throw error;
+    }
+    let rag;
+    try {
+      rag = readRagConfig(env);
+    } catch (error) {
+      logger.error("AyurParam research proxy is misconfigured:", error.message);
+      send(res, 500, { error: "The summary service is not configured." });
+      return;
+    }
+    if (!rag || !switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER")) {
+      send(res, 200, { model_status: "off" });
+      return;
+    }
+    const left = budgetLeft(env, Date.now());
+    // The model may use most of this request: 48 s unless AYURPARAM_MODEL_TIMEOUT_MS says otherwise.
+    const modelEnv = String(env.AYURPARAM_MODEL_TIMEOUT_MS || "").trim() ? env : { ...env, AYURPARAM_MODEL_TIMEOUT_MS: String(SUMMARY_MODEL_TIMEOUT_MS) };
+    const asked = withProfile(withGlossary(input.greeted ? greetingQuestion(input.question) : input.question, input.question), extractProfile(req.body));
+    try {
+      const out = await writeAnswerFromSources(asked, input.result, rag, fetchImpl, modelEnv, connectGradio, logger, left);
+      const keep = ["mode", "answer", "answer_label", "grounded_claims", "model_status", "model_text"];
+      const reply = Object.fromEntries(keep.filter((key) => out[key] !== undefined).map((key) => [key, out[key]]));
+      if (!reply.model_status) reply.model_status = out === input.result ? "off" : "working";
+      send(res, 200, reply);
+    } catch (error) {
+      logger.error("AyurParam summary failed:", error?.message ?? String(error));
+      send(res, 200, { model_status: "not_working" });
     }
   };
 }
