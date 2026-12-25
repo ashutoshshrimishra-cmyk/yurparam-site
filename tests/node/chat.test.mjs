@@ -175,8 +175,13 @@ describe("chat handler, clinical Space (no AYURPARAM_RAG_API_URL)", () => {
     const res = await call(handler, { method: "POST", body: { data: ["Hello"] } });
     assert.equal(res.statusCode, 200);
     assert.match(res.payload.answer, /AyurParam/);
-    assert.equal(res.payload.mode, "model");
+    assert.equal(res.payload.mode, "greeting");
     assert.equal(calls.length, 0);
+    for (const word of ["hiiii", "Hii!!", "hey there", "Good morning", "helloooo"]) {
+      const again = await call(handler, { method: "POST", body: { data: [word] } });
+      assert.equal(again.payload.mode, "greeting", word);
+      assert.ok(again.payload.suggestions.length >= 3);
+    }
   });
 
   it("does not treat a real Hindi question that starts with a greeting as a greeting", async () => {
@@ -520,6 +525,10 @@ describe("grounded answers through the proxy", () => {
     const searched = [];
     const res = await ask(async (url, options) => { searched.push(JSON.parse(options.body).question); return new Response(JSON.stringify({ answer: "", sources: [], classical_refs: [], findings: [], gaps: [] }), { status: 200 }); }, GROUNDED_ENV, "Namaste!");
     assert.equal(searched[0], "Namaste");
-    assert.ok(res.payload.answer.startsWith(GREETING_LINE));
+    assert.equal(res.payload.mode, "greeting");   // nothing found: the friendly reply, not "Not found."
+    assert.match(res.payload.answer, /^Namaste! I am AyurParam/);
+    const found = await ask(async () => new Response(JSON.stringify({ answer: "Retrieved 0 modern studies and 1 classical passage; see the sources below. This is a retrieval result, not a generated summary.", sources: [],
+      classical_refs: [{ work: "TESTWORK", reference: "T 1", text: "TEST namaskāra", licence: "CC" }], findings: [], gaps: [] }), { status: 200 }), GROUNDED_ENV, "namaste");
+    assert.ok(found.payload.answer.startsWith(GREETING_LINE));
   });
 });
