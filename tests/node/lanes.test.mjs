@@ -256,7 +256,7 @@ describe("both lanes through the proxy", () => {
     });
     const res = await call(handler, "What is a regular bedtime?");
     assert.equal(gradioCalls.length, 1);
-    assert.match(gradioCalls[0].args.message, /search keywords for an Ayurveda text database/);
+    assert.match(gradioCalls[0].args[0], /search keywords for an Ayurveda text database/);
     assert.equal(searches(calls)[1].payload.question, "nidrā");
     assert.equal(res.payload.classical_refs.length, 1);
   });
@@ -287,9 +287,9 @@ describe("AyurParam summary in the middle", () => {
     assert.equal(res.payload.retrieval_answer.startsWith("Retrieved 1 modern"), true);
     // the model saw numbered passages from the retrieved records only
     assert.equal(gradioCalls[0].endpoint, "/chat");
-    assert.match(gradioCalls[0].args.message, /\[1\] TEST trial 1\. TEST J, 2024\. PMID 1\./);
-    assert.match(gradioCalls[0].args.message, /Abstract: TEST sleep quality improved\./);
-    assert.match(gradioCalls[0].args.message, /\[2\] TESTWORK T 1\.1\.\nText: TEST nidrā verse 1/);
+    assert.match(gradioCalls[0].args[0], /\[1\] TEST trial 1\. TEST J, 2024\. PMID 1\./);
+    assert.match(gradioCalls[0].args[0], /Abstract: TEST sleep quality improved\./);
+    assert.match(gradioCalls[0].args[0], /\[2\] TESTWORK T 1\.1\.\nText: TEST nidrā verse 1/);
     // the check got the same passages
     const verifyCall = calls.find((c) => String(c.url).endsWith("/verify"));
     assert.equal(verifyCall.url, "https://example-rag.hf.space/verify");
@@ -339,8 +339,8 @@ describe("AyurParam summary in the middle", () => {
     const { handler, gradioCalls } = make({ search: () => body({}), gradio: { answer: "TEST background text." } });
     const res = await call(handler, "xyz unknown thing");
     assert.equal(gradioCalls.length, 1);
-    assert.match(gradioCalls[0].args.message, /No source passage was found/);
-    assert.ok(!gradioCalls[0].args.message.includes("स्रोत / Sources:"));
+    assert.match(gradioCalls[0].args[0], /No source passage was found/);
+    assert.ok(!gradioCalls[0].args[0].includes("स्रोत / Sources:"));
     assert.equal(res.payload.mode, "model");
     assert.equal(res.payload.answer, "TEST background text.");
     assert.equal(res.payload.answer_label, EXPLAIN_LABEL);
@@ -382,12 +382,12 @@ describe("AyurParam summary in the middle", () => {
       connectGradio: fakeGradio({ calls: gradioCalls }), env: { ...RAG_ENV, ...MODEL_ON }, logger: silentLogger });
     const res = fakeResponse();
     await handler({ method: "POST", body: { data: ["ashwagandha sleep"], profile: { prakriti: "Vata", age: "teen", other: "x" } } }, res);
-    assert.match(gradioCalls[0].args.message, /vata prakriti, a teenager/);
+    assert.match(gradioCalls[0].args[0], /vata prakriti, a teenager/);
     assert.ok(searches(calls).every((c) => c.payload.question === "ashwagandha sleep"));
     const bad = [];
     const h2 = createChatHandler({ fetchImpl: fakeRag({ search: () => body({ modern: 1 }) }), connectGradio: fakeGradio({ calls: bad }), env: { ...RAG_ENV, ...MODEL_ON }, logger: silentLogger });
     await h2({ method: "POST", body: { data: ["ashwagandha sleep"], profile: { prakriti: "<script>", age: 5 } } }, fakeResponse());
-    assert.ok(!bad[0].args.message.includes("prakriti"), bad[0].args.message);
+    assert.ok(!bad[0].args[0].includes("prakriti"), bad[0].args[0]);
   });
 
   it("when the check is unavailable or keeps nothing, the model text is not shown", async () => {
@@ -507,10 +507,27 @@ describe("the message sent to the AyurParam Space", () => {
     assert.equal(res.payload.mode, "grounded_answer");
     const predicts = gradioCalls.filter((c) => c.endpoint === "/chat");
     assert.equal(predicts.length, gradioCalls.length);                     // nothing went to /research
-    assert.deepEqual(Object.keys(predicts[0].args), ["message"]);
-    assert.ok(predicts[0].args.message.startsWith(BRAIN_PREFIX));
-    assert.match(predicts[0].args.message, /ashwagandha sleep/);
-    assert.match(predicts[0].args.message, /TEST trial 1/);                // the retrieved passage is in the prompt
+    assert.equal(predicts[0].args.length, 2, "ChatInterface needs the message and the history");
+    assert.deepEqual(predicts[0].args[1], [], "the history goes empty: one question must not colour the next");
+    assert.ok(predicts[0].args[0].startsWith(BRAIN_PREFIX));
+    assert.match(predicts[0].args[0], /ashwagandha sleep/);
+    assert.match(predicts[0].args[0], /TEST trial 1/);                // the retrieved passage is in the prompt
+  });
+
+  it("sends the history alongside the message, which is what the Space actually requires", async () => {
+    /* From the Space's own run log, on a call that sent the message alone:
+         ValueError: An event handler (chat) didn't receive enough input values (needed: 2, got: 1).
+         Wanted inputs: [Textbox, State]
+       gr.ChatInterface checks the input count before the function runs, so the model was never reached and
+       every answer fell back to "AyurParam model did not respond". Sending [message, []] returns a real answer. */
+    const { handler, gradioCalls } = make({ search: () => body({ modern: 1 }), verify: () => verified() });
+    await call(handler, "ashwagandha sleep");
+    for (const predicted of gradioCalls.filter((c) => c.endpoint === "/chat")) {
+      assert.ok(Array.isArray(predicted.args), "ChatInterface takes positional inputs, not a named message");
+      assert.equal(predicted.args.length, 2, "needed: 2, got: 1 is exactly the failure this guards");
+      assert.equal(typeof predicted.args[0], "string");
+      assert.deepEqual(predicted.args[1], []);
+    }
   });
 
   it("falls back to /research only for a Space that reports no /chat", async () => {
