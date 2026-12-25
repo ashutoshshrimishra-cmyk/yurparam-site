@@ -8,7 +8,7 @@
   var NOTE = "font-size:12px;color:#64748b;margin-top:8px;line-height:1.45;overflow-wrap:anywhere;";
   var ASK = "Ask a question to begin";
   var WAIT = "Appears after you ask a question";
-  var NO_CLASSICAL = "No classical passage is cleared for public display for this question yet.";
+  var NO_CLASSICAL = "No classical passage was found for this question.";
   var NO_MODERN = "No modern study was retrieved for this question.";
   var NO_GAP = "No research gap was derived for this question.";
   var NO_GAP_NOTE = "This means the rules found none in the retrieved records. It was not found in the searched sources; that does not mean no research exists.";
@@ -309,15 +309,17 @@
       g.appendChild(card(tagOf(g),
         [r.work, r.reference].filter(Boolean).join(" \u00b7 ") || "Classical passage",
         shorten(r.text, 700),
-        [r.licence, r.attribution].filter(Boolean).join(" \u2014 ").slice(0, 260)));
+        r.licence ? "Licence: " + r.licence : ""));
     });
-    if (!refs.length) g.appendChild(card(tagOf(g), "Nothing to show", "No classical passage was retrieved that can be displayed publicly."));
+    if (!refs.length) g.appendChild(card(tagOf(g), "Nothing to show", held > 0 ? "Passages were found but are withheld pending licence review." : "No classical passage was found for this question. Try the Sanskrit term, for example nidra for sleep."));
   }
 
   /* Grounded answer: the fixed label comes first, then only the sentences that were checked against their sources. */
   function leadText(d) {
-    var a = str(d.answer).trim(), label = str(d.answer_label).trim();
-    return d.mode === "grounded_answer" && label && a ? label + " " + a : a;
+    if (W.__plainLayout && typeof W.__plainLayout.plainAnswer === "function") return W.__plainLayout.plainAnswer(d);
+    var a = str(d.answer).trim();
+    if ((d.model_status === "not_working" || d.model_status === "unchecked") && a.indexOf("\n\n") >= 0) a = a.slice(a.indexOf("\n\n") + 2);
+    return a;
   }
 
   function renderResearch(q, d) {
@@ -392,7 +394,7 @@
     var refs = arr(d.classical_refs).filter(Boolean), sources = arr(d.sources).filter(Boolean);
     var matrix = d.evidence_matrix && Array.isArray(d.evidence_matrix.studies) ? d.evidence_matrix.studies.filter(Boolean) : [];
     var bridges = arr(d.concept_bridges).filter(Boolean), tt = tierText(d.meta);
-    setText("evSmall1", refs.length ? refs.length + " passage(s) \u00b7 " + shorten(worksOf(refs).join(", "), 90) : "None cleared for public display");
+    setText("evSmall1", refs.length ? refs.length + " passage(s) \u00b7 " + shorten(worksOf(refs).join(", "), 90) : (withheldCount(d) ? "Found, but not cleared for public display" : "No passage found"));
     setText("evSmall2", (tt || "Evidence strength not reported") + " \u00b7 " + bridges.length + " approved concept bridge(s)");
     var designs = matrix.length
       ? countBy(matrix.map(function (s) { return s.design || s.study_design || s.study_type; }))
@@ -416,22 +418,17 @@
       }), "Title, journal, year, study type and links only." + (studies.length > 12 ? " Showing 12 of " + studies.length + "." : "")));
     }
     if (held) g.appendChild(card(h, held + " record(s) not displayed", "", "Licence review: the records are held back and their text is never shown here."));
-    arr(d.gap_candidates).filter(Boolean).slice(0, 8).forEach(function (c) {
-      var cov = c.coverage && typeof c.coverage === "object" ? c.coverage : {}, bits = [];
-      if (cov.databases) bits.push("searched: " + joinList(cov.databases));
-      if (cov.date) bits.push(str(cov.date));
-      if (cov.number_screened !== undefined) bits.push("screened " + str(cov.number_screened));
-      if (cov.number_included !== undefined) bits.push("included " + str(cov.number_included));
-      g.appendChild(card(h, pretty(c.category) || "Gap candidate", str(c.statement),
-        "Candidate \u2014 not reviewed by an expert." + (bits.length ? " " + bits.join(" \u00b7 ") + "." : "")));
-    });
+    // Research gaps in plain, deduplicated words (plain-layout.js), not one card per rule.
+    var plainGaps = W.__plainLayout && typeof W.__plainLayout.plainGaps === "function" ? W.__plainLayout.plainGaps(d) : [];
+    if (plainGaps.length) g.appendChild(listCard(h, "Research gaps", plainGaps.map(function (t) { return { text: t, links: [] }; }), ""));
     if (bridges.length) {
       var lines = bridges.slice(0, 6).map(function (b) {
-        var a = str(b.term || b.classical_term || b.source), t = str(b.target_term || b.modern_term || b.target), rel = str(b.relation);
-        return a && t ? a + " \u2192 " + t + (rel ? " (" + rel + ")" : "") : "";
+        var a = str(b.term || b.classical_term || b.source), t = str(b.target_term || b.modern_term || b.target), rel = str(b.relation || b.label);
+        var c = b.confidence && typeof b.confidence === "object" && ["high", "medium", "low"].indexOf(b.confidence.band) >= 0 ? b.confidence.band : "";
+        return a && t ? a + " \u2192 " + t + (rel ? " (" + rel + ")" : "") + (c ? ", evidence support " + c : "") : "";
       }).filter(Boolean);
       g.appendChild(card(h, "Approved concept bridges", lines.join("; ") || bridges.length + " reviewer-approved mapping(s)",
-        "Only mappings approved by an expert reviewer are shown."));
+        "Only mappings approved by an expert reviewer are shown. Evidence support counts how much of the evidence shown mentions both terms; it is a fixed rule, not a check that the mapping is correct."));
     }
     var log = d.search_log;
     if (log && typeof log === "object") {
@@ -471,7 +468,7 @@
       a.appendChild(badge("Classical", "green"));
       a.appendChild(el(h, null, str(r.work) || "Classical work"));
       a.appendChild(el("p", null, [r.reference, r.licence].filter(Boolean).join(" \u00b7 ")));
-      if (r.attribution) a.appendChild(note(shorten(r.attribution, 240)));
+      if (r.attribution) a.appendChild(note(shorten(str(r.attribution).replace(/\s*\([^()]*@[^()]*\)/g, "").replace(/\S+@\S+/g, ""), 240)));
       box.appendChild(a);
     });
     sources.forEach(function (s) {
@@ -544,7 +541,7 @@
   W.fillCards = function (question, answer, payload) {
     try { base.apply(this, arguments); } catch (e) { log("base fillCards failed", e); }
     var d = payload && typeof payload === "object" ? payload : {};
-    if (d.mode === "model" && typeof d.answer === "string" && d.answer.trim()) d = Object.assign({}, d, { answer: "Generated by the AyurParam model; not checked against sources; not medical advice. " + d.answer });
+    if (d.mode === "model" && typeof d.answer === "string" && d.answer.trim()) d = Object.assign({}, d, { answer: "General background, not checked against sources. Not medical advice. " + d.answer });
     var has = Array.isArray(d.sources) || Array.isArray(d.classical_refs) || !!d.meta;
     var q = str(question);
     init();

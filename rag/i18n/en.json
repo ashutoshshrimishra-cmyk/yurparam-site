@@ -45,5 +45,9 @@
   "concept.label.distinct": "Distinct concepts (reviewer-approved)",
   "concept.label.conflicting": "Conflicting descriptions (reviewer-approved)",
   "concept.label.unclear": "Relationship unclear",
-  "answer.grounded_label": "AyurParam wrote this answer only from the sources listed below; every sentence was checked against its source."
+  "answer.grounded_label": "AyurParam wrote this answer only from the sources listed below; every sentence was checked against its source.",
+  "concept.confidence.high": "Evidence support: high",
+  "concept.confidence.medium": "Evidence support: medium",
+  "concept.confidence.low": "Evidence support: low",
+  "concept.confidence.note": "How much of the evidence shown here mentions both terms. A fixed rule, not calibrated; it does not say whether the mapping is correct."
 }
