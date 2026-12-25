@@ -299,3 +299,34 @@ export function explainQuestion(question) {
 }
 
 export const EXPLAIN_LABEL = "General background; no source was found for this question, so it is not checked against sources. Not medical advice.";
+
+// Which sides of the answer the reader wants: "only Ayurveda" / "modern science mat batao" drops Modern Science,
+// "only modern science" drops Ayurveda. Both when the question says neither (or both). Same rule in assets/explore.js.
+const NO_MODERN = /\b(only|sirf|just|keval|bas)\s+(an?\s+)?(ayurved\w*|classical|shastra\w*)|\b(no|without|not|exclude|skip|bina)\s+(any\s+)?modern|\bmodern\s+(science\s+|research\s+|studies\s+)?(mat|nahi|nahin|nhi|na|not|ko\s+chhod\w*)\b/i;
+const NO_AYURVEDA = /\b(only|sirf|just|keval|bas)\s+(the\s+)?(modern|science|scientific|research)\b|\b(no|without|not|exclude|skip|bina)\s+(any\s+)?ayurved\w*|\bayurved\w*\s+(mat|nahi|nahin|nhi|na|not)\b/i;
+export function wantedSides(question) {
+  const text = String(question || "");
+  const noModern = NO_MODERN.test(text);
+  const noAyurveda = NO_AYURVEDA.test(text);
+  if (noModern && noAyurveda) return { ayurveda: true, modern: true };
+  return { ayurveda: !noAyurveda, modern: !noModern };
+}
+
+// "explain deeply", "in detail", "vistar se": a longer answer (more sentences, more sources). Default stays short.
+const DEPTH = /\b(deep|deeply|depth|in[- ]depth|details?|detailed|elaborat\w*|thorough\w*|explain (fully|completely|everything)|vistar|vistaar|vistrit|vishtar|poora|pura samjha\w*)\b|विस्तार|विस्तृत/i;
+export function wantsDepth(question) {
+  return DEPTH.test(String(question || ""));
+}
+
+// Common typing slips, fixed before the search and the model see the question ("what is blod explan in detailsa").
+const TYPOS = { blod: "blood", bload: "blood", bllod: "blood", explan: "explain", explian: "explain", expalin: "explain", eplain: "explain",
+  detailsa: "details", detials: "details", deatils: "details", detial: "detail", deatil: "detail", detal: "detail", slep: "sleep", sleeep: "sleep",
+  digesion: "digestion", digstion: "digestion", ayurvda: "ayurveda", ayurvea: "ayurveda", aurveda: "ayurveda", ayurvedha: "ayurveda",
+  turmaric: "turmeric", tumeric: "turmeric", immunty: "immunity", imunity: "immunity", stres: "stress", anxeity: "anxiety", diabtes: "diabetes" };
+export function fixTypos(question) {
+  return String(question || "").replace(/[A-Za-z]+/g, (word) => {
+    const fixed = TYPOS[word.toLowerCase()];
+    if (!fixed) return word;
+    return word[0] === word[0].toUpperCase() ? fixed[0].toUpperCase() + fixed.slice(1) : fixed;
+  });
+}
