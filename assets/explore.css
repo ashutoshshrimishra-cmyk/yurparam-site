@@ -2980,3 +2980,8 @@ body.chat-resizing .chat-drawer { transition: none !important; }
 .drawer-journey caption { text-align: left; font-weight: 700; color: #134e48; padding-bottom: 4px; }
 .drawer-journey td { padding: 3px 6px; border-top: 1px solid rgba(22, 103, 94, 0.15); vertical-align: top; }
 .drawer-journey td:last-child { color: #475569; text-align: right; }
+/* Approved answer layout: Question / Answer / According to Ayurveda / According to Modern Science / References. */
+.drawer-answer-question { margin: 0 0 8px !important; }
+.drawer-answer-label { margin: 14px 0 2px !important; font-weight: 800; font-size: 16px !important; color: #0f3d38; }
+.drawer-answer-label:first-of-type { margin-top: 0 !important; }
+.drawer-answer-text { margin: 4px 0 8px !important; }
