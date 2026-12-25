@@ -488,6 +488,8 @@ export function tidyModelText(text) {
   if (!flat) return "";
   // The model sometimes repeats our note on word meanings or the reader; it is not part of the answer.
   flat = flat.replace(/\(?\s*(?:Word meanings|The reader is)\b[^)]*(?:\)|$)/gi, " ").replace(/Answer about this only, using the sources\.?/gi, " ").replace(/\s+/g, " ").trim();
+  // "The following are three areas: <one area>" promises a count the answer may not keep, so the number is dropped.
+  flat = flat.replace(/\b(the following are|following are|here are|there are|these are)\s+(?:two|three|four|five|six|seven|\d+)\s+/gi, "$1 ");
   // Subtitle-style junk ("000000", "00:47:56.7"): everything from there on is dropped.
   const junk = flat.search(/\s\d{5,}(?:\s|$)|\b\d{1,2}:\d{2}:\d{2}/);
   if (junk > 0) flat = flat.slice(0, junk).trim();
