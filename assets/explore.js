@@ -270,6 +270,46 @@
     return message;
   }
 
+  // The chat can be dragged wider or narrower by its left edge on a computer; the width is kept on this device.
+  (function setUpChatResize() {
+    const drawer = document.getElementById("chatDrawer");
+    const handle = document.getElementById("chatResizeHandle");
+    if (!drawer || !handle) return;
+    const KEY = "anvesha_chat_width";
+    const wide = () => window.innerWidth > 760;
+    const clamp = (px) => Math.round(Math.min(Math.max(px, 360), window.innerWidth * 0.7));
+    const apply = (px) => { if (wide() && px) drawer.style.width = `${clamp(px)}px`; else drawer.style.width = ""; };
+    let saved = 0;
+    try { saved = Number(localStorage.getItem(KEY)) || 0; } catch { saved = 0; }
+    apply(saved);
+    window.addEventListener("resize", () => apply(saved));
+    const save = () => { try { localStorage.setItem(KEY, String(saved)); } catch { /* private mode */ } };
+    handle.addEventListener("pointerdown", (event) => {
+      if (!wide()) return;
+      event.preventDefault();
+      handle.setPointerCapture?.(event.pointerId);
+      document.body.classList.add("chat-resizing");
+      const move = (e) => { saved = clamp(window.innerWidth - e.clientX); apply(saved); };
+      const stop = () => {
+        document.body.classList.remove("chat-resizing");
+        handle.removeEventListener("pointermove", move);
+        handle.removeEventListener("pointerup", stop);
+        handle.removeEventListener("pointercancel", stop);
+        save();
+      };
+      handle.addEventListener("pointermove", move);
+      handle.addEventListener("pointerup", stop);
+      handle.addEventListener("pointercancel", stop);
+    });
+    handle.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      saved = clamp((saved || drawer.getBoundingClientRect().width) + (event.key === "ArrowLeft" ? 40 : -40));
+      apply(saved);
+      save();
+    });
+  })();
+
   function appendTypingIndicator() {
     const message = document.createElement("article");
     message.className = "drawer-message drawer-message--assistant";
