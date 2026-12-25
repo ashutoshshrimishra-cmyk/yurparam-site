@@ -13,7 +13,7 @@ export const IAST_HINTS = {
   amla: "āmalakī", shatavari: "śatāvarī", ghee: "ghṛta", sleep: "nidrā", insomnia: "anidrā nidrā",
   "brahma muhurta": "brāhme muhūrta", "brahma muhurat": "brāhme muhūrta", brahmamuhurta: "brāhme muhūrta", "brahm muhurt": "brāhme muhūrta", routine: "dinacaryā", dinacharya: "dinacaryā",
   season: "ṛtucaryā", digestion: "agni jaṭharāgni pācana", dosha: "doṣa", vata: "vāta", pitta: "pitta",
-  kapha: "kapha", prakriti: "prakṛti", rasayana: "rasāyana", panchakarma: "pañcakarma",
+  kapha: "kapha", prakriti: "prakṛti", rasayana: "rasāyana", panchakarma: "pañcakarma vamana virecana basti nasya", panchkarma: "pañcakarma vamana virecana basti nasya", raktamokshana: "raktamokṣaṇa", bloodletting: "raktamokṣaṇa",
   massage: "abhyaṅga", diet: "āhāra pathya", fever: "jvara", diabetes: "prameha madhumeha",
   obesity: "sthaulya", arthritis: "āmavāta", skin: "tvak kuṣṭha", anxiety: "cittodvega manas",
   stress: "cittodvega cintā mānasa", memory: "medhya", heart: "hṛdaya", asthma: "śvāsa", cough: "kāsa",
