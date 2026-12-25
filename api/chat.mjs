@@ -454,6 +454,27 @@ ${ask}
 उत्तर / Answer:`;
 }
 
+// A small model can fall into a loop ("1. What is X? 2. Why is X important? ..." again and again). Keep the answer up to the
+// first sentence that repeats, drop the questions it writes to itself, and keep at most 6 sentences.
+export function tidyModelText(text) {
+  const flat = String(text ?? "").replace(/\r/g, "").replace(/\s+/g, " ").trim();
+  if (!flat) return "";
+  const parts = flat.split(/(?<=[.!?।])\s+|\s+(?=\d+\.\s)/).map((part) => part.replace(/^\d+\.\s*/, "").trim()).filter(Boolean);
+  const seen = new Set();
+  const kept = [];
+  for (const part of parts) {
+    const key = part.toLowerCase().replace(/\[\d+\]/g, "").replace(/[^a-z0-9\u0900-\u097f]+/g, " ").trim();
+    if (!key) continue;
+    if (seen.has(key)) break;            // the loop starts here
+    seen.add(key);
+    if (/\?$/.test(part)) continue;      // a question the model asks itself
+    kept.push(part);
+    if (kept.length >= 6) break;
+  }
+  const out = kept.join(" ").trim();
+  return out.length > 1200 ? `${out.slice(0, 1197).replace(/\s+\S*$/, "")}...` : out;
+}
+
 // The Space exposes /chat (one `message`). A notebook app (for example a temporary *.gradio.live link) may expose
 // /research or, for a plain gr.Interface, /predict, both with `question` and `sources`. The next name is tried only when
 // the app says it has no endpoint of that name.
@@ -482,7 +503,8 @@ async function callResearchModel(question, sources, env, connectGradio, timeoutM
   try {
     const work = (async () => {
       const client = await connectGradio(new URL(config.apiUrl).origin, options);
-      return (await predictAny(client, researchMessage(question, sources), question, sources))?.data?.[0];
+      const raw = (await predictAny(client, researchMessage(question, sources), question, sources))?.data?.[0];
+      return typeof raw === "string" ? tidyModelText(raw) : raw;
     })();
     work.catch(() => {}); // a late failure after the deadline must not become an unhandled rejection
     const deadline = new Promise((_, reject) => {
@@ -768,9 +790,9 @@ export function createChatHandler({
         const options = hfToken ? { token: hfToken, hf_token: hfToken } : {};
         const client = await connectGradio(new URL(config.apiUrl).origin, options);
         const result = await predictAny(client, question, question, "");
-        const value = result?.data?.[0];
-        if (typeof value !== "string" || !value.trim()) throw new UpstreamError("Gradio returned no answer");
-        return value.trim();
+        const value = typeof result?.data?.[0] === "string" ? tidyModelText(result.data[0]) : "";
+        if (!value) throw new UpstreamError("Gradio returned no answer");
+        return value;
       })();
       const deadline = new Promise((_, reject) => {
         timer = setTimeout(() => reject(Object.assign(new Error("timeout"), { name: "TimeoutError" })), config.timeoutMs);

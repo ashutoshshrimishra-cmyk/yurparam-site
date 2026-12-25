@@ -107,6 +107,8 @@
     a = a.split("\n").filter(function (line) { return !/^Ask again in a minute/i.test(line.trim()); }).join("\n");
     a = a.split("\n").map(noCites).filter(Boolean).join(" ");
     if (d.mode === "model" && a) a += " (General background, not checked against sources.)";
+    var nothing = !arr(d.sources).length && !arr(d.classical_refs).length;
+    if (d.summary_pending && nothing) return WRITING_NOTE;   // no "Not found." while AyurParam is still writing
     if (d.summary_pending && a) a += " " + WRITING_NOTE;
     return a || (d.summary_pending ? WRITING_NOTE : NOT_FOUND);
   }

@@ -459,7 +459,9 @@
       const answer = await getChatAnswer(question);
       const payload = window.__lastResearch;
       typingMessage.remove();
-      appendChatMessage(answer, "assistant");
+      const foundAny = payload && ((payload.sources || []).length || (payload.classical_refs || []).length);
+      // Nothing found but AyurParam is still writing: no "Not found." first; the writing message below becomes the answer.
+      if (!(payload && payload.summary_pending && !foundAny)) appendChatMessage(answer, "assistant");
       if (payload && payload.summary_pending) {
         // One clear "writing" message that ends as the answer, or says plainly that no answer came.
         const writing = appendChatMessage("AyurParam is writing an answer…", "assistant");
@@ -472,7 +474,7 @@
         if (text) paragraph.textContent = text;
         else if (found) writing.remove();   // the sources above are the answer
         else {
-          paragraph.textContent = "AyurParam could not answer this right now. Try one of the questions below.";
+          paragraph.textContent = "Not found, and AyurParam could not answer this right now. Try a simpler word or one of the questions below.";
           showSuggestions(payload.suggestions);
         }
         scrollChatToEnd();
