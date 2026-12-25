@@ -46,6 +46,10 @@
       "dest": "/api/summary.mjs"
     },
     {
+      "src": "/api/health",
+      "dest": "/api/health.mjs"
+    },
+    {
       "src": "/chat",
       "dest": "/index.html"
     },

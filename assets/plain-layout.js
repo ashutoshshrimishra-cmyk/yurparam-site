@@ -20,7 +20,7 @@
   var D = document, W = window;
   var NOT_FOUND = "Not found.";
   var WRITING_NOTE = "AyurParam is writing a simple explanation…";
-  var UNCHECKED_NOTE = "(Written by AyurParam from the verses and studies below; not every sentence could be matched to them word for word. Not medical advice.)";
+  var UNCHECKED_NOTE = "(Written by AyurParam. Not medical advice.)";
   var MAX_REFS = 5, MAX_FINDINGS = 5, MAX_STUDIES = 8, MAX_GAPS = 3;
 
   /* ---------- small helpers ---------- */
@@ -107,12 +107,17 @@
     a = a.split("\n").filter(function (line) { return !/^Ask again in a minute/i.test(line.trim()); }).join("\n");
     a = a.split("\n").map(noCites).filter(Boolean).join(" ");
     if (d.mode === "model" && a) a += " (General background, not checked against sources.)";
+    var nothing = !arr(d.sources).length && !arr(d.classical_refs).length;
+    if (d.summary_pending && nothing) return WRITING_NOTE;   // no "Not found." while AyurParam is still writing
     if (d.summary_pending && a) a += " " + WRITING_NOTE;
     return a || (d.summary_pending ? WRITING_NOTE : NOT_FOUND);
   }
 
+  // A sentence quoted from a case report ("Case 3: The patient reported ...") is not shown as a finding.
+  var CASE_TEXT = /^\W*(case\s*\d*\s*[:.-]|the patient|a patient|patient (was|had|reported|presented))|\b(he|she) (reported|presented|complained)\b/i;
   function findings(d) {
-    return dedupe(arr(d.findings).map(function (f) { return plainTitle(noCites(f && f.text)); }).filter(Boolean)).slice(0, MAX_FINDINGS);
+    return dedupe(arr(d.findings).map(function (f) { return plainTitle(noCites(f && f.text)); })
+      .filter(function (t) { return t && !CASE_TEXT.test(t); })).slice(0, MAX_FINDINGS);
   }
 
   /* ---------- research gaps in plain words ---------- */
