@@ -63,6 +63,25 @@ const HINGLISH_EN = { haldi: "turmeric", adrak: "ginger", giloy: "tinospora", la
   zukam: "common cold", dast: "diarrhea", bawasir: "hemorrhoids", malish: "massage", yog: "yoga", dhyan: "meditation",
   pyaz: "onion", chawal: "rice", namak: "salt", dincharya: "daily routine", dinacharya: "daily routine" };
 
+// A topic that has its own chapters, whose verses rarely use the topic's name: Dinacharya is described through rising at
+// brāhma muhūrta, oil massage, exercise and bathing. Each query finds one part; a verse counts only when it comes from one
+// of the chapters (Aṣṭāṅgahṛdaya Sū. 2, Suśruta Ci. 24, Caraka Sū. 5) or names the topic itself.
+const CHAPTER_TOPICS = [{
+  asks: /\bdinach?ar[iy]\w*|\bdaily (?:routine|regimen)\b|दिनचर्या/i,
+  queries: ["brāhme muhūrta uttiṣṭhet svastho", "abhyaṅgam ācaren nityaṃ jarāśramavātahā", "vyāyāma lāghavaṃ karmasāmarthyaṃ dīpto 'gnir",
+    "snāna dīpanaṃ vṛṣyam āyuṣyaṃ ūrjābalapradam"],
+  chapters: /^(?:AH\.? ?Su\.? ?2\.|Su\.? ?Ci\.? ?24\.|Ca\.? ?Su\.? ?5\.)/i,
+  names: /dinacar/,
+  pubmed: '(dinacharya[tiab] OR dinacarya[tiab] OR (ayurved*[tiab] AND (abhyanga[ti] OR "oil pulling"[ti] OR gandusha[ti] OR "tongue scraping"[ti] OR "tooth brushing"[ti] OR "daily routine"[ti]))) AND english[la] AND hasabstract'
+}];
+export function chapterTopic(question) {
+  const text = String(question || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return CHAPTER_TOPICS.find((topic) => topic.asks.test(text) || topic.asks.test(String(question || ""))) || null;
+}
+export function fromTopicChapter(topic, ref) {
+  return topic.chapters.test(fold(ref && ref.reference).trim()) || topic.names.test(fold(ref && ref.text));
+}
+
 export const IAST_MARK = /[āīūṛṝḷḹṃḥṭḍṇśṣñṅ]/i;
 
 const MAX_TERMS = 8;
@@ -212,6 +231,8 @@ export function classicalOnTopic(question, refs) {
 // "What is Brahma Muhurta?" then shows only verses with brāhme muhūrta, not ones that only share a word like "is".
 export function keepOnTopicVerses(question, result) {
   const refs = Array.isArray(result?.classical_refs) ? result.classical_refs : [];
+  const topic = chapterTopic(question);
+  if (topic) return refs.length ? { ...result, classical_refs: refs.filter((ref) => fromTopicChapter(topic, ref)) } : result;
   const stem = (t) => fold(t).slice(0, 6);
   const phraseStem = (t) => fold(t).slice(0, 5);   // brāhme / brāhma, muhūrta / muhūrte: sandhi changes the ending
   // A two-word name ("brahma muhurta" → brāhme muhūrta) needs both words in the verse; "muhur" alone is a common word.
