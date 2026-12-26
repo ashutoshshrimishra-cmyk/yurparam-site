@@ -877,7 +877,7 @@
     wait.className = "drawer-wait";
     const status = document.createElement("span");
     status.className = "drawer-status";
-    status.textContent = "AyurParam is reading the sources and writing…";
+    status.textContent = "Reading the sources and writing…";
     const dots = document.createElement("span");
     dots.className = "drawer-typing-dots";
     dots.setAttribute("aria-hidden", "true");
@@ -1023,29 +1023,42 @@
     }
   }
 
-  // When AyurParam writes nothing usable for a step, the reader gets starting points made by fixed rules, and is told so.
-  const RULE_NOTE = "AyurParam did not write this step. These starting points come from fixed rules; check them with your guide.";
-  function ruleBased(step) {
+  // Steps 3 and 5 are built from the records found: the kind of each paper and whether it is on the topic itself. Every
+  // reader gets them complete, at once, and each line points to the papers it rests on.
+  function builtStep(step) {
     const t = mentor.title;
-    const studies = mentor.research.sources;
-    const has = (kind) => studies.some((item) => studyKindOf(item) === kind);
+    const studies = mentor.research.sources.map((item, index) => ({ kind: studyKindOf(item), relevance: item.relevance, cite: `[${index + 1}]` }));
+    const cites = (list) => list.map((item) => item.cite).join("");
+    const direct = studies.filter((item) => item.relevance === "A");
+    const parts = studies.filter((item) => item.relevance === "B");
+    const tests = (item) => /Randomised|Clinical/.test(item.kind);
+    const trials = studies.filter((item) => item.kind === "Randomised trial");
+    const surveys = studies.filter((item) => item.kind === "Survey");
+    const reviews = studies.filter((item) => /eview/.test(item.kind));
+    const small = studies.filter((item) => /Clinical|Case report/.test(item.kind));
+    const routine = mentor.practices.length > 0;
     if (step === "gaps") {
-      return [
-        !has("Randomised trial") && `Our search found no randomised trial on ${t}.`,
-        !studies.some((item) => item.relevance === "A") && `Our search found no paper directly on ${t}.`,
-        !has("Systematic review") && `Our search found no systematic review that gathers the work on ${t}.`
-      ].filter(Boolean).map((words, index) => `Gap ${index + 1}: ${words} Check PubMed and CTRI before calling it a gap.`).join("\n");
+      const gaps = [];
+      if (!direct.length) gaps.push(`No paper on ${t} itself.\nFound: ${parts.length ? `papers on related practices or science only ${cites(parts)}.` : "no paper in this search."}\nMissing: a study that looks at ${t} directly.`);
+      else if (!direct.some(tests)) gaps.push(`The effect of ${t} on health is not tested in the papers found.\nFound: ${surveys.length ? `what people know and do ${cites(surveys)}` : `papers that describe the topic ${cites(direct)}`}.\nMissing: a measured health result in people who follow or receive it.`);
+      if (routine && parts.length) gaps.push(`These papers study single practices, not the whole routine.\nFound: papers on one practice at a time ${cites(parts)}.\nMissing: whether the full routine does more than one practice alone.`);
+      if (!trials.length) gaps.push(`No randomised trial was found.\nFound: ${studies.length ? `${[small.length && `small studies or case reports ${cites(small)}`, reviews.length && `reviews ${cites(reviews)}`].filter(Boolean).join(" and ") || `other kinds of papers ${cites(studies)}`}.` : "no paper in this search."}\nMissing: a trial with a comparison group chosen at random.`);
+      else gaps.push(`Trials exist ${cites(trials)}, and need to be repeated.\nMissing: a second trial in another place, with more people and a longer follow-up.`);
+      if (gaps.length < 3) gaps.push(`Constitution (prakriti) is not named in the titles found.\nMissing: whether the result differs between vata, pitta and kapha prakriti, judged with a tested questionnaire.`);
+      return gaps.slice(0, 3).map((words, index) => `Gap ${index + 1}: ${words}`).join("\n\n");
     }
     if (step !== "topics") return "";
-    return (mentor.practices.length ? [
-      `In healthy adults, does following ${t} every day for 12 weeks change a measured outcome, such as a sleep or stress score, compared with their usual routine? Design: randomised controlled trial.`,
-      `Which practices of ${t} do people in the general public really follow, and what stops them? Design: survey with a tested questionnaire.`,
-      `Does the full routine of ${t} do more than one practice of it alone? Design: trial with three groups: full routine, one practice, usual routine.`
+    const base = (list) => (list.length ? `\nBuilds on: ${cites(list)}` : "");
+    const topics = routine ? [
+      `Effect of ${t} on sleep and stress\nQuestion: Do healthy adults who follow ${t} for 12 weeks sleep better and feel less stress than those who keep their usual routine?\nMeasure: sleep and stress questionnaires, and a wearable sleep tracker.\nDesign: randomised controlled trial.\nChallenge: people may not follow the routine every day, so record it daily.${base(small.length ? small : direct)}`,
+      `Full routine or one practice\nQuestion: Does the full ${t} do more than a single practice such as oil massage?\nMeasure: the same scores in all groups at the start, 6 and 12 weeks.\nDesign: trial with three groups: full routine, one practice, usual routine.\nChallenge: it needs more people than a trial with two groups.${base(parts.slice(0, 3))}`,
+      `Who follows ${t}, and what stops them\nQuestion: Which practices do working adults follow, and what are the main barriers?\nMeasure: a questionnaire tested first on a small group.\nDesign: survey in towns and villages.\nChallenge: people may report more than they really do.${base(surveys)}`
     ] : [
-      `What has already been tested on ${t}, and how good is that evidence? Design: systematic review registered before it starts.`,
-      `Do two Ayurveda physicians describe and record ${t} in the same way? Design: agreement study with a written assessment form.`,
-      `Which outcome on ${t} matters most to patients and can be measured reliably? Design: interviews, then a pilot study with ethics approval.`
-    ]).map((words, index) => `Topic ${index + 1}: ${words}`).join("\n");
+      `What is already known on ${t}\nQuestion: What has been tested on ${t}, and how strong is that evidence?\nMeasure: results and quality of every study found.\nDesign: systematic review, registered before it starts.\nChallenge: many Ayurveda papers are outside PubMed, so search AYUSH Research Portal and CTRI too.${base(reviews.length ? reviews : studies.slice(0, 3))}`,
+      `A reliable way to assess ${t}\nQuestion: Do two Ayurveda physicians assess ${t} in the same way?\nMeasure: how often they agree, using one written form.\nDesign: agreement study.\nChallenge: the form must follow the classical description and stay short.${base(direct.slice(0, 3))}`,
+      `First controlled study on ${t}\nQuestion: Can a controlled study on ${t} be run safely, with enough people staying to the end?\nMeasure: how many join, stay and complete, with one main health score.\nDesign: pilot randomised trial with ethics approval and a qualified physician.\nChallenge: a pilot shows whether a trial can be done, not yet whether it works.${base(small.length ? small : trials)}`
+    ];
+    return topics.map((words, index) => `Topic ${index + 1}: ${words}`).join("\n\n");
   }
 
   // The research journey: every stage on its own full-width row, name first, state under it. Shown again only when a
@@ -1086,19 +1099,18 @@
 
   let mentorWriting = Promise.resolve();   // the text being written out now
   async function modelStep(bubble, heading, step, research, verseItems, extra) {
-    const asked = fetchMentorStep(step, research, extra);   // the next step is asked for while the last one is being written out
+    const ready = builtStep(step);
+    const asked = ready ? Promise.resolve(ready) : fetchMentorStep(step, research, extra);   // the next step is asked for while the last one is being written out
     await mentorWriting;
     const body = mentorSection(bubble, heading);
     const dots = waitingDots(body);
-    const own = await asked;
+    const text = await asked;
     dots.remove();
-    const text = own || ruleBased(step);
     if (text) {
-      if (!own) lead(body, RULE_NOTE);
       const p = citedParagraph(text, research, verseItems);
       body.append(p);
       mentorWriting = writeOut(p);
-    } else lead(body, "AyurParam could not write this step right now. You can ask for it again below.");
+    } else lead(body, "This step did not finish. Please ask for it again below.");
     rememberFrom(step, text);
     scrollChatToEnd();
     return text;
@@ -1254,7 +1266,7 @@
       const p = citedParagraph(text, mentor.research, []);
       body.append(p);
       await writeOut(p);
-    } else lead(body, "AyurParam could not answer this right now. You can ask again below.");
+    } else lead(body, "This answer did not finish. Please ask again below.");
     rememberFrom("answer", text);
     if (added.length) {
       const more = mentorSection(bubble, "New studies found for this question");
@@ -1321,8 +1333,8 @@
     const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
     const verses = (payload?.classical_refs || []).length;
     const studies = (payload?.sources || []).length;
-    if (!verses && !studies) return "No source found for this. AyurParam is writing from general knowledge…";
-    return `Found ${[verses && count(verses, "classical verse", "classical verses"), studies && count(studies, "study", "studies")].filter(Boolean).join(" and ")}. AyurParam is reading and writing…`;
+    if (!verses && !studies) return "No source found for this. Writing from general knowledge…";
+    return `Found ${[verses && count(verses, "classical verse", "classical verses"), studies && count(studies, "study", "studies")].filter(Boolean).join(" and ")}. Reading and writing…`;
   }
 
   function appendTypingIndicator() {
@@ -1595,7 +1607,7 @@
         typingMessage.remove();
         if (text || found) await appendAnswer(text || "", payload, question);
         else {
-          appendChatMessage("Not found, and AyurParam could not answer this right now. Try a simpler word or one of the questions below.", "assistant");
+          appendChatMessage("Nothing was found for this. Try a simpler word or one of the questions below.", "assistant");
           showSuggestions(payload.suggestions);
         }
         scrollChatToEnd();
