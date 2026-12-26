@@ -480,7 +480,7 @@ export function withGlossary(question, original = question) {
 // only; the model still gets the whole question. Short questions are searched as they are.
 const INSTRUCTION = /^(?:please\s+)?(?:provide|give|list|include|mention|cite|write|use|avoid|answer|explain|describe|do not|don't|make sure|be sure|keep)\b/i;
 const SEARCH_STOP = new Set("a an the and or but if of in on at to for from by with without into onto as is are was were be been being this that these those it its their there where which who whom whose what when why how not yet no nor so than then such can could should would may might must will shall do does did done has have had very more most also only just about between within clearly identify find show tell me us our your".split(" "));
-export function searchWithTopic(question) {
+function searchWithTopic(question) {
   // The sentence that is searched may not be the one that names the topic ("Explain amavata. Which text describes it first?").
   const picked = searchQuestion(question);
   const lost = mainTerms(question).filter((term) => !termsIn(picked).includes(term));
@@ -488,7 +488,7 @@ export function searchWithTopic(question) {
   return termsIn(question).slice(0, 3).sort((a, b) => Number(lost.includes(b)) - Number(lost.includes(a))).map((term) => term.names[0]).join(" ");
 }
 
-function searchQuestion(question) {
+export function searchQuestion(question) {
   const text = String(question || "").trim();
   if (text.length <= 160) return text;
   const sentences = text.split(/(?<=[.!?।])\s+/).filter((part) => !INSTRUCTION.test(part.trim()));
