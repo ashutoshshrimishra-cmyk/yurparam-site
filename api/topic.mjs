@@ -56,8 +56,8 @@ const SAME_TOPIC = {
   kabz: ["constip", "bowel"],
   methi: ["fenugr", "trigon"],
   fenugreek: ["fenugr", "trigon"],
-  dincharya: ["routine", "lifestyle", "dinach"],
-  dinacharya: ["routine", "lifestyle", "dinach"],
+  // Studies write dinacharya or dinacarya, or name one of its practices.
+  dinacharya: ["routine", "lifestyle", "dinach", "dinacar", "abhyanga", "gandusha", "oil pulling", "tongue scraping", "tooth brushing"],
   // Brahma Muhurta: studies call it early rising, wake time or chronotype.
   muhurt: ["muhurt", "chrono", "circad", "waking", "wake", "awaken", "sunris"],
   neend: ["sleep", "insomnia"]
@@ -71,7 +71,9 @@ const NOT_TOPIC = new Set(["ayurveda", "ayurvedic", "say", "says", "tell", "abou
   "kaise", "kaisa", "kaisi", "kab", "kyon", "kyun", "kyu", "batao", "bataiye", "bare", "baare", "mein", "aur", "liye", "kuch",
   "koi", "karta", "karte", "karne", "sakte", "chahiye", "wala", "wale", "ayurved", "problem", "problems",
   // A count names no topic: "the three doshas" must not keep a paper whose title merely says "three".
-  "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "ek", "do", "teen", "char", "paanch"]);
+  "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "ek", "do", "teen", "char", "paanch",
+  // The kind of evidence asked for is not the topic: "Dinacharya clinical trial" must not keep every clinical trial.
+  "clinical", "trial", "trials", "study", "studies", "research", "review", "reviews", "paper", "papers", "human", "humans", "daily"]);
 
 // A stem is matched as a prefix of a word in the title, so a shorter stem matches more, never less. Cutting at six
 // characters let a six-letter plural through whole: "doshas" kept its s and stopped matching the very paper it names
@@ -330,7 +332,8 @@ export function wantsDepth(question) {
 }
 
 // Common typing slips, fixed before the search and the model see the question ("what is blod explan in detailsa").
-const TYPOS = { blod: "blood", bload: "blood", bllod: "blood", explan: "explain", explian: "explain", expalin: "explain", eplain: "explain",
+const TYPOS = { dincharya: "dinacharya", dincharaya: "dinacharya", dinacharaya: "dinacharya", dinchariya: "dinacharya", dinchrya: "dinacharya",
+  dinacharia: "dinacharya", reserch: "research", resarch: "research", topis: "topics", blod: "blood", bload: "blood", bllod: "blood", explan: "explain", explian: "explain", expalin: "explain", eplain: "explain",
   detailsa: "details", detials: "details", deatils: "details", detial: "detail", deatil: "detail", detal: "detail", slep: "sleep", sleeep: "sleep",
   digesion: "digestion", digstion: "digestion", ayurvda: "ayurveda", ayurvea: "ayurveda", aurveda: "ayurveda", ayurvedha: "ayurveda",
   turmaric: "turmeric", tumeric: "turmeric", immunty: "immunity", imunity: "immunity", stres: "stress", anxeity: "anxiety", diabtes: "diabetes" };

@@ -551,13 +551,15 @@
     panchakarma: ["panchakarma", "pañcakarma", "panchkarma", "vamana", "virechana", "virecana", "basti", "vasti", "nasya", "raktamokshana", "snehana", "swedana", "svedana", "purgation", "emesis", "enema"],
     basti: ["basti", "vasti", "enema"], virechana: ["virechana", "virecana", "purgation"], vamana: ["vamana", "emesis"],
     rasayana: ["rasayana", "rasāyana", "rejuvenat", "ageing", "aging"], agni: ["agni", "digest"], ama: ["ama ", "āma"],
-    prakriti: ["prakriti", "prakṛti", "constitution"], ojas: ["ojas", "immun"], dinacharya: ["dinacharya", "daily routine", "circadian"],
+    prakriti: ["prakriti", "prakṛti", "constitution"], ojas: ["ojas", "immun"], dinacharya: ["dinacharya", "dinacarya", "daily routine", "circadian"],
     "brahma muhurta": ["brahma muhurta", "brahmamuhurta", "brāhme", "early rising", "early waking", "morning awakening", "wake time"]
   };
   // Science words a researcher may name; the ones in their question join the study search and count for relevance.
   const SCIENCE = ["circadian", "melatonin", "cortisol", "chronotype", "sleep", "sunrise", "seasonal", "light exposure", "insomnia", "microbiome",
     "gut", "inflammation", "immun", "metabol", "glucose", "insulin", "cognit", "memory", "stress", "anxiety", "depress", "hormon", "ageing", "aging",
     "oxidative", "epigenet", "gene expression", "metabolom", "proteom", "eeg", "heart rate", "blood pressure", "obesity", "diabetes", "arthritis", "pain"];
+  // Practices that belong to a topic: a study of one bears on the topic indirectly (B), not directly.
+  const TOPIC_PRACTICES = { dinacharya: ["abhyanga", "gandusha", "oil pulling", "tongue scraping", "tooth brushing"] };
   const scienceTerms = (text) => SCIENCE.filter((t) => String(text).toLowerCase().includes(t));
   const STOP = new Set("about after also and are between can does explore find for from have identify into its more research study studies that the their them then these this topic topics what when where which with phd level three specific strong scientific potential remain insufficiently investigated".split(" "));
   let mentor = null;                 // the current research project
@@ -634,7 +636,8 @@
   // Several searches for one topic (the topic itself, its trials, and for Panchakarma its procedures), merged, judged
   // for relevance and numbered by position: studies first, A then B then C, then verses.
   async function gatherResearch(title, firstPayload, terms, science) {
-    const queries = [title, `${title} clinical trial`];
+    // A topic with its own PubMed query (api/lanes.mjs) already gets its trials from it; asking twice at once hits PubMed's limit.
+    const queries = mentor?.practices?.length ? [title] : [title, `${title} clinical trial`];
     if (science.length) queries.push(`${title} ${science.slice(0, 3).join(" ")}`, `${science.slice(0, 4).join(" ")} human study`);
     if (terms.includes("vamana")) queries.push("virechana basti clinical trial", "vamana nasya clinical study");
     const payloads = [firstPayload, ...(await Promise.all(queries.slice(0, 4).map(searchOnce)))].filter(Boolean);
@@ -650,7 +653,7 @@
         if (!item || typeof item !== "object") return;
         const key = String(item.title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
         if (!key || seenStudy.has(key)) return;
-        const relevance = relevanceOf(item, terms, science);
+        const relevance = relevanceOf(item, terms, [...science, ...(mentor?.practices || [])]);
         if (!relevance) return;
         seenStudy.add(key);
         const original = Number.isInteger(item.number) ? item.number : index + 1;
@@ -695,6 +698,7 @@
       title: projectTitle(topic),
       terms: topicTerms(projectTitle(topic).split(" and ")[0]),
       science: scienceTerms(topic),
+      practices: Object.entries(TOPIC_PRACTICES).filter(([key]) => projectTitle(topic).toLowerCase().startsWith(key)).flatMap(([, list]) => list),
       research: { sources: [], classical_refs: [], findings: [] },
       texts: {},
       memory: { asked: [], explained: [], decisions: [], unresolved: [], next: "" },
@@ -885,7 +889,7 @@
   }
 
   function studyList(body, studies) {
-    const groups = [["A", "A. Directly relevant"], ["B", "B. Indirectly relevant (the science you asked about)"]];
+    const groups = [["A", "A. Directly relevant"], ["B", "B. Indirectly relevant (a related practice or science)"]];
     groups.forEach(([key, name]) => {
       const group = studies.map((item, index) => ({ item, index })).filter(({ item }) => item.relevance === key);
       if (!group.length) return;
