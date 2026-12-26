@@ -1,0 +1,21 @@
+// "Caraka was the first to describe it" cannot be proved by the passages found, so it is not shown.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const source = fs.readFileSync(new URL("../../assets/explore.js", import.meta.url), "utf8");
+const { claimsFirst, asksFirst } = new Function(`${source.slice(source.indexOf("  function claimsFirst"), source.indexOf('  // "What is Kunapajala?"'))}; return { claimsFirst, asksFirst };`)();
+
+test("a claim about which text came first is found", () => {
+  assert.ok(claimsFirst("The disease is described in Caraka Samhita, which is the first classical text to describe Amavata."));
+  assert.ok(claimsFirst("Mādhava was the earliest author to name it."));
+});
+
+test("ordinary sentences stay", () => {
+  for (const line of ["First, wake before sunrise.", "Caraka Samhita describes agni in detail.", "The first sign is stiffness."]) assert.equal(claimsFirst(line), false);
+});
+
+test("the question about the first text is recognised", () => {
+  assert.ok(asksFirst("Which classical text first describes it as a separate disease?"));
+  assert.equal(asksFirst("What is agni?"), false);
+});

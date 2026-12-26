@@ -76,7 +76,8 @@ const TABLE = `
 69 | 65 | viṣaroganidānam | 69-visaroganidanam | visha
 `;
 const ABOUT = {
-  25: "Describes the causes (incompatible food and habits, weak agni), how vāyu carries āma to the seats of kapha and into the joints, the symptoms, and which cases can be cured"
+  // Written from MN 25.1-5: the srotas are not named there, so none is named here.
+  25: "Describes how incompatible food and habits with a weak digestive fire (agni) produce āma; vāyu drives it to the seats of kapha; the uncooked food essence (rasa), spoiled by all three doshas, clogs the channels (srotas); vāta and kapha, disturbed together, enter the lower back and the joints and make the body stiff"
 };
 
 export const CHAPTERS = TABLE.trim().split("\n").map((line) => {
