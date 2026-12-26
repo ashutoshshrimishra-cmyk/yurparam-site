@@ -17,7 +17,7 @@ const files = new Map([
   ["/chat.html", { path: pagePath, type: "text/html; charset=utf-8" }],
   ["/ocr", { path: path.join(__dirname, "ocr.html"), type: "text/html; charset=utf-8" }],
   ["/ocr.html", { path: path.join(__dirname, "ocr.html"), type: "text/html; charset=utf-8" }],
-  ...[["core.js", "text/javascript"], ["engine.js", "text/javascript"], ["shelf.js", "text/javascript"], ["reader.js", "text/javascript"], ["reader.css", "text/css"], ["words.txt", "text/plain"], ["NOTICE.md", "text/markdown"], ["verses.json", "application/json"]]
+  ...[["core.js", "text/javascript"], ["engine.js", "text/javascript"], ["shelf.js", "text/javascript"], ["reader.js", "text/javascript"], ["camera.js", "text/javascript"], ["inchat.js", "text/javascript"], ["reader.css", "text/css"], ["words.txt", "text/plain"], ["NOTICE.md", "text/markdown"], ["verses.json", "application/json"]]
     .map(([name, type]) => [`/assets/ocr/${name}`, { path: path.join(assetsPath, "ocr", name), type: `${type}; charset=utf-8` }]),
   ["/assets/ocr/sample.jpg", { path: path.join(assetsPath, "ocr", "sample.jpg"), type: "image/jpeg" }],
   ["/assets/ocr/anv.traineddata.gz", { path: path.join(assetsPath, "ocr", "anv.traineddata.gz"), type: "application/gzip" }],

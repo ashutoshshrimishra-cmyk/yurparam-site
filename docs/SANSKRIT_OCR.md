@@ -1,7 +1,9 @@
 # Sanskrit OCR
 
 Page: `/ocr` (menu: Sanskrit OCR). Everything runs in the reader's browser; pages are not uploaded and books are kept in
-IndexedDB on that device. The chat uses the same engine when the server's OCR does not answer or a PDF is over 4 MB.
+IndexedDB on that device. The chat has the same thing in it: attach a PDF or
+photos, or open the camera; doubtful words are marked in the read text and corrected there (`inchat.js`), and the pages can be
+kept as a book. The chat reads photos, PDFs over 4 MB, and PDFs the server's OCR does not answer for, on the device.
 
 ## How a page is read
 
@@ -47,6 +49,13 @@ Letters wrong out of 100 (edit distance over Devanagari letters and signs; space
 `tools/ocr/train.sh` (lines, learn, pack), `make_lines.py` (practice lines), `real_lines.py` (lines from
 checked scans), `fonts.py`, `sarit_text.py`, `build_words.py`,
 `build_verses.py`, `measure.py`. Sources and licences: `assets/ocr/NOTICE.md`.
+
+## Memory on phones
+
+Android closes a page that is in the background when memory runs out, for example while the camera app or the file list is
+open ("Unable to complete previous operation due to low memory"). So the camera opens inside the page (`camera.js`), the
+model and the texts are dropped before the file list opens, pages are drawn smaller on phones, and if the page was closed all
+the same, it says so when it comes back. The page cannot prevent the closing itself.
 
 ## Known limits
 

@@ -106,3 +106,13 @@ test("a verse number that breaks the order is marked with the number expected; a
   assert.deepEqual(marked(C.check(run("४५", "४६", "४८", "४९"), library)), []);
   assert.deepEqual(marked(C.check(run("१", "२", "३"), library)), []);
 });
+
+test("the chat takes photos and the camera, says when the phone closed the page, and lets doubtful words be corrected", () => {
+  const html = read("explore.html"), chat = read("assets/pdf-chat.js"), server = read("server.js");
+  assert.match(html, /id="uploadFile"[^>]*image\/\*/);
+  assert.ok(html.indexOf("ocr/camera.js") < html.indexOf("pdf-chat.js"));
+  for (const [, id] of chat.matchAll(/\$\("([^"]+)"\)/g)) assert.ok(html.includes(`id="${id}"`), id);
+  for (const name of ["camera.js", "inchat.js"]) assert.ok(server.includes(`"${name}"`), name);
+  assert.match(chat, /anvCamera\.lost/);
+  assert.equal(C.edges("१२[पिशेषस्तु]", "विशेषस्तु"), "१२[विशेषस्तु]");
+});
