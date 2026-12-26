@@ -164,6 +164,3 @@ window.fillCards = function (question, answer, payload) {
     });
   };
 })();
-
-/* sign-in popup band (CSS only) */
-document.head.insertAdjacentHTML("beforeend", "<style>#signInOverlay{display:none !important;}.signin-art img{object-position:50% 18% !important;}body.signin-is-open{overflow:auto !important;}</style>");

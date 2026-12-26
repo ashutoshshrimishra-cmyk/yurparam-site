@@ -4,14 +4,14 @@
   <meta name="description" content="AyurParam integrated Ayurveda and contemporary research explorer.">
   <meta name="theme-color" content="#075b57">
   <title>AyurParam Research Explorer</title>
-  <link rel="stylesheet" href="assets/explore.css?v=35">
+  <link rel="stylesheet" href="assets/explore.css?v=36">
   <link rel="stylesheet" href="assets/literature.css?v=1">
   <link rel="stylesheet" href="assets/lanes.css?v=1">
   <link rel="stylesheet" href="assets/evidence-map.css?v=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&amp;display=swap" data-font="ss">
 <style data-font="ss">body, body * { font-family: "Source Sans 3", "Noto Sans Devanagari", sans-serif !important; }</style>
-  <link rel="stylesheet" href="assets/personal.css?v=30">
-  <script src="assets/personal.js?v=42"></script>
+  <link rel="stylesheet" href="assets/personal.css?v=31">
+  <script src="assets/personal.js?v=43"></script>
 </head>
 <body>
   <svg class="icon-sprite" aria-hidden="true">
@@ -46,31 +46,27 @@
   <div class="app-shell">
     <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
       <nav class="primary-nav">
-        <button class="nav-item" id="uploadOpen" type="button" aria-controls="uploadPanel" aria-expanded="false">
-          <svg><use href="#icon-pothi"></use></svg>
-          <span>Upload &amp; Research</span>
-        </button>
         <button class="nav-item nav-item--prominent nav-item--ask" id="askTrigger" type="button" aria-controls="askStrip" aria-expanded="false">
           <svg><use href="#icon-message"></use></svg>
           <span>Ask a Question</span>
         </button>
-        <a class="nav-item is-active" href="/explore" aria-current="page">
+        <button class="nav-item" type="button" data-open-tab="topicmap">
           <svg><use href="#icon-compass"></use></svg>
           <span>Topic Explorer</span>
-        </a>
+        </button>
         <button class="nav-item" type="button" data-open-tab="evidence">
           <svg><use href="#icon-network"></use></svg>
           <span>Evidence Maps</span>
         </button>
-        <button class="nav-item" type="button" data-scroll-to="references">
+        <button class="nav-item" type="button" data-open-tab="references">
           <svg><use href="#icon-book"></use></svg>
           <span>References Library</span>
         </button>
-        <button class="nav-item" type="button" data-toast="Notes are ready for backend integration.">
+        <button class="nav-item" type="button" data-personal="notes">
           <svg><use href="#icon-note"></use></svg>
           <span>My Notes</span>
         </button>
-        <button class="nav-item" type="button" data-toast="Favourites are stored once a user account is connected.">
+        <button class="nav-item" type="button" data-personal="favs">
           <svg><use href="#icon-star"></use></svg>
           <span>Favourites</span>
         </button>
@@ -79,7 +75,7 @@
       <div class="sidebar-divider"></div>
       <p class="nav-label">Focus Areas</p>
       <nav class="focus-nav" aria-label="Focus areas">
-        <button class="focus-item is-active" type="button" data-topic="sleep">
+        <button class="focus-item" type="button" data-topic="sleep">
           <svg><use href="#icon-moon"></use></svg>
           <span>Sleep &amp; Circadian Health</span>
         </button>
@@ -189,7 +185,7 @@
                   </figure>
                   <div class="summary-copy">
                     <h2>Modern research appears here</h2>
-                    <p>No study has been retrieved yet. Ask a question below.</p>
+                    <p>No study has been retrieved yet. Ask a question first.</p>
                   </div>
                 </div>
 
@@ -231,7 +227,7 @@
             <div><span class="eyebrow">Traditional knowledge view</span><h2 id="ayuPanelTitle">Ask a question to begin</h2><p id="ayuPanelLead">Classical passages are retrieved live and shown with their reference and licence. Only passages cleared for public display appear.</p></div>
             <img src="assets/9028195-clean.jpg" alt="Traditional guru illustration">
           </div>
-          <div class="focused-grid" id="ayuGrid" data-h="h3"><article><h3>Nothing retrieved yet</h3><p>Ask a question in the search bar below.</p></article></div>
+          <div class="focused-grid" id="ayuGrid" data-h="h3"><article><h3>Nothing retrieved yet</h3><p>Open the menu and press Ask a Question, or use the chat.</p></article></div>
         </section>
 
         <section class="tab-panel focused-panel" id="panel-research" role="tabpanel" aria-labelledby="tab-research" hidden="">
@@ -239,7 +235,7 @@
             <div><span class="eyebrow">Contemporary evidence view</span><h2 id="resTitle">Ask a question to begin</h2><p id="resLead">Modern studies are retrieved live from the searched sources. Nothing here is pre-written.</p></div>
             <img src="assets/image.png" alt="Scientists conducting laboratory research">
           </div>
-          <div class="focused-grid" id="resGrid" data-h="h3"><article><h3>Nothing retrieved yet</h3><p>Ask a question in the search bar below.</p></article></div>
+          <div class="focused-grid" id="resGrid" data-h="h3"><article><h3>Nothing retrieved yet</h3><p>Open the menu and press Ask a Question, or use the chat.</p></article></div>
         </section>
 
         <section class="tab-panel focused-panel" id="panel-evidence" role="tabpanel" aria-labelledby="tab-evidence" hidden="">
@@ -256,7 +252,7 @@
           <div class="tm">
             <div class="tm-form">
               <label for="tmSlug">Topic<select id="tmSlug" name="topic"><option value="">Choose a topic</option></select></label>
-              <p>Reads one file per topic from <code>/assets/evidence_maps/</code>. Every number below comes from that file. Gaps and questions are candidates, not findings.</p>
+              <p>Choose a topic to see its verses, studies and open questions. Gaps and questions are candidates, not findings.</p>
             </div>
             <p class="tm-status" id="tmStatus" hidden=""></p>
             <div id="tmBody" hidden="">
@@ -297,77 +293,11 @@
           <article class="live-placeholder"><span class="reference-type reference-type--blue">Live</span><h2>References appear here</h2><p>Ask a question to list the classical passages and modern records that were used.</p></article></div>
         </section>
 
-        <section class="upload-panel" id="uploadPanel" hidden>
-          <h2>Upload &amp; Research</h2>
-          <p class="upload-note">PDF only, up to 4 MB. Vidyut analyzes Sanskrit forms without correcting the OCR. Unmatched words are marked uncertain only when a lexicon is loaded; unavailable lexicons are named. Not medical advice.</p>
-          <label class="upload-file" for="uploadFile">Choose a PDF
-            <input id="uploadFile" type="file" accept="application/pdf,.pdf">
-          </label>
-          <p id="uploadStatus" class="upload-status" role="status"></p>
-          <div id="uploadTemplates" class="upload-templates" hidden></div>
-          <div id="uploadEditor" hidden>
-            <label for="uploadKeywords">Keywords <span>(example: Ashtanga Hridaya, sutrasthana, shloka)</span></label>
-            <input id="uploadKeywords" type="text" maxlength="300" placeholder="Ashtanga Hridaya, sutrasthana, shloka">
-            <label for="uploadPrompt">Template, fully editable</label>
-            <textarea id="uploadPrompt" rows="12"></textarea>
-            <button id="uploadRun" type="button">Run OCR and research</button>
-          </div>
-          <pre id="uploadOutput" class="upload-output"></pre>
-        </section>
         <footer class="page-footer">
           <p>Educational prototype. Results are retrieved live and shown with their sources. Not medical advice.</p>
         </footer>
       </main>
     </div>
-  </div>
-
-  <div class="signin-overlay" id="signInOverlay" aria-hidden="true" hidden="">
-    <section class="signin-modal" id="signInModal" role="dialog" aria-modal="true" aria-labelledby="signInTitle" aria-describedby="signInDescription" tabindex="-1">
-      <button class="signin-close" id="signInClose" type="button" aria-label="Close sign-in popup">
-        <svg><use href="#icon-close"></use></svg>
-      </button>
-
-      <div class="signin-art" aria-hidden="true">
-        <img src="assets/9028195-clean.jpg" alt="">
-        <div class="signin-art-overlay">
-          <span><svg><use href="#icon-lotus"></use></svg></span>
-          <strong>AyurParam</strong>
-          <p>Traditional knowledge.<br>Contemporary understanding.</p>
-        </div>
-      </div>
-
-      <div class="signin-content">
-        <div class="signin-brandline">
-          <svg><use href="#icon-lotus"></use></svg>
-          <span>AYURPARAM</span>
-        </div>
-        <p class="signin-eyebrow">Welcome to your knowledge space</p>
-        <h2 id="signInTitle">Sign in to continue</h2>
-        <p id="signInDescription">Save topics, organise notes and personalise your Ayurveda research journey.</p>
-
-        <form class="signin-form" id="signInForm">
-          <label for="signInEmail">Email address</label>
-          <input id="signInEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required="">
-
-          <label for="signInPassword">Password</label>
-          <div class="signin-password-field">
-            <input id="signInPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="6" required="">
-            <button id="passwordToggle" type="button" aria-controls="signInPassword" aria-label="Show password">Show</button>
-          </div>
-
-          <div class="signin-options">
-            <label><input type="checkbox" name="remember"> <span>Remember me</span></label>
-            <button type="button" data-toast="Password recovery can be connected with the authentication backend.">Forgot password?</button>
-          </div>
-
-          <button class="signin-submit" type="submit">Sign In</button>
-        </form>
-
-        <div class="signin-divider"><span>or</span></div>
-        <button class="signin-guest" id="continueAsGuest" type="button">Continue as guest</button>
-        <p class="signin-prototype-note">Prototype sign-in UI. Your credentials are not sent or stored.</p>
-      </div>
-    </section>
   </div>
 
   <form class="ask-strip" id="askStrip" role="search" aria-label="Ask a question">
@@ -433,12 +363,18 @@
     </div>
 
 
-    <form class="drawer-composer" id="drawerChatForm">
+    <div id="anv-pdfchip" hidden><span id="anv-pdfname" role="status"></span><button id="anv-pdfclose" type="button" aria-label="Remove this PDF" title="Remove this PDF">×</button></div>
+    <form class="drawer-composer anv-composer" id="drawerChatForm">
       <label class="sr-only" for="drawerChatInput">Ask AyurParam a question</label>
-      <textarea id="drawerChatInput" rows="1" maxlength="600" placeholder="Ask an Ayurveda question…" required=""></textarea>
-      <button id="drawerSendButton" type="submit" aria-label="Send question">
-        <svg><use href="#icon-arrow"></use></svg>
-      </button>
+      <textarea id="drawerChatInput" rows="1" maxlength="600" placeholder="Ask an Ayurveda question, or attach a PDF…" required=""></textarea>
+      <input id="uploadFile" type="file" accept="application/pdf,.pdf" hidden>
+      <div class="anv-row">
+        <button id="anv-clip" type="button" aria-label="Attach a PDF" title="Attach a PDF"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5 12.6 19.9a5 5 0 0 1-7.1-7.1l8.5-8.5a3.5 3.5 0 0 1 4.9 5L10.3 17.8a2 2 0 0 1-2.8-2.8l7.8-7.8"/></svg></button>
+        <button id="anv-skip" type="button" hidden>Next prompt</button>
+        <button id="drawerSendButton" class="anv-send" type="submit" aria-label="Send question">
+          <svg><use href="#icon-arrow"></use></svg>
+        </button>
+      </div>
     </form>
     <p class="drawer-disclaimer">Educational prototype only. Do not use for diagnosis, treatment, or medical decisions.</p>
 
@@ -450,16 +386,16 @@
 
   <button class="sidebar-scrim" id="sidebarScrim" type="button" aria-label="Close navigation" hidden=""></button>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="assets/cards-live.js?v=4"></script>
+  <script src="assets/cards-live.js?v=5"></script>
   <script src="assets/live-panels.js?v=12"></script>
   <script src="assets/literature-panels.js?v=3"></script>
   <script src="assets/lanes-panel.js?v=3"></script>
   <script src="assets/evidence-map.js?v=1"></script>
   <script src="assets/filters.js?v=3"></script>
   <script src="assets/plain-layout.js?v=12"></script>
-  <script src="assets/upload-research.js?v=4"></script>
     <script src="assets/suggestions.js?v=1" defer=""></script>
-  <script src="assets/explore.js?v=36" defer=""></script>
+  <script src="assets/explore.js?v=37" defer=""></script>
+  <script src="assets/pdf-chat.js?v=1" defer=""></script>
 
 
 </body></html>

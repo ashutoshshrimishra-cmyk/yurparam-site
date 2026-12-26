@@ -379,6 +379,7 @@ export function numberedPassages(result, { maxChars = 3000 } = {}) {
   const classical = result.classical_refs || [];
   const total = Math.max(1, modern.length + classical.length);
   const share = Math.floor(maxChars / total);
+  const PDF_CHARS = 1100;   // the reader's own PDF is what the question is about: its parts are not cut to a share
   const bySource = new Map();
   for (const finding of result.findings || []) {
     if (!finding || !Number.isInteger(finding.source) || typeof finding.text !== "string") continue;
@@ -410,7 +411,7 @@ export function numberedPassages(result, { maxChars = 3000 } = {}) {
     const head = [ref.work, ref.reference].filter(Boolean).join(" ");
     items.push({
       number, kind: "classical", title: head || null, study_type: null, pmid: null, doi: null,
-      block: `[${number}] ${head}.\nText: ${clip(body, Math.max(80, share - head.length - 20))}`,
+      block: `[${number}] ${head}.\nText: ${clip(body, ref.pdf ? PDF_CHARS : Math.max(80, share - head.length - 20))}`,
       text: body
     });
   });
