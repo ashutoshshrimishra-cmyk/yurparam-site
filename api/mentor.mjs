@@ -102,7 +102,28 @@ const ASK = {
   answer: "Answer the researcher's question as their supervisor, continuing from the research memory without restarting. Use five short parts: 'Direct answer:', 'Evidence:' (sources [n], or say none was found), 'What this means:', 'What remains unknown:', 'Next step:' (the most useful thing to investigate next, and why). If the question rests on a weak assumption, say so."
 };
 
+// AyurParam is a small model: with the full rules, the memory and six abstracts in one message it copied the papers' wording
+// or wrote nothing. The first review steps therefore get one short, direct question and only the sources that step needs.
+// What they may say is still decided afterwards, by tidyMentorText.
+const SHORT = {
+  concept: (i) => ["verses", `Explain what ${i.topic} means in Ayurveda and why it matters for health, in 4 to 6 simple sentences. Explain each Sanskrit word in plain English. Give no treatment advice.`],
+  gaps: (i) => ["studies", `These are the studies found on ${i.topic}. Write three things about ${i.topic} that they have not tested yet. One or two sentences each, starting with "Gap 1:", "Gap 2:" and "Gap 3:".`],
+  connections: (i) => ["none", `Write two or three sentences, starting with "B. Hypothesis:", on how modern science could explain a health effect of ${i.topic}. Say clearly that it is a hypothesis that still has to be tested.`],
+  topics: (i) => ["titles", `Write three PhD research questions on ${i.topic}, starting with "Topic 1:", "Topic 2:" and "Topic 3:". For each, say in one or two sentences who would be studied, what would be compared and what would be measured.`]
+};
+
+function shortMessage(input) {
+  const [need, ask] = SHORT[input.step](input);
+  const all = sourceList(input).split("\n").filter(Boolean);
+  const list = need === "verses" ? all.filter((line) => line.includes("] VERSE:"))
+    : need === "studies" ? all.filter((line) => line.includes("] STUDY ")).map((line) => line.slice(0, 420))
+    : need === "titles" ? all.filter((line) => line.includes("] STUDY ")).map((line) => line.replace(/ Abstract:.*$/, "")) : [];
+  return [`${BRAIN_PREFIX}. You are a careful Ayurveda research supervisor. Answer in clear English. Do not invent any paper, author, year, number or verse.`,
+    list.length ? `Sources:\n${list.join("\n")}` : "", ask].filter(Boolean).join("\n\n");
+}
+
 export function mentorMessage(input) {
+  if (SHORT[input.step]) return shortMessage(input);
   const sources = sourceList(input);
   const parts = [
     `${BRAIN_PREFIX}. You are a careful, proactive PhD-level Ayurveda research supervisor.`,
@@ -225,7 +246,11 @@ export function tidyMentorText(raw, input) {
   if (input.step === "connections" && !input.verses.length) {
     out = `A. Classical: no classical verse was found for this topic.\n${out.replace(/^A\. Classical:[^\n]*\n?/m, "")}`.trim();
   }
-  if (input.step === "connections" && !/C\. Supported:/.test(out)) out = `${out}\nC. Supported: none of the studies found tests this yet.`.trim();
+  if (input.step === "connections" && out && input.verses.length && !/A\. Classical:/.test(out)) out = `A. Classical: see the verses listed in Step 1.\n${out}`;
+  // The short question does not ask the model to judge the studies, so nothing is claimed about them here.
+  if (input.step === "connections" && !/C\. Supported:/.test(out)) {
+    out = `${out}\n${input.studies.length ? "C. Supported: not judged here. Compare this hypothesis with the papers in Step 2." : "C. Supported: none of the studies found tests this yet."}`.trim();
+  }
   return out;
 }
 

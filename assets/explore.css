@@ -2986,6 +2986,11 @@ body.chat-resizing .chat-drawer { transition: none !important; }
 .drawer-journey li b { display: block; color: #1f3a35; font-size: 15px; line-height: 1.4; font-weight: 600; }
 .drawer-journey li div span { display: block; color: #4b615b; font-size: 14px; line-height: 1.4; }
 
+.drawer-compare { width: 100%; margin: 6px 0 10px; border-collapse: separate; border-spacing: 0; border: 1px solid #cfe0da; border-radius: 10px; overflow: hidden; font-size: 14px; line-height: 1.45; }
+.drawer-compare th { padding: 9px 10px; background: #e6f1ed; color: #0f4f47; text-align: left; font-weight: 700; }
+.drawer-compare td { padding: 9px 10px; border-top: 1px solid #dbe8e3; color: #334642; vertical-align: top; }
+.drawer-compare td:first-child { white-space: nowrap; }
+
 /* Answers with sources use the full width of the chat, so nothing looks squeezed. */
 .drawer-message > .drawer-answer { flex: 1; min-width: 0; max-width: 100%; padding: 14px 16px; }
 /* Text being written: a cursor after the last word. What has not been reached yet stays hidden. */

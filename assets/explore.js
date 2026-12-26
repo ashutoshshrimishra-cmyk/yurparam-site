@@ -392,7 +392,7 @@
     return item.gist ? `${where} – ${item.gist}` : where;
   }
   const STUDY_KIND_WORDS = { "Randomised trial": "A randomised trial", "Clinical study": "A clinical study", "Systematic review": "A systematic review",
-    Review: "A review", "Laboratory study": "A laboratory study", "Case report": "A case report", "Protocol (no results yet)": "A trial protocol (no results yet)",
+    Review: "A review", "Laboratory study": "A laboratory study", "Case report": "A case report", Survey: "A survey", "Protocol (no results yet)": "A trial protocol (no results yet)",
     "Editorial or guideline": "An editorial", "Biography or history": "A historical article", Study: "A study" };
   // Key terms of the answer for the chips: Sanskrit words with their diacritics, and the words in brackets after a gloss.
   const NOT_TERMS = /^(carakasa|susrutasa|astangah|sutrasth|nidanasth|sarirasth|cikitsasth|kalpasth|uttaratantra|siddhisth|vimanasth|indriyasth)/;
@@ -644,6 +644,7 @@
     if (/systematic review|meta-analys|scoping review/.test(title) || /systematic|meta/.test(type)) return "Systematic review";
     if (/review|roadmap|overview/.test(title) || type === "review") return "Review";
     if (/randomi[sz]ed|controlled trial|\brct\b/.test(title) || /rct|randomized/.test(type)) return "Randomised trial";
+    if (/cross[- ]sectional|survey|questionnaire|knowledge,? attitude/.test(title)) return "Survey";
     if (/trial|clinical study|pilot|feasibility|open[- ]label|observational/.test(title) || /trial|clinical/.test(type)) return "Clinical study";
     if (/case report|case series/.test(title) || /case/.test(type)) return "Case report";
     if (/\brats?\b|\bmice\b|in vitro|in vivo|animal/.test(title)) return "Laboratory study";
@@ -968,6 +969,60 @@
     });
   }
 
+  // What each kind of study can and cannot show. It follows from the kind alone, so it needs no model and invents nothing.
+  const KIND_LIMIT = {
+    "Randomised trial": "Can test an effect; check its size and how long it ran",
+    "Clinical study": "Tests an effect, but without a randomised trial the cause stays uncertain",
+    Survey: "Shows what people know or do; does not test any effect",
+    "Case report": "One patient; cannot show that the treatment worked",
+    Review: "Sums up earlier work; adds no new data",
+    "Systematic review": "Sums up trials; only as strong as the trials in it",
+    "Protocol (no results yet)": "A plan; no results yet",
+    "Laboratory study": "Animals or cells; not yet people",
+    Study: "Read the paper: its design is not named in the title"
+  };
+
+  function compareStudies(body, title, studies) {
+    const table = document.createElement("table");
+    table.className = "drawer-compare";
+    const head = document.createElement("tr");
+    ["Paper", "Kind", "What it leaves open"].forEach((name) => {
+      const th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = name;
+      head.append(th);
+    });
+    table.append(head);
+    studies.forEach((item, index) => {
+      const kind = studyKindOf(item);
+      const row = document.createElement("tr");
+      const paper = document.createElement("td");
+      const href = studyLink(item);
+      const label = `[${index + 1}]${item.year ? ` ${item.year}` : ""}`;
+      paper.append(href ? anchorTo(href, label, item.title || "") : document.createTextNode(label));
+      const kindCell = document.createElement("td");
+      kindCell.textContent = kind.replace(" (no results yet)", "");
+      const open = document.createElement("td");
+      open.textContent = KIND_LIMIT[kind] || KIND_LIMIT.Study;
+      row.append(paper, kindCell, open);
+      table.append(row);
+    });
+    body.append(table);
+    const kinds = studies.map(studyKindOf);
+    const direct = studies.filter((item) => item.relevance === "A");
+    const missing = [];
+    if (!direct.length) missing.push(`No paper found studies ${title} as a whole; they cover only parts of it.`);
+    else if (direct.every((item) => !/trial|Clinical/i.test(studyKindOf(item)))) missing.push(`${direct.length === 1 ? "The one paper" : `The ${direct.length} papers`} directly on ${title} ${direct.length === 1 ? "does" : "do"} not test its effect on health.`);
+    if (!kinds.includes("Randomised trial")) missing.push("No randomised trial is among the papers found.");
+    if (missing.length) {
+      const list = document.createElement("ul");
+      list.className = "drawer-ref-list";
+      missing.forEach((words) => { const li = document.createElement("li"); li.textContent = words; list.append(li); });
+      lead(body, "What these papers have not done:");
+      body.append(list);
+    }
+  }
+
   // The research journey: every stage on its own full-width row, name first, state under it. Shown again only when a
   // stage has moved, not under every answer.
   let journeyShown = "";
@@ -1093,9 +1148,15 @@
       : `These ${studies.length} records come from several searches, not the whole literature.`);
     mentor.stages.literature = "First pass done";
 
-    await modelStep(bubble, "Step 3: Research gaps", "gaps", research, verseItems, { context: mentor.texts.concept || "" });
+    if (studies.length) {
+      const compared = mentorSection(bubble, "The papers side by side");
+      compareStudies(compared, mentor.title, studies);
+      await writeOut(...compared.children);
+    }
+
+    await modelStep(bubble, "Step 3: Research gaps", "gaps", research, verseItems, {});
     await modelStep(bubble, "Step 4: Links to modern science (A classical, B hypothesis, C supported)", "connections", research, verseItems);
-    await modelStep(bubble, "Step 5: Three PhD-level topics", "topics", research, verseItems, { context: mentor.texts.gaps || "" });
+    await modelStep(bubble, "Step 5: Three PhD-level topics", "topics", research, verseItems, {});
     await offerNext(bubble);
   }
 
