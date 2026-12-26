@@ -242,6 +242,52 @@
     if (content) content.scrollTop = content.scrollHeight;
   }
 
+  // While text is being written the chat follows it, unless the reader has scrolled up to read something else.
+  function followWriting() {
+    const content = chatThread?.closest(".chat-drawer-content");
+    if (content && content.scrollHeight - content.scrollTop - content.clientHeight < 140) content.scrollTop = content.scrollHeight;
+  }
+
+  // Writes an element out word by word, the way a person types. Lists, tables and verses appear whole, in their turn.
+  // A click on the message, or a system setting for less motion, shows everything at once. The text is already complete:
+  // this only shows it.
+  async function writeOut(...elements) {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.hidden) { scrollChatToEnd(); return; }
+    const jobs = elements.filter(Boolean).map((element) => {
+      const typed = element.matches("p");
+      const texts = [];
+      if (typed) {
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) texts.push({ node: walker.currentNode, words: walker.currentNode.data.match(/\s*\S+|\s+$/g) || [] });
+        texts.forEach(({ node }) => { node.data = ""; });
+      }
+      element.hidden = true;
+      return { element, typed, texts };
+    });
+    const total = jobs.reduce((sum, job) => sum + job.texts.reduce((n, t) => n + t.words.length, 0), 0);
+    const perTick = Math.max(1, Math.ceil(total / 260));   // a long answer is written faster: about 8 seconds at most
+    const message = elements[0]?.closest(".drawer-message");
+    let skip = false;
+    const stop = () => { skip = true; };
+    message?.addEventListener("click", stop, { once: true });
+    let count = 0;
+    for (const { element, typed, texts } of jobs) {
+      element.hidden = false;
+      if (typed) element.classList.add("is-writing");
+      for (const { node, words } of texts) {
+        for (const word of words) {
+          node.data += word;
+          count += 1;
+          if (!skip && !document.hidden && count % perTick === 0) { followWriting(); await new Promise((resolve) => window.setTimeout(resolve, 30)); }
+        }
+      }
+      element.classList.remove("is-writing");
+      if (!skip) followWriting();
+    }
+    message?.removeEventListener("click", stop);
+    followWriting();
+  }
+
   function createAssistantAvatar() {
     const avatar = document.createElement("span");
     avatar.className = "drawer-avatar";
@@ -518,14 +564,16 @@
 
     message.append(bubble);
     chatThread.append(message);
+    const written = writeOut(...bubble.children);
     // Chips for the key terms: a tap asks about that term, as the next question in this chat.
     const terms = keyTerms(tidy, verses);
     if (terms.length) {
-      window.setTimeout(() => showSuggestions(terms.slice(0, 3).map((t) => ({
+      written.then(() => { if (!chatPending) showSuggestions(terms.slice(0, 3).map((t) => ({
         label: `Learn about ${t}`,
         ask: `What is ${t} in Ayurveda?`
-      }))), 0);
+      }))); });
     }
+    return written;
   }
 
 
@@ -824,13 +872,19 @@
   }
 
   function waitingDots(body) {
+    const wait = document.createElement("div");
+    wait.className = "drawer-wait";
+    const status = document.createElement("span");
+    status.className = "drawer-status";
+    status.textContent = "AyurParam is reading the sources and writing…";
     const dots = document.createElement("span");
     dots.className = "drawer-typing-dots";
-    dots.setAttribute("aria-label", "AyurParam is writing this step");
+    dots.setAttribute("aria-hidden", "true");
     dots.append(document.createElement("i"), document.createElement("i"), document.createElement("i"));
-    body.append(dots);
-    scrollChatToEnd();
-    return dots;
+    wait.append(status, dots);
+    body.append(wait);
+    followWriting();
+    return wait;
   }
 
   // Text with [n] links. A study number opens its own page; a verse number opens the verse where it is listed.
@@ -914,40 +968,67 @@
     });
   }
 
+  // The research journey: every stage on its own full-width row, name first, state under it. Shown again only when a
+  // stage has moved, not under every answer.
+  let journeyShown = "";
   function journeyTable(bubble) {
-    const table = document.createElement("table");
-    table.className = "drawer-journey";
-    const caption = document.createElement("caption");
-    caption.textContent = "Research journey";
-    table.append(caption);
-    STAGES.forEach(([key, name]) => {
-      const row = document.createElement("tr");
-      const a = document.createElement("td");
-      a.textContent = name;
-      const b = document.createElement("td");
-      b.textContent = mentor.stages[key];
-      row.append(a, b);
-      table.append(row);
+    const now = `${mentor.title}|${JSON.stringify(mentor.stages)}`;
+    if (now === journeyShown) return;
+    journeyShown = now;
+    const card = document.createElement("section");
+    card.className = "drawer-journey";
+    const done = STAGES.filter(([key]) => mentor.stages[key] !== "Pending").length;
+    const head = document.createElement("p");
+    head.className = "drawer-journey-head";
+    head.textContent = `Your research journey: ${done} of ${STAGES.length} stages started`;
+    const list = document.createElement("ol");
+    STAGES.forEach(([key, name], index) => {
+      const state = mentor.stages[key];
+      const row = document.createElement("li");
+      row.dataset.state = state === "Pending" ? "pending" : /^Completed/.test(state) ? "done" : "active";
+      const number = document.createElement("span");
+      number.className = "drawer-journey-number";
+      number.setAttribute("aria-hidden", "true");
+      number.textContent = String(index + 1);
+      const words = document.createElement("div");
+      const title = document.createElement("b");
+      title.textContent = name;
+      const status = document.createElement("span");
+      status.textContent = state === "Pending" ? "Not started yet" : state;
+      words.append(title, status);
+      row.append(number, words);
+      list.append(row);
     });
-    bubble.append(table);
+    card.append(head, list);
+    bubble.append(card);
+    followWriting();
   }
 
+  let mentorWriting = Promise.resolve();   // the text being written out now
   async function modelStep(bubble, heading, step, research, verseItems, extra) {
+    const asked = fetchMentorStep(step, research, extra);   // the next step is asked for while the last one is being written out
+    await mentorWriting;
     const body = mentorSection(bubble, heading);
     const dots = waitingDots(body);
-    const text = await fetchMentorStep(step, research, extra);
+    const text = await asked;
     dots.remove();
-    if (text) body.append(citedParagraph(text, research, verseItems));
-    else lead(body, "AyurParam could not write this step right now. You can ask for it again below.");
+    if (text) {
+      const p = citedParagraph(text, research, verseItems);
+      body.append(p);
+      mentorWriting = writeOut(p);
+    } else lead(body, "AyurParam could not write this step right now. You can ask for it again below.");
     rememberFrom(step, text);
     scrollChatToEnd();
     return text;
   }
 
-  function offerNext(bubble) {
+  async function offerNext(bubble) {
+    await mentorWriting;
     const next = proactiveNext();
     mentor.memory.next = next.text.replace(/^Next step:\s*/, "");
-    lead(bubble, next.text).classList.add("drawer-next");
+    const nextLine = lead(bubble, next.text);
+    nextLine.classList.add("drawer-next");
+    await writeOut(nextLine);
     journeyTable(bubble);
     const actions = [{ label: next.label, run: () => (next.step === "answer" ? runMentorFollowUp(next.label) : runMentorStep(next.step)) }];
     if (next.step !== "verdict" && mentor.stages.selection === "Pending") actions.push({ label: "GO, REVISE or NO-GO (Step 7)", run: () => runMentorStep("verdict") });
@@ -977,8 +1058,12 @@
     const dots1 = waitingDots(step1);
     const concept = await fetchMentorStep("concept", research);
     dots1.remove();
-    if (concept) step1.append(citedParagraph(concept, research, verseItems));
     rememberFrom("concept", concept);
+    if (concept) {
+      const p = citedParagraph(concept, research, verseItems);
+      step1.append(p);
+      await writeOut(p);
+    }
 
     const step2 = mentorSection(bubble, "Step 2: Existing research found");
     if (studies.length) studyList(step2, studies);
@@ -1011,7 +1096,7 @@
     await modelStep(bubble, "Step 3: Research gaps", "gaps", research, verseItems, { context: mentor.texts.concept || "" });
     await modelStep(bubble, "Step 4: Links to modern science (A classical, B hypothesis, C supported)", "connections", research, verseItems);
     await modelStep(bubble, "Step 5: Three PhD-level topics", "topics", research, verseItems, { context: mentor.texts.gaps || "" });
-    offerNext(bubble);
+    await offerNext(bubble);
   }
 
   const STEP_HEADINGS = { roadmap: "Step 6: Research roadmap", verdict: "Step 7: Is it worth pursuing?", explain: "Step 8: Explained more simply", topics: "Step 5: Three PhD-level topics", gaps: "Step 3: Research gaps" };
@@ -1022,7 +1107,7 @@
     const bubble = mentorBubble("Research mentor");
     const text = await modelStep(bubble, STEP_HEADINGS[step] || "Next step", step, mentor.research, [], { context: last.slice(0, 2500) });
     if (text && step !== "explain") mentor.lastStep = step;
-    offerNext(bubble);
+    await offerNext(bubble);
   }
 
   // "Give me the paper links / citations / key points": answered from the records already found, without the model.
@@ -1052,7 +1137,7 @@
       });
     }
     if (verses.length) verseList(mentorSection(bubble, "Classical references"), mentor.research, sources.length);
-    offerNext(bubble);
+    await offerNext(bubble);
   }
 
   // A question in an open project: answered as a supervisor would, with the memory and a fresh search for the question.
@@ -1077,14 +1162,17 @@
     const dots = waitingDots(body);
     const text = await fetchMentorStep("answer", mentor.research, { question });
     dots.remove();
-    if (text) body.append(citedParagraph(text, mentor.research, []));
-    else lead(body, "AyurParam could not answer this right now. You can ask again below.");
+    if (text) {
+      const p = citedParagraph(text, mentor.research, []);
+      body.append(p);
+      await writeOut(p);
+    } else lead(body, "AyurParam could not answer this right now. You can ask again below.");
     rememberFrom("answer", text);
     if (added.length) {
       const more = mentorSection(bubble, "New studies found for this question");
       studyList(more, sources.slice(sources.length - added.length).map((s) => s));
     }
-    offerNext(bubble);
+    await offerNext(bubble);
   }
 
   function wantsMentor(question) {
@@ -1140,6 +1228,15 @@
     });
   })();
 
+  // What the search really found, said while AyurParam writes, so the reader is not left with moving dots alone.
+  function foundLine(payload) {
+    const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    const verses = (payload?.classical_refs || []).length;
+    const studies = (payload?.sources || []).length;
+    if (!verses && !studies) return "No source found for this. AyurParam is writing from general knowledge…";
+    return `Found ${[verses && count(verses, "classical verse", "classical verses"), studies && count(studies, "study", "studies")].filter(Boolean).join(" and ")}. AyurParam is reading and writing…`;
+  }
+
   function appendTypingIndicator() {
     const message = document.createElement("article");
     message.className = "drawer-message drawer-message--assistant";
@@ -1151,9 +1248,13 @@
     dots.className = "drawer-typing-dots";
     dots.setAttribute("aria-hidden", "true");
     dots.append(document.createElement("i"), document.createElement("i"), document.createElement("i"));
-    bubble.append(dots);
+    const status = document.createElement("span");
+    status.className = "drawer-status";
+    status.textContent = "Searching the classical texts and modern studies…";
+    bubble.append(status, dots);
     message.append(bubble);
     chatThread.append(message);
+    message.say = (words) => { status.textContent = words; followWriting(); };
     scrollChatToEnd();
     return message;
   }
@@ -1399,12 +1500,12 @@
       if (payload && payload.summary_pending) {
         // One message for the whole answer: the moving dots stay until AyurParam answers (or gives up), then one
         // bubble shows AyurParam's answer on top and the verses and studies under it.
+        typingMessage.say(foundLine(payload));
         const reply = await fetchSummary(question, payload);
         const text = summaryText(reply);
         const found = (payload.sources || []).length || (payload.classical_refs || []).length;
         typingMessage.remove();
-        if (text) appendAnswer(text, payload, question);
-        else if (found) appendAnswer("", payload, question);
+        if (text || found) await appendAnswer(text || "", payload, question);
         else {
           appendChatMessage("Not found, and AyurParam could not answer this right now. Try a simpler word or one of the questions below.", "assistant");
           showSuggestions(payload.suggestions);
@@ -1412,7 +1513,7 @@
         scrollChatToEnd();
       } else {
         typingMessage.remove();
-        appendChatMessage(answer, "assistant");
+        await writeOut(appendChatMessage(answer, "assistant").querySelector("p"));
       }
     } catch (error) {
       console.error("AyurParam chat request failed", error);
