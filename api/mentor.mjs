@@ -128,6 +128,11 @@ const HOME_TREATMENT = /\b(for example|an example|example is|e\.g\.|such as|simp
 const UNSUPPORTED = /\b(studies|research|trials?|evidence|data|literature)\s+(?:have\s+|has\s+)?(?:shown?|suggests?|indicates?|demonstrates?|proves?|supports?|confirms?|explored|found|reported)\b|\bhas been (?:shown|proven|demonstrated|explored|studied|reported)\b|\b(?:many|several|numerous|various|most|earlier|previous) (?:studies|trials|researchers|papers)\b|\bwell[- ](?:documented|established|known|studied|understood)\b|\bwidely (?:reported|accepted|studied)\b|\bit is known\b/i;
 // Quoted Devanagari is never copied from our verses (they are listed in roman script), so the model made it up.
 const INVENTED_VERSE = /['"\u2018\u201C][^'"\u2019\u201D]*[\u0900-\u097F]{3,}/;
+// A paper named by author or year ("Sharma et al. (2018) found …") counts only with the number of a listed study.
+const NAMED_PAPER = /\bet al\b|\b(?:study|trial|research|paper|review|work) (?:conducted |published |done )?by (?:Dr\.? )?[A-Z]|\(\s*(?:19|20)\d{2}\s*\)|\b(?:published|conducted) in (?:19|20)\d{2}\b/;
+// "The Charaka Samhita states …" counts only with the number of a listed verse.
+const NAMED_TEXT = /\b(?:c(?:h)?araka|su[sś](?:h)?ruta|a[sṣ](?:h)?[tṭ][aā][nṅ]ga|v[aā]gbha[tṭ]a|sa[mṃ]hit[aā]|classical texts?)\b/i;
+const TEXT_SAYS = /\b(?:states?|stated|says?|describes?|described|mentions?|mentioned|emphasi[sz]es?|supported by|according to|recommends?|explains?|defines?)\b/i;
 const META = /^(?:the text below|i will explain|i will also|text:|research summary:|here is|below is|as an ai|note:|step \d+\.?$)/i;
 // Pieces of our own prompt that the model copied back.
 const PROMPT_ECHO = /⚙|\bSTUDY \(|\bVERSE:|SOURCES:|RESEARCH MEMORY|EARLIER TEXT|RESEARCHER'S (?:REQUEST|QUESTION)|Found by the search:|\bGive exactly\b|\bSTEP \d+\.|as 'Gap|as 'Topic|as 'Question|in \d short parts|\bUse only the numbered sources\b|Never invent/;
@@ -147,6 +152,7 @@ export function tidyMentorText(raw, input) {
   // "A. Classical:" keeps its dot out of the sentence split (restored at the end).
   flat = flat.replace(/\b([ABC])\. (Classical|Hypothesis|Supported):/g, "$1\u2024 $2:");
   const known = new Set(input.verses.map((v) => String(v.reference || "").toLowerCase().replace(/\s+/g, "")));
+  flat = flat.replace(/\bet al\./g, "et al\u2024");   // keeps "Sharma et al. found …" one sentence
   const verseRef = /\b(?:Ca|Su|AH|Ah|A\.?\s?H)\.?\s?(?:Sū|Su|Ni|Vi|Śā|Sa|In|Ci|Ka|Si|U|Utt)\.?\s?\d+[.:]\d+/g;
   flat = flat.replace(verseRef, (ref) => (known.has(ref.toLowerCase().replace(/\s+/g, "")) ? ref.replace(/\./g, "\u2024") : "\u2063BADREF\u2063"));
   const total = input.studies.length + input.verses.length;
@@ -172,6 +178,8 @@ export function tidyMentorText(raw, input) {
       || PROMPT_ECHO.test(sentence)
       || HOME_TREATMENT.test(body)
       || INVENTED_VERSE.test(body)
+      || (NAMED_PAPER.test(body) && !cites.some((n) => evidence.has(n)))
+      || (NAMED_TEXT.test(body) && TEXT_SAYS.test(body) && !cites.some((n) => n > input.studies.length && n <= total))
       || (UNSUPPORTED.test(body) && !cites.some((n) => evidence.has(n)))
       || (label && /^C[.\u2024] Supported:/.test(label[1]) && !/none of the studies/i.test(body) && !cites.some((n) => evidence.has(n)));
     const words = wordsOf(body);

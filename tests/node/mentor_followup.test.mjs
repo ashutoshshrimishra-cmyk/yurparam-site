@@ -47,3 +47,18 @@ test("the reader's own first question gives the topic Dinacharya", () => {
   assert.equal(projectTitle("What is reserch gap you find in dincharya,what topis also unexplored please compare two all related reserch paper and tell what's missing now so I can stat reserch on it the topic previous take means Dincharya"), "Dinacharya");
   assert.ok(wantsReferences("Okay what evidence of these think can you provide link which you provide chat"));
 });
+
+test("a paper or a classical statement that no source backs is dropped", () => {
+  const c = tidyMentorText("B. Hypothesis: A regular routine may lower evening cortisol. C. Supported: none of the studies found tests this yet. A study by Sharma et al. (2018) found that practicing Dinacharya improved sleep quality.", { ...empty, step: "connections" });
+  assert.doesNotMatch(c, /Sharma|2018/);
+  assert.match(c, /B\. Hypothesis: A regular routine/);
+  assert.doesNotMatch(tidyMentorText("Routine is useful for health. Sharma et al. found better sleep in adults.", { ...empty, step: "concept" }), /sleep/);
+  const g = tidyMentorText('It is a daily routine for health. The Charaka Samhita states that "Dinacharya is the foundation of longevity."', { ...empty, step: "concept" });
+  assert.equal(g, "It is a daily routine for health.");
+});
+
+test("a named paper or text with its listed number is kept", () => {
+  const input = { studies: [{ title: "Sleep and routine", relevance: "A" }], verses: [{ work: "Carakasaṃhitā", reference: "Ca.Sū.5.1", text: "x" }], context: "", step: "concept" };
+  assert.match(tidyMentorText("Sharma et al. (2018) measured sleep timing in adults [1].", input), /Sharma/);
+  assert.match(tidyMentorText("The Charaka Samhita describes eating in proper measure [2].", input), /Charaka/);
+});
