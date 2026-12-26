@@ -75,13 +75,37 @@ const decode = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/&lt;/g, "
   .replace(/&#x?([0-9a-f]+);/gi, (m, n) => { const c = parseInt(n, m.includes("x") ? 16 : 10); return Number.isFinite(c) ? String.fromCodePoint(c) : ""; })
   .replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 
-// Abstracts by PMID from efetch's XML (only <AbstractText>, first 600 characters).
+// What the authors concluded, in whole sentences: the part labelled conclusion (or results), else the abstract's last
+// sentences. The opening of an abstract is background, not a finding.
+export function findingText(parts, max = 500) {
+  const labelled = parts.find((p) => /conclu|interpret/i.test(p.label)) || parts.find((p) => /result|finding/i.test(p.label));
+  const text = labelled ? labelled.text : parts.map((p) => p.text).join(" ");
+  const inline = labelled ? null : text.match(/\bconclusions?\s*[:.]\s*(.+)$/i);
+  const sentences = (inline ? inline[1] : text).match(/.+?[.!?](?=\s+[A-Z(]|\s*$)|.+$/g)?.map((s) => s.trim()).filter(Boolean) || [];
+  const ordered = labelled || inline ? sentences : sentences.slice(-3);
+  const out = [];
+  for (const sentence of labelled || inline ? ordered : [...ordered].reverse()) {
+    if (out.length && [...out, sentence].join(" ").length > max) break;
+    if (labelled || inline) out.push(sentence); else out.unshift(sentence);
+  }
+  return out.join(" ").slice(0, 900);
+}
+
+// A line on what the studies found leave open, worked out from their own types; [] when nothing can be said.
+export function gapsFromStudies(studies) {
+  const strong = studies.filter((s) => /^(rct|meta_analysis|systematic_review)$/.test(s.study_type || "")).length;
+  if (!studies.length || strong > 1) return [];
+  if (strong === 1) return [`Only 1 of the ${studies.length} studies found is a trial with random groups or a pooled review; no second one was found here.`];
+  return ["No randomised trial or systematic review was found among these studies."];
+}
+
+// Findings by PMID from efetch's XML (only <AbstractText>).
 export function abstractsFromXml(xml) {
   const out = new Map();
   for (const article of String(xml || "").split(/<PubmedArticle[\s>]/).slice(1)) {
     const pmid = (article.match(/<PMID[^>]*>(\d+)<\/PMID>/) || [])[1];
-    const parts = [...article.matchAll(/<AbstractText[^>]*>([\s\S]*?)<\/AbstractText>/g)].map((m) => decode(m[1])).filter(Boolean);
-    if (pmid && parts.length) out.set(pmid, parts.join(" ").slice(0, 600));
+    const parts = [...article.matchAll(/<AbstractText[^>]*>([\s\S]*?)<\/AbstractText>/g)].map((m) => ({ label: (m[0].match(/\bLabel="([^"]*)"/i) || [])[1] || "", text: decode(m[1]) })).filter((p) => p.text);
+    if (pmid && parts.length) out.set(pmid, findingText(parts));
   }
   return out;
 }
@@ -92,7 +116,7 @@ export function studiesFromSummary(summary, ids) {
     const doi = ((r.articleids || []).find((a) => a && a.idtype === "doi") || {}).value || null;
     const types = (r.pubtype || []).map((t) => String(t).toLowerCase());
     const study_type = types.some((t) => /meta-analysis/.test(t)) ? "meta_analysis" : types.some((t) => /systematic review/.test(t)) ? "systematic_review"
-      : types.some((t) => /guideline|consensus/.test(t)) || /consensus|guideline/i.test(r.title) ? "guideline" : types.some((t) => /randomized/.test(t)) ? "rct"
+      : types.some((t) => /guideline|consensus/.test(t)) || /consensus|guideline/i.test(r.title) ? "guideline" : types.some((t) => /randomized/.test(t)) || /randomi[sz]ed/i.test(r.title) && /trial/i.test(r.title) && !/review|protocol/i.test(r.title) ? "rct"
       : types.some((t) => /review/.test(t)) ? "review" : null;
     return {
       title: decode(r.title).replace(/\.$/, ""),
