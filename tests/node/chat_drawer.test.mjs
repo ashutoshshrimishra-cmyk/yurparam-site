@@ -76,3 +76,52 @@ describe("chat drawer: an answer the sentence check rejected", () => {
     assert.ok(shown, "the note should be written into the answer bubble for model_status unchecked");
   });
 });
+
+describe("the chips under an answer belong to that answer", () => {
+  // Asked for the three doshas, and again for the five types of Vata, the chips both times read "Learn about
+  // Ojokshaya / Ojas / Kustha" - the terms of an earlier question about ojas. Neither answer spells a term with
+  // accents or glosses one in brackets, so keyTerms found nothing and the call that shows chips was skipped, which
+  // left the previous ones standing.
+  const lift = () => {
+    const parts = ["const NOT_TERMS = /", "  const CONCEPTS = /", "  function keyTerms("];
+    const source = parts.map((head) => {
+      const at = SRC.indexOf(head);
+      assert.notEqual(at, -1, `assets/explore.js should still define ${head.trim()}`);
+      const end = head.startsWith("  function")
+        ? SRC.indexOf("\n  }\n", at) + 4
+        : SRC.indexOf("\n", at) + 1;
+      return SRC.slice(at, end);
+    }).join("\n");
+    return new Function(`${source}; return keyTerms;`)();
+  };
+
+  it("finds the terms an answer names in plain spelling", () => {
+    const keyTerms = lift();
+    const terms = keyTerms("The three doshas in Ayurveda are Vata, Pitta, and Kapha. Vata is the principle of movement.", []);
+    // The three it names, rather than the three from a question two turns ago.
+    assert.deepEqual(terms, ["Vata", "Pitta", "Kapha"]);
+  });
+
+  it("finds them for the five types of Vata too", () => {
+    const keyTerms = lift();
+    const terms = keyTerms("The five types of Vata are Prana, Udana, Vyana, Samana, and Apana.", []);
+    assert.ok(terms.length, `expected a chip, got ${JSON.stringify(terms)}`);
+  });
+
+  it("still prefers an accented term or a gloss in brackets", () => {
+    const keyTerms = lift();
+    const terms = keyTerms("Rising at brāhme muhūrta supports long life (Trayopastambha).", []);
+    assert.ok(terms.some((t) => /Trayopastambha|muh/i.test(t)), JSON.stringify(terms));
+  });
+
+  it("offers nothing for an answer that names no term", () => {
+    const keyTerms = lift();
+    assert.deepEqual(keyTerms("No modern study for this question was found in the sources that were searched.", []), []);
+  });
+
+  it("the panel takes the chips away rather than leaving the last answer's", () => {
+    assert.match(SRC, /function clearSuggestions\(\)/, "assets/explore.js should define clearSuggestions");
+    assert.match(SRC, /if \(!terms\.length\) \{ clearSuggestions\(\); return; \}/,
+      "an answer with no term of its own should clear the chips, not skip the call");
+  });
+});
