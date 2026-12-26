@@ -3008,6 +3008,10 @@ body.chat-resizing .chat-drawer { transition: none !important; }
 .drawer-stop:hover:not(:disabled) { background: #f3f4f6; }
 .drawer-stop:disabled { opacity: .6; cursor: default; }
 
+/* A machine rendering of a verse: readable, but plainly not the verse and plainly not a scholar's translation. */
+.drawer-verse-rendering { margin: 2px 0 2px !important; color: #1f2937; font-size: 15px !important; }
+.drawer-verse-rendering-note { margin: 0 0 8px !important; color: #6b7280; font-size: 12px !important; font-style: italic; }
+
 .drawer-unchecked {
   margin: 2px 0 10px !important;
   padding: 8px 10px;

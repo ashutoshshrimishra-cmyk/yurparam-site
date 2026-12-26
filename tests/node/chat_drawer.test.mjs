@@ -159,3 +159,18 @@ describe("what is shown while the answer is being written", () => {
       "the note about a removed reference is shown with the answer it was removed from");
   });
 });
+
+describe("a verse's English rendering is shown as what it is", () => {
+  it("goes under the verse, never in place of it, with the model and the date said", () => {
+    const at = SRC.indexOf("if (item.rendering)");
+    assert.notEqual(at, -1, "the drawer should show a verse's rendering");
+    const block = SRC.slice(at, at + 1100);
+    assert.match(block, /drawer-verse-rendering/, "under its own class, so it can be styled apart from the verse");
+    assert.match(block, /Working English rendering/, "labelled as a rendering");
+    assert.match(block, /Not a scholar's translation/, "and plainly not a translation of record");
+    assert.match(block, /rendering_model/, "the model that made it travels with it");
+    assert.match(block, /rendering_made/, "and the date");
+    // The verse itself is appended before this block and is never replaced by the rendering.
+    assert.ok(SRC.indexOf('verse.textContent = item.text') < at, "the verse is shown first");
+  });
+});

@@ -616,6 +616,20 @@
             verse.textContent = item.text;
             details.append(verse);
           }
+          // A machine rendering, never a translation of record: it goes under the verse, under a label that says what
+          // it is and who made it, and the IAST above it is never replaced.
+          if (item.rendering) {
+            const rendering = document.createElement("p");
+            rendering.className = "drawer-verse-rendering";
+            rendering.textContent = item.rendering;
+            details.append(rendering);
+            const made = document.createElement("p");
+            made.className = "drawer-verse-rendering-note";
+            made.textContent = item.rendering_model
+              ? `Working English rendering, made by ${item.rendering_model}${item.rendering_made ? ` on ${item.rendering_made}` : ""}. Not a scholar's translation; the verse above is the source.`
+              : "Working English rendering, made by a model. Not a scholar's translation; the verse above is the source.";
+            details.append(made);
+          }
           const edition = httpsOnly(item.url);
           if (edition) details.append(anchorTo(edition, item.chapter ? "Read the chapter" : "Open the source edition"));
           bubble.append(details);

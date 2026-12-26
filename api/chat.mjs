@@ -3,6 +3,7 @@
 
 import { searchPubmed, gapsFromStudies } from "./pubmed.mjs";
 import { withoutInventedCitations } from "./citations.mjs";
+import { loadRenderings, passageTextFor, withRenderings } from "./renderings.mjs";
 import { nidanaChapters } from "./nidana.mjs";
 import { mainTerms, termsIn, termsPubmed } from "./terms.mjs";
 import { IAST_MARK, chapterTopic, englishTokens, fromTopicChapter, keepOnTopicVerses, mergeLanes, numberedPassages, planPasses, termGlossary, gapLane } from "./lanes.mjs";
@@ -784,7 +785,11 @@ async function askModelWithRetry(question, sourcesText, env, connectGradio, logg
 const busy = (result) => ({ ...result, model_status: "not_working", answer: `${MODEL_NO_RESPONSE_LINE}\n\n${plainAnswer(result)}`.trim() });
 
 async function writeAnswerFromSources(question, result, rag, fetchImpl, env, connectGradio, logger, left, onText) {
-  const passages = numberedPassages(result, { maxChars: wantsDepth(question) ? 4500 : 3000 });
+  // The model and the sentence check are given the verse AND its English rendering; the page keeps the IAST on its own,
+  // with the rendering beside it under its own label. Without the English, the check compares an English answer against
+  // raw IAST, overlaps at about zero, and the classical lane can almost never pass.
+  const forChecking = { ...result, classical_refs: (result.classical_refs || []).map((ref) => ({ ...ref, text: passageTextFor(ref) })) };
+  const passages = numberedPassages(forChecking, { maxChars: wantsDepth(question) ? 4500 : 3000 });
   if (!passages.items.length) {
     const nothing = { ...result, suggestions: SUGGESTED_QUESTIONS };
     if (!switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER") || result.emergency) return nothing;
@@ -864,7 +869,8 @@ export function createChatHandler({
   fetchImpl = globalThis.fetch,
   env = process.env,
   logger = console,
-  connectGradio = defaultConnectGradio
+  connectGradio = defaultConnectGradio,
+  renderings = null              // the store of English verse renderings; read from rag/verse_renderings.json
 } = {}) {
   return async function handler(req, res) {
     if (req.method !== "POST") {
@@ -942,6 +948,9 @@ export function createChatHandler({
         const topic = chapterTopic(searchFor);
         let lanes = {
           ...checked,
+          // Each retrieved verse carries its stored English rendering, if one has been made, so the page can show it
+          // and the sentence check can use it. The verse's own text is untouched.
+          classical_refs: withRenderings(checked.classical_refs, renderings || loadRenderings()),
           ...(sides.modern ? {} : { sources: [], findings: [] }),
           ...(sides.ayurveda ? {} : { classical_refs: [] }),
           ...(sides.modern && sides.ayurveda ? {} : { sides })

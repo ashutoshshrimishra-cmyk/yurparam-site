@@ -754,3 +754,53 @@ describe("the answer can be read as it is written", () => {
     assert.equal(res.headers["x-accel-buffering"], "no");
   });
 });
+
+describe("a verse's English rendering reaches the sentence check", () => {
+  // The check decides by word overlap against the cited text. If only the IAST travels, an English answer overlaps it
+  // at about zero and no classical claim can ever pass.
+  const VERSE = "yebhyo yadā hitā nidrā yebhyaścāpyahitā yadā";
+  const ENGLISH = "When sleep is good for some and when it is harmful for others.";
+
+  const KEY = "carakasamhita|casu2161";
+  const ask = async (store) => {
+    const ref = { work: "Carakasaṃhitā", reference: "Ca. Sū. 21.61", text: VERSE };
+    const posted = [];
+    const fetchImpl = async (url, init) => {
+      posted.push({ url: String(url), body: init?.body ? JSON.parse(init.body) : null });
+      if (String(url).endsWith("/verify")) return { ok: true, status: 200, json: async () => ({ claims: [], answer: "" }) };
+      const body = { answer: "TEST", sources: [], findings: [], classical_refs: [ref] };
+      return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
+    };
+    const res = await call(createChatHandler({
+      fetchImpl, connectGradio: fakeGradio({ answer: "TEST sleep is praised [1]." }),
+      env: { AYURPARAM_RAG_API_URL: "https://example-rag.hf.space", AYURPARAM_RAG_TOKEN: "T", AYURPARAM_MODEL_WRITES_ANSWER: "1" },
+      logger: silentLogger, renderings: store
+    }), { method: "POST", body: { data: ["What does Ayurveda say about good sleep?"] } });
+    return { res, verify: posted.find((p) => p.url.endsWith("/verify")) };
+  };
+
+  it("travels with the verse, so the check has English to match", async () => {
+    const { verify } = await ask({ [KEY]: { english: ENGLISH, model: "TEST-MODEL", made: "2026-12-26" } });
+    assert.ok(verify, "the check was asked");
+    const cited = JSON.stringify(verify.body.sources);
+    assert.ok(cited.includes(VERSE), "the verse is cited");
+    assert.ok(cited.includes(ENGLISH), "and so is its rendering");
+  });
+
+  it("is labelled even in the text only the model and the check read", async () => {
+    const { verify } = await ask({ [KEY]: { english: ENGLISH } });
+    assert.match(JSON.stringify(verify.body.sources), /not a scholar's translation/i);
+  });
+
+  it("does not change the verse the page is given", async () => {
+    const { res } = await ask({ [KEY]: { english: ENGLISH, model: "TEST-MODEL", made: "2026-12-26" } });
+    assert.equal(res.payload.classical_refs[0].text, VERSE, "the page still gets the verse on its own");
+    assert.equal(res.payload.classical_refs[0].rendering, ENGLISH, "with the rendering beside it");
+  });
+
+  it("sends the verse alone when no rendering has been made", async () => {
+    const { verify } = await ask({});
+    assert.ok(JSON.stringify(verify.body.sources).includes(VERSE));
+    assert.ok(!JSON.stringify(verify.body.sources).includes("rendering"));
+  });
+});
