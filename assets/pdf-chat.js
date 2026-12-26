@@ -45,6 +45,16 @@
     (text.match(/PMID:?\s*\d{5,9}/gi) || []).slice(0, 5).forEach(function (m) { var id = m.replace(/\D/g, ""); out.push({ label: "PMID " + id, url: "https://pubmed.ncbi.nlm.nih.gov/" + id + "/" }); });
     return out;
   }
+  // ["Ca. Sū. 1.41, Carakasaṃhitā", "Ca. Sū. 1.42, Carakasaṃhitā"] -> ["Ca. Sū. 1.41-42, Carakasaṃhitā"]
+  function runs(list) {
+    var out = [];
+    list.forEach(function (f) {
+      var m = /^(.*\.)(\d+), (.+)$/.exec(f), last = out[out.length - 1];
+      if (m && last && last.head === m[1] && last.work === m[3] && Number(m[2]) === last.to + 1) last.to++;
+      else out.push(m ? { head: m[1], from: Number(m[2]), to: Number(m[2]), work: m[3] } : { text: f });
+    });
+    return out.map(function (r) { return { label: r.text || r.head + r.from + (r.to > r.from ? "-" + r.to : "") + ", " + r.work }; });
+  }
   // A term is what is searched: names of works, chapters and very short words are not terms.
   function topicTerms(list, text) {
     var out = [], seen = {};
@@ -218,8 +228,8 @@
       live(job);
       var terms = topicTerms(names.filter(function (t) { return typeof t === "string"; }), got.text);
       reading = null;
-      pdf = { name: now.name, text: got.text, parts: split(got.text), terms: terms, refs: (got.found || []).map(function (f) { return { label: f }; }).concat(printedReferences(got.text)), device: Boolean(got.device),
-        queries: got.queries || [], template: template ? template.id : "", prompt: prompt, title: template ? template.title : "" };
+      pdf = { name: now.name, text: got.text, parts: split(got.text), terms: terms, refs: printedReferences(got.text), found: runs(got.found || []), device: Boolean(got.device),
+        queries: got.queries || [], template: template ? template.id : "", prompt: prompt, title: template && !now.ready ? template.title : "" };
       paint();
       say.pdfRead(pdf);
       return true;
@@ -236,7 +246,7 @@
     attached: function () { return Boolean(file); },
     current: function () { return pdf; },
     // What is in the box, as the chat should show it: a long OCR prompt by its name, a question as it is.
-    label: function (value) { var t = chosen(value); return t ? t.title.replace(/^T\d\s*/, "") : ""; },
+    label: function (value) { var t = file && file.ready ? null : chosen(value); return t ? t.title.replace(/^T\d\s*/, "") : ""; },
     // Reads for what is in the box and returns the question to answer, or "" when nothing could be read.
     prepare: async function (value) {
       var t = chosen(value);
