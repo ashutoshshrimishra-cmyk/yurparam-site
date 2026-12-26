@@ -637,6 +637,41 @@
       }
     }
 
+    // Reference data from the harvested public databases. Deliberately NOT numbered: a number here would invite the
+    // reader to read it as a citation supporting the answer, and nothing above rests on it. The note says so.
+    const facts = Array.isArray(payload.facts) ? payload.facts.filter((f) => f && typeof f === "object") : [];
+    if (facts.length) {
+      label("Reference data", "drawer-ref-head");
+      const why = document.createElement("p");
+      why.className = "drawer-facts-note";
+      why.textContent = payload.facts_note
+        || "Reference data from public databases, shown with its source and licence. It is not evidence for anything above.";
+      bubble.append(why);
+      const list = document.createElement("ul");
+      list.className = "drawer-ref-list drawer-facts";
+      facts.slice(0, 6).forEach((fact) => {
+        const li = document.createElement("li");
+        const name = document.createElement("strong");
+        name.textContent = fact.name || fact.id || "Record";
+        li.append(name);
+        // Only the record's own fields, each left out when the source did not give it.
+        const bits = [fact.kind, fact.id, fact.formula, fact.rank, fact.status, fact.phase, fact.detail]
+          .map((v) => (v === null || v === undefined ? "" : String(v).trim())).filter(Boolean);
+        if (bits.length) li.append(document.createTextNode(` — ${bits.join(" · ")}`));
+        const from = document.createElement("div");
+        from.className = "drawer-facts-from";
+        (Array.isArray(fact.sources) ? fact.sources : []).forEach((source, at) => {
+          if (at) from.append(document.createTextNode(" · "));
+          const words = source.name || source.source || "source";
+          from.append(source.url ? anchorTo(source.url, words) : document.createTextNode(words));
+          if (source.licence) from.append(document.createTextNode(` (${source.licence})`));
+        });
+        if (from.childNodes.length) li.append(from);
+        list.append(li);
+      });
+      bubble.append(list);
+    }
+
     // A side with no source: the answer stays, and the reader is told where to look for the proof.
     if (question && !payload.emergency && !(onlyPdf && !payload.directions?.length)) {
       const wanted = wantedSides(question);

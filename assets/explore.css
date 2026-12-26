@@ -3036,3 +3036,19 @@ body.chat-resizing .chat-drawer { transition: none !important; }
 .drawer-look { margin-bottom: 8px; }
 .drawer-look li { margin: 6px 0; }
 .drawer-look a { font-weight: 700; }
+
+/* Reference data from the harvested databases. Set apart from the numbered references on purpose: it carries no
+   number, because nothing in the answer rests on it. */
+.drawer-facts-note {
+  margin: 0.2rem 0 0.4rem;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+.drawer-ref-list.drawer-facts li {
+  margin-bottom: 0.45rem;
+}
+.drawer-facts-from {
+  font-size: 0.82rem;
+  opacity: 0.8;
+  margin-top: 0.1rem;
+}
