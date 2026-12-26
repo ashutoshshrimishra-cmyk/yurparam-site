@@ -73,6 +73,14 @@ export function createHealthHandler({ fetchImpl = globalThis.fetch, env = proces
       out.model = { problem: error.message };
     }
     out.pdf_reading = { key_set: Boolean(String(env.GEMINI_API_KEY || "").trim()), model: readGeminiModel(env) };
+    // Asks about the model only, which uses none of the reading quota: tells a wrong key or model name from a working one.
+    if (out.pdf_reading.key_set) {
+      try {
+        const reply = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${out.pdf_reading.model}`,
+          { headers: { "x-goog-api-key": String(env.GEMINI_API_KEY).trim() }, signal: AbortSignal.timeout(8000) });
+        out.pdf_reading.status = reply.status;
+      } catch { out.pdf_reading.status = "could not connect"; }
+    }
     out.switches = {
       model_writes_answer: on(env, "AYURPARAM_MODEL_WRITES_ANSWER", false),
       second_search: on(env, "AYURPARAM_CLASSICAL_SECOND_PASS", true),
