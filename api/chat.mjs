@@ -2,6 +2,7 @@
 // Shared by the Vercel function (default export) and the local server (server.js).
 
 import { searchPubmed } from "./pubmed.mjs";
+import { SambanovaSpent, askSambanova } from "./sambanova.mjs";
 import { IAST_MARK, englishTokens, keepOnTopicVerses, mergeLanes, numberedPassages, planPasses, termGlossary } from "./lanes.mjs";
 import {
   EXPLAIN_LABEL, GREETING_LINE, SUGGESTED_QUESTIONS, explainQuestion, suggestionsFor, extractProfile, greetingQuestion,
@@ -714,7 +715,7 @@ const withNotice = (result, notice, status) => ({
 // evidence is shown with a plain line saying why. A busy model is asked once more when there is time; if it still does not
 // answer, a short plain answer built from the sources replaces the long retrieval text. With nothing retrieved, the model
 // explains the term as labelled background. Never throws.
-async function askModelWithRetry(question, sourcesText, env, connectGradio, logger, left) {
+async function askModelWithRetry(question, sourcesText, env, connectGradio, logger, left, fetchImpl) {
   let lastError;
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     const room = left() - 4000;   // keep time for the sentence check
@@ -724,14 +725,47 @@ async function askModelWithRetry(question, sourcesText, env, connectGradio, logg
       const written = await callResearchModel(question, sourcesText, env, connectGradio, Math.min(modelTimeoutMs(env), room));
       if (typeof written !== "string" || !written.trim()) throw new Error("the model returned no text");
       if (written.trim().split(/\s+/).length < 3) throw new Error("the model returned too little text to be an answer");
-      return written.trim();
+      return { text: written.trim(), writer: "ayurparam", model: null };
     } catch (error) {
       lastError = error;
       logger.warn?.(`AyurParam model did not answer (try ${attempt}): ${error?.message || error}`);
     }
   }
   if (!lastError) logger.warn?.("AyurParam model was not asked: no time left in the request budget");
-  return null;
+  return askSecondWriter(question, sourcesText, env, logger, left, fetchImpl);
+}
+
+// SambaNova Cloud writes the answer when the Space does not, which on the live site is most of the time. It is given
+// the same prompt as the Space, so the answer format, the citation rules and the safety rules do not change, and its
+// text goes through the same sentence check afterwards. The key is read from the environment and never logged.
+async function askSecondWriter(question, sourcesText, env, logger, left, fetchImpl) {
+  const key = String(env.SAMBANOVA_API_KEY || "").trim();
+  if (!key) return null;
+  const room = left() - 4000;
+  if (room < 3000) {
+    logger.warn?.("SambaNova was not asked: no time left in the request budget");
+    return null;
+  }
+  try {
+    const written = await askSambanova(researchMessage(question, sourcesText), {
+      fetchImpl, key, logger, ms: Math.min(modelTimeoutMs(env), room),
+      maxTokens: wantsDepth(question) ? 1400 : 900
+    });
+    if (!written) return null;
+    const text = tidyModelText(written.text, { maxSentences: wantsDepth(question) ? 12 : 6 });
+    if (typeof text !== "string" || text.trim().split(/\s+/).length < 3) {
+      logger.warn?.(`SambaNova ${written.model} returned too little text to be an answer`);
+      return null;
+    }
+    logger.info?.(`SambaNova ${written.model} wrote the answer`);
+    return { text: text.trim(), writer: "sambanova", model: written.model };
+  } catch (error) {
+    // Every model's free requests for the day are used up: an ordinary state, not a fault. The page falls through to
+    // the plain answer built from the retrieved sources.
+    if (error instanceof SambanovaSpent) logger.warn?.("SambaNova: the day's free requests are used up on every model");
+    else logger.warn?.(`SambaNova did not answer: ${error?.message || error}`);
+    return null;
+  }
 }
 
 const busy = (result) => ({ ...result, model_status: "not_working", answer: `${MODEL_NO_RESPONSE_LINE}\n\n${plainAnswer(result)}`.trim() });
@@ -741,23 +775,27 @@ async function writeAnswerFromSources(question, result, rag, fetchImpl, env, con
   if (!passages.items.length) {
     const nothing = { ...result, suggestions: SUGGESTED_QUESTIONS };
     if (!switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER") || result.emergency) return nothing;
-    const written = await askModelWithRetry(explainQuestion(question), "", env, connectGradio, logger, left);
+    const written = await askModelWithRetry(explainQuestion(question), "", env, connectGradio, logger, left, fetchImpl);
     if (!written) return { ...nothing, model_status: "not_working", answer: `${MODEL_NO_RESPONSE_LINE}\n\nNot found. Try one of the suggested questions.` };
-    return { ...nothing, mode: "model", answer_label: EXPLAIN_LABEL, answer: written.slice(0, 4000), model_status: "working" };
+    return { ...nothing, mode: "model", answer_label: EXPLAIN_LABEL, answer: written.text.slice(0, 4000), model_status: "working",
+      answer_writer: written.writer, ...(written.model ? { answer_model: written.model } : {}) };
   }
   if (!switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER")) return result;
   if (result.emergency || result.mode === "grounded_answer") return result;   // emergency text is fixed; the RAG side already checked its own
-  const written = await askModelWithRetry(question, passages.text, env, connectGradio, logger, left);
-  if (!written) return busy(result);
+  const model = await askModelWithRetry(question, passages.text, env, connectGradio, logger, left, fetchImpl);
+  if (!model) return busy(result);
+  const written = model.text;
+  const wroteIt = { answer_writer: model.writer, ...(model.model ? { answer_model: model.model } : {}) };
   try {
     const checked = acceptedClaims(
       await verifySummary(written, passages, question, rag, fetchImpl, Math.min(VERIFY_TIMEOUT_MS, Math.max(2000, left()))),
       new Set(passages.items.map((item) => item.number))
     );
-    if (!checked) return { ...withNotice(result, MODEL_UNCHECKED_LINE, "unchecked"), model_text: written.slice(0, 4000) };
-    logger.info?.(`AyurParam summary kept: ${checked.claims.length} checked sentence(s)`);
+    if (!checked) return { ...withNotice(result, MODEL_UNCHECKED_LINE, "unchecked"), model_text: written.slice(0, 4000), ...wroteIt };
+    logger.info?.(`Summary kept: ${checked.claims.length} checked sentence(s)`);
     return {
       ...result,
+      ...wroteIt,
       mode: "grounded_answer",
       answer: checked.answer,
       answer_label: checked.label,
@@ -766,8 +804,8 @@ async function writeAnswerFromSources(question, result, rag, fetchImpl, env, con
       model_status: "working"
     };
   } catch (error) {
-    logger.warn?.(`AyurParam summary could not be checked: ${error?.message || error}`);
-    return { ...withNotice(result, MODEL_UNCHECKED_LINE, "unchecked"), model_text: written.slice(0, 4000) };
+    logger.warn?.(`The summary could not be checked: ${error?.message || error}`);
+    return { ...withNotice(result, MODEL_UNCHECKED_LINE, "unchecked"), model_text: written.slice(0, 4000), ...wroteIt };
   }
 }
 

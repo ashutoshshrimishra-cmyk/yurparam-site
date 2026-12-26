@@ -789,3 +789,72 @@ describe("a question asked in the plural still finds its own topic", () => {
     assert.equal(out.search_stats.studies_off_topic, 1);
   });
 });
+
+describe("SambaNova writes the answer when the Space does not", () => {
+  // On the live site the AyurParam Space mostly does not answer, so every question fell through to "AyurParam model
+  // did not respond". SambaNova is asked with the same prompt, so the format, the citation rules and the safety rules
+  // do not change, and its text still goes through the sentence check.
+  const KEY = { SAMBANOVA_API_KEY: "TEST-KEY" };
+  const passes = () => ({ body: { claims: [{ text: "TEST sleep quality improved [1].", sources: [1] }],
+    answer: "TEST sleep quality improved [1].", answer_label: "TEST label: written from the sources below." } });
+  const silentSpace = { predict: () => { throw new Error("TEST space is down"); } };
+  const withSamba = (ragFetch, content = "TEST sleep quality improved [1].") => async (url, options) => {
+    if (String(url).startsWith("https://api.sambanova.ai/")) {
+      return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content } }] }) };
+    }
+    return ragFetch(url, options);
+  };
+  const make = ({ search, verify, env = {}, content, calls = [] } = {}) => createChatHandler({
+    fetchImpl: withSamba(fakeRag({ search, verify, calls }), content),
+    connectGradio: fakeGradio(silentSpace),
+    env: { ...RAG_ENV, ...MODEL_ON, ...KEY, ...env }, logger: silentLogger
+  });
+
+  it("answers instead of saying the model did not respond", async () => {
+    const res = await call(make({ search: () => body({ modern: 1 }), verify: passes }), "ashwagandha sleep");
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.payload.model_status, "working");
+    assert.equal(res.payload.answer_writer, "sambanova");
+    assert.equal(res.payload.answer_model, "DeepSeek-V3.1");
+    assert.ok(!String(res.payload.answer).includes(MODEL_NO_RESPONSE_LINE), res.payload.answer);
+  });
+
+  it("goes through the same sentence check: text it cannot pass is not the answer", async () => {
+    const res = await call(make({ search: () => body({ modern: 1 }) }), "ashwagandha sleep");   // no verify: nothing passes
+    assert.equal(res.payload.model_status, "unchecked");
+    assert.equal(res.payload.answer_writer, "sambanova", "and the page is still told who wrote it");
+    assert.ok(String(res.payload.answer).startsWith(MODEL_UNCHECKED_LINE));
+  });
+
+  it("is not asked at all without a key: nothing changes for a deploy that has none", async () => {
+    const sent = [];
+    const handler = createChatHandler({
+      fetchImpl: async (url, options) => { sent.push(String(url)); return fakeRag({ search: () => body({ modern: 1 }) })(url, options); },
+      connectGradio: fakeGradio(silentSpace), env: { ...RAG_ENV, ...MODEL_ON }, logger: silentLogger
+    });
+    const res = await call(handler, "ashwagandha sleep");
+    assert.ok(!sent.some((u) => u.includes("sambanova")), "no call is made");
+    assert.equal(res.payload.model_status, "not_working");
+    assert.equal(res.payload.answer_writer, undefined);
+  });
+
+  it("falls through to the plain answer when the day's free requests are used up", async () => {
+    const handler = createChatHandler({
+      fetchImpl: async (url, options) => (String(url).startsWith("https://api.sambanova.ai/")
+        ? { ok: false, status: 429 }
+        : fakeRag({ search: () => body({ modern: 1 }) })(url, options)),
+      connectGradio: fakeGradio(silentSpace), env: { ...RAG_ENV, ...MODEL_ON, ...KEY }, logger: silentLogger
+    });
+    const res = await call(handler, "ashwagandha sleep");
+    assert.equal(res.statusCode, 200, "a spent free tier is not an error for the reader");
+    assert.equal(res.payload.model_status, "not_working");
+    assert.ok(res.payload.sources.length, "the retrieved evidence is still shown");
+  });
+
+  it("writes the term explanation too, when nothing was retrieved", async () => {
+    const res = await call(make({ search: () => body({}), content: "TEST ojas is vital strength." }), "what is ojas");
+    assert.equal(res.payload.mode, "model");
+    assert.equal(res.payload.answer_writer, "sambanova");
+    assert.match(res.payload.answer, /TEST ojas is vital strength/);
+  });
+});
