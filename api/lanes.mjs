@@ -4,6 +4,8 @@
 // (api/chat.mjs), so questions that already return both lanes stay as fast as before.
 
 // English / romanised word → IAST search terms for the classical index. Fixed list, not a model output.
+import { termsIn } from "./terms.mjs";
+
 export const IAST_HINTS = {
   ashwagandha: "aśvagandhā", turmeric: "haridrā", curcumin: "haridrā", triphala: "triphalā",
   vaman: "vamana", vamana: "vamana", virechan: "virecana", virechana: "virecana",
@@ -63,6 +65,33 @@ const HINGLISH_EN = { haldi: "turmeric", adrak: "ginger", giloy: "tinospora", la
   zukam: "common cold", dast: "diarrhea", bawasir: "hemorrhoids", malish: "massage", yog: "yoga", dhyan: "meditation",
   pyaz: "onion", chawal: "rice", namak: "salt", dincharya: "daily routine", dinacharya: "daily routine" };
 
+// A topic that has its own chapters, whose verses rarely use the topic's name: Dinacharya is described through rising at
+// brāhma muhūrta, oil massage, exercise and bathing. Each query finds one part; a verse counts only when it comes from one
+// of the chapters (Aṣṭāṅgahṛdaya Sū. 2, Suśruta Ci. 24, Caraka Sū. 5) or names the topic itself.
+const CHAPTER_TOPICS = [{
+  asks: /\bdinach?ar[iy]\w*|\bdaily (?:routine|regimen)\b|दिनचर्या/i,
+  queries: ["brāhme muhūrta uttiṣṭhet svastho", "abhyaṅgam ācaren nityaṃ jarāśramavātahā", "vyāyāma lāghavaṃ karmasāmarthyaṃ dīpto 'gnir",
+    "snāna dīpanaṃ vṛṣyam āyuṣyaṃ ūrjābalapradam"],
+  chapters: /^(?:AH\.? ?Su\.? ?2\.|Su\.? ?Ci\.? ?24\.|Ca\.? ?Su\.? ?5\.)/i,
+  names: /dinacar/,
+  pubmed: '(dinacharya[tiab] OR dinacarya[tiab] OR (ayurved*[tiab] AND (abhyanga[ti] OR "oil pulling"[ti] OR gandusha[ti] OR "tongue scraping"[ti] OR "tooth brushing"[ti] OR "daily routine"[ti]))) AND english[la] AND hasabstract'
+}, {
+  // Ritucharya: Aṣṭāṅgahṛdaya Sū. 3, Caraka Sū. 6, Suśruta Sū. 6 and Utt. 64.
+  asks: /\br[iu]?tuc[h]?ar[iy]\w*|\bseasonal (?:routine|regimen)\b|ऋतुचर्या/i,
+  queries: ["śiśiro vasantaś ca grīṣmo varṣāḥ śarad himāḥ ṛtavaḥ", "balinaḥ śītasaṃrodhād hemante prabalo 'nalaḥ",
+    "kaphaś cito hi śiśire vasante 'rkāṃśutāpitaḥ", "grīṣme varṣāsu ādānaglānavapuṣām agniḥ"],
+  chapters: /^(?:AH\.? ?Su\.? ?3\.|Ca\.? ?Su\.? ?6\.|Su\.? ?Su\.? ?6\.|Su\.? ?U(?:tt)?\.? ?64\.)/i,
+  names: /rtucar/,
+  pubmed: '(ritucharya[tiab] OR ritucarya[tiab] OR rutucharya[tiab] OR (ayurved*[tiab] AND ("seasonal regimen"[tiab] OR season*[ti]))) AND english[la] AND hasabstract'
+}];
+export function chapterTopic(question) {
+  const text = String(question || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return CHAPTER_TOPICS.find((topic) => topic.asks.test(text) || topic.asks.test(String(question || ""))) || null;
+}
+export function fromTopicChapter(topic, ref) {
+  return topic.chapters.test(fold(ref && ref.reference).trim()) || topic.names.test(fold(ref && ref.text));
+}
+
 export const IAST_MARK = /[āīūṛṝḷḹṃḥṭḍṇśṣñṅ]/i;
 
 const MAX_TERMS = 8;
@@ -107,7 +136,7 @@ function hintKeys(question) {
 
 // IAST terms for the English words of a question (up to 8, space separated). Same result shape as before: a string.
 export function iastHints(question) {
-  const out = [];
+  const out = termsIn(question).flatMap((term) => term.iast);
   for (const key of hintKeys(question)) {
     for (const term of IAST_HINTS[key].split(" ")) if (term && !out.includes(term)) out.push(term);
   }
@@ -212,6 +241,8 @@ export function classicalOnTopic(question, refs) {
 // "What is Brahma Muhurta?" then shows only verses with brāhme muhūrta, not ones that only share a word like "is".
 export function keepOnTopicVerses(question, result) {
   const refs = Array.isArray(result?.classical_refs) ? result.classical_refs : [];
+  const topic = chapterTopic(question);
+  if (topic) return refs.length ? { ...result, classical_refs: refs.filter((ref) => fromTopicChapter(topic, ref)) } : result;
   const stem = (t) => fold(t).slice(0, 6);
   const phraseStem = (t) => fold(t).slice(0, 5);   // brāhme / brāhma, muhūrta / muhūrte: sandhi changes the ending
   // A two-word name ("brahma muhurta" → brāhme muhūrta) needs both words in the verse; "muhur" alone is a common word.

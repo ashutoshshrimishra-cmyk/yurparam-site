@@ -27,11 +27,19 @@ export function pubmedQuery(terms, { reviewsOnly = true } = {}) {
   return `(${topic}) AND humans[mh] AND english[la] AND hasabstract${reviewsOnly ? ` AND ${kinds}` : ""}`;
 }
 
+// PubMed takes 3 requests a second without a key; one that comes too soon (429) is sent once more after a short wait.
+async function politeFetch(fetchImpl, url, options) {
+  const response = await fetchImpl(url, options);
+  if (response.status !== 429) return response;
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+  return fetchImpl(url, options);
+}
+
 async function getJson(fetchImpl, url, ms) {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), ms);
   try {
-    const response = await fetchImpl(url, { signal: stop.signal, headers: { Accept: "application/json" } });
+    const response = await politeFetch(fetchImpl, url, { signal: stop.signal, headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error(`PubMed HTTP ${response.status}`);
     return await response.json();
   } finally { clearTimeout(timer); }
@@ -40,7 +48,7 @@ async function getText(fetchImpl, url, ms) {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), ms);
   try {
-    const response = await fetchImpl(url, { signal: stop.signal });
+    const response = await politeFetch(fetchImpl, url, { signal: stop.signal });
     if (!response.ok) throw new Error(`PubMed HTTP ${response.status}`);
     return await response.text();
   } finally { clearTimeout(timer); }
@@ -80,14 +88,14 @@ export function studiesFromSummary(summary, ids) {
 }
 
 // Up to `max` studies with short abstracts, or [] (never throws). `ms` is the time for each call.
-export async function searchPubmed(question, { fetchImpl = globalThis.fetch, max = 3, ms = 8000, logger = console } = {}) {
+export async function searchPubmed(question, { fetchImpl = globalThis.fetch, max = 3, ms = 8000, logger = console, topicQuery = "" } = {}) {
   const terms = pubmedTerms(question);
-  if (!terms.length) return { studies: [], findings: [], query: "" };
+  if (!terms.length && !topicQuery) return { studies: [], findings: [], query: "" };
   try {
-    let query = pubmedQuery(terms);
+    let query = topicQuery || pubmedQuery(terms);
     const search = async (q) => getJson(fetchImpl, `${EUTILS}/esearch.fcgi?db=pubmed&retmode=json&sort=relevance&retmax=${max}&tool=${TOOL}&term=${encodeURIComponent(q)}`, ms);
     let ids = ((await search(query)).esearchresult || {}).idlist || [];
-    if (!ids.length) { query = pubmedQuery(terms, { reviewsOnly: false }); ids = ((await search(query)).esearchresult || {}).idlist || []; }
+    if (!ids.length && terms.length) { query = pubmedQuery(terms, { reviewsOnly: false }); ids = ((await search(query)).esearchresult || {}).idlist || []; }
     ids = ids.filter((id) => /^\d{1,9}$/.test(id)).slice(0, max);
     if (!ids.length) return { studies: [], findings: [], query };
     const [summary, xml] = await Promise.all([

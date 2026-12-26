@@ -2,6 +2,7 @@
 // is busy, the reader's prakriti and age group, and what to show when nothing is found.
 
 import { HINGLISH_FILLER, englishTokens } from "./lanes.mjs";
+import { termsIn } from "./terms.mjs";
 
 // English words that mean the same topic. A study is kept when its title has the question's word or one of these.
 const SAME_TOPIC = {
@@ -10,6 +11,7 @@ const SAME_TOPIC = {
   stress: ["stress", "anxiety", "cortisol"],
   anxiety: ["stress", "anxiety"],
   digestion: ["digest", "gastro", "bowel", "gut", "dyspeps"],
+  ritucharya: ["rituch", "rituca", "rutuch", "season"],
   routine: ["routine", "dinacharya", "lifestyle"],
   diet: ["diet", "food", "nutrition"],
   memory: ["memory", "cognit"],
@@ -56,8 +58,8 @@ const SAME_TOPIC = {
   kabz: ["constip", "bowel"],
   methi: ["fenugr", "trigon"],
   fenugreek: ["fenugr", "trigon"],
-  dincharya: ["routine", "lifestyle", "dinach"],
-  dinacharya: ["routine", "lifestyle", "dinach"],
+  // Studies write dinacharya or dinacarya, or name one of its practices.
+  dinacharya: ["routine", "lifestyle", "dinach", "dinacar", "abhyanga", "gandusha", "oil pulling", "tongue scraping", "tooth brushing"],
   // Brahma Muhurta: studies call it early rising, wake time or chronotype.
   muhurt: ["muhurt", "chrono", "circad", "waking", "wake", "awaken", "sunris"],
   neend: ["sleep", "insomnia"]
@@ -71,7 +73,9 @@ const NOT_TOPIC = new Set(["ayurveda", "ayurvedic", "say", "says", "tell", "abou
   "kaise", "kaisa", "kaisi", "kab", "kyon", "kyun", "kyu", "batao", "bataiye", "bare", "baare", "mein", "aur", "liye", "kuch",
   "koi", "karta", "karte", "karne", "sakte", "chahiye", "wala", "wale", "ayurved", "problem", "problems",
   // A count names no topic: "the three doshas" must not keep a paper whose title merely says "three".
-  "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "ek", "do", "teen", "char", "paanch"]);
+  "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "ek", "do", "teen", "char", "paanch",
+  // The kind of evidence asked for is not the topic: "Dinacharya clinical trial" must not keep every clinical trial.
+  "clinical", "trial", "trials", "study", "studies", "research", "review", "reviews", "paper", "papers", "human", "humans", "daily"]);
 
 // A stem is matched as a prefix of a word in the title, so a shorter stem matches more, never less. Cutting at six
 // characters let a six-letter plural through whole: "doshas" kept its s and stopped matching the very paper it names
@@ -93,6 +97,8 @@ export function topicStems(question) {
       if (word.startsWith(key) || key.startsWith(word)) words.forEach((w) => out.add(stem(w)));
     }
   }
+  // Studies name the topic their own way ("arsha" is in papers on haemorrhoids).
+  for (const term of termsIn(question)) [...term.names, ...term.modern].filter((w) => w.length > 2).forEach((w) => out.add(w.includes(" ") ? w : stem(w)));
   return [...out];
 }
 
@@ -330,7 +336,8 @@ export function wantsDepth(question) {
 }
 
 // Common typing slips, fixed before the search and the model see the question ("what is blod explan in detailsa").
-const TYPOS = { blod: "blood", bload: "blood", bllod: "blood", explan: "explain", explian: "explain", expalin: "explain", eplain: "explain",
+const TYPOS = { dincharya: "dinacharya", dincharaya: "dinacharya", dinacharaya: "dinacharya", dinchariya: "dinacharya", dinchrya: "dinacharya",
+  dinacharia: "dinacharya", reserch: "research", resarch: "research", topis: "topics", blod: "blood", bload: "blood", bllod: "blood", explan: "explain", explian: "explain", expalin: "explain", eplain: "explain",
   detailsa: "details", detials: "details", deatils: "details", detial: "detail", deatil: "detail", detal: "detail", slep: "sleep", sleeep: "sleep",
   digesion: "digestion", digstion: "digestion", ayurvda: "ayurveda", ayurvea: "ayurveda", aurveda: "ayurveda", ayurvedha: "ayurveda",
   turmaric: "turmeric", tumeric: "turmeric", immunty: "immunity", imunity: "immunity", stres: "stress", anxeity: "anxiety", diabtes: "diabetes" };
