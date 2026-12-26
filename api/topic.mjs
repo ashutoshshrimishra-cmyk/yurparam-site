@@ -2,6 +2,7 @@
 // is busy, the reader's prakriti and age group, and what to show when nothing is found.
 
 import { HINGLISH_FILLER, englishTokens } from "./lanes.mjs";
+import { termsIn } from "./terms.mjs";
 
 // English words that mean the same topic. A study is kept when its title has the question's word or one of these.
 const SAME_TOPIC = {
@@ -10,6 +11,7 @@ const SAME_TOPIC = {
   stress: ["stress", "anxiety", "cortisol"],
   anxiety: ["stress", "anxiety"],
   digestion: ["digest", "gastro", "bowel", "gut", "dyspeps"],
+  ritucharya: ["rituch", "rituca", "rutuch", "season"],
   routine: ["routine", "dinacharya", "lifestyle"],
   diet: ["diet", "food", "nutrition"],
   memory: ["memory", "cognit"],
@@ -95,6 +97,8 @@ export function topicStems(question) {
       if (word.startsWith(key) || key.startsWith(word)) words.forEach((w) => out.add(stem(w)));
     }
   }
+  // Studies name the topic their own way ("arsha" is in papers on haemorrhoids).
+  for (const term of termsIn(question)) [...term.names, ...term.modern].filter((w) => w.length > 2).forEach((w) => out.add(w.includes(" ") ? w : stem(w)));
   return [...out];
 }
 
