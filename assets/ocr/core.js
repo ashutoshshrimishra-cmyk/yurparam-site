@@ -80,6 +80,23 @@
     return Math.round(best * 10) / 10;
   }
 
+  // True when the page has two or more columns: a white strip runs down the middle with print on both sides of it.
+  function columns(g, w, h) {
+    var X = 240, Y = 60, ink = new Uint16Array(X * Y), x, y, strip = 0, best = 0;
+    for (y = 0; y < h; y += 2) for (x = 0; x < w; x += 2) if (g[y * w + x] < 128) ink[Math.min(Y - 1, Math.floor(y * Y / h)) * X + Math.min(X - 1, Math.floor(x * X / w))]++;
+    var some = (w / X) * (h / Y) / 4 * 0.05;
+    for (x = X * 0.25; x < X * 0.75; x++) {
+      var both = 0, clear = 0;
+      for (y = 0; y < Y; y++) {
+        var left = 0, right = 0;
+        for (var k = 1; k <= 28; k++) { if (ink[y * X + x - k] > some) left++; if (ink[y * X + x + k] > some) right++; }
+        if (left > 10 && right > 10) { both++; if (ink[y * X + x] <= some) clear++; }
+      }
+      strip = both > Y * 0.25 && clear > both * 0.92 ? strip + 1 : 0; best = Math.max(best, strip);
+    }
+    return best >= 3;
+  }
+
   /* ---------- text ---------- */
   var NAGARI = /[\u0900-\u097f]/, DIGITS = "०१२३४५६७८९";
   function tidy(text) {
@@ -259,7 +276,7 @@
 
   /* ---------- which words to look at ---------- */
   // Confidence below which a word is doubtful, set on scanned pages with known text (docs/SANSKRIT_OCR.md).
-  var SURE = { unknown: 97, known: 80, number: 50 };
+  var SURE = { unknown: 97, known: 85, number: 50 };
   // A word is doubtful when its letters cannot stand together, when the model was unsure, or when no text has it.
   // A word that agrees with the verse printed on the page is not doubtful.
   function check(page, lib) {
@@ -347,5 +364,5 @@
     return new Blob(parts, { type: "application/pdf" });
   }
 
-  return { keyChars: keyChars, toGray: toGray, evenLight: evenLight, textHeight: textHeight, skewAngle: skewAngle, tidy: tidy, toNumber: toNumber, keyOf: keyOf, fold: fold, distance: distance, broken: broken, Library: Library, structure: structure, check: check, SURE: SURE, searchablePdf: searchablePdf, isNagari: function (s) { return NAGARI.test(s); } };
+  return { keyChars: keyChars, toGray: toGray, evenLight: evenLight, textHeight: textHeight, skewAngle: skewAngle, columns: columns, tidy: tidy, toNumber: toNumber, keyOf: keyOf, fold: fold, distance: distance, broken: broken, Library: Library, structure: structure, check: check, SURE: SURE, searchablePdf: searchablePdf, isNagari: function (s) { return NAGARI.test(s); } };
 });
