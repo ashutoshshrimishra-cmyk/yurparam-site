@@ -122,9 +122,10 @@ export function mainTerms(question) {
 }
 
 // PubMed: studies that use the Ayurvedic name, or Ayurveda studies on the modern name. Two topics must both be there.
-export function termsPubmed(terms, { trials = false } = {}) {
+// With title: only papers that name the topic in their title, which are the ones about it.
+export function termsPubmed(terms, { trials = false, title = false } = {}) {
   if (!terms.length) return "";
-  const quote = (word) => (word.includes(" ") ? `"${word}"[tiab]` : `${word}${/^(diabet|obes|rejuven|hemorrhoid|haemorrhoid)$/.test(word) ? "*" : ""}[tiab]`);
+  const quote = (word) => (word.includes(" ") ? `"${word}"` : `${word}${/^(diabet|obes|rejuven|hemorrhoid|haemorrhoid)$/.test(word) ? "*" : ""}`) + (title ? "[ti]" : "[tiab]");
   const any = (list) => `(${[...new Set(list)].map(quote).join(" OR ")})`;
   const topics = terms.slice(0, 2).map((term) => any([...term.names.filter((n) => n.length > 4), ...term.modern].slice(0, 9)));
   if (topics.some((topic) => topic === "()")) return "";

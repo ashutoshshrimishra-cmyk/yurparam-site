@@ -435,6 +435,10 @@
   function claimsFirst(sentence) {
     return /\b(first|earliest|oldest|originally)\b/i.test(sentence) && /\b(texts?|treatises?|samhitas?|books?|classics?|authors?|nidanam?|caraka|charaka|sushruta|suśruta|vagbhata|madhava)\b/i.test(sentence.normalize("NFD").replace(/\p{M}/gu, ""));
   }
+  // "This has not been studied" with no source is not a finding either: the directions say it from what a search returned.
+  function claimsGap(sentence) {
+    return !/\[\d/.test(sentence) && /\b(?:not|never|yet to|hardly|scarcely) (?:yet )?(?:been |be )?(?:fully |well |adequately |extensively )?(?:studied|explored|investigated|researched)\b|\b(?:area|areas|subject) of (?:ongoing|further|future|current) (?:research|study|investigation)\b|\b(?:further|more) (?:research|studies) (?:is|are) (?:needed|required)\b/i.test(sentence);
+  }
   function asksFirst(question) {
     return /\b(which|what|who|kis|kaun)\b/i.test(question || "") && claimsFirst(question || "");
   }
@@ -541,7 +545,7 @@
       .replace(/\s*\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g, (all, inner) => (inner.split(/\s*[,–-]\s*/).some((n) => byNumber.has(Number(n))) ? all : ""))
       .replace(/\s+([.,;:!?])/g, "$1");
     // Split into sentences; a "sentence" that is only a number ("0.") is model noise and is dropped.
-    const sentences = (tidy ? tidy.split(/(?<=[.!?])\s+(?=[A-Z\[(\d])/) : []).filter((s) => !/^\W*\d{1,3}\W*$/.test(s) && !claimsFirst(s));
+    const sentences = (tidy ? tidy.split(/(?<=[.!?])\s+(?=[A-Z\[(\d])/) : []).filter((s) => !/^\W*\d{1,3}\W*$/.test(s) && !claimsFirst(s) && !claimsGap(s));
     const citesStudy = (s) => (s.match(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g) || []).some((m) => m.slice(1, -1).split(/\s*[,–-]\s*/)
       .some((n) => (byNumber.get(Number(n)) || {}).kind === "study"));
     const ayurveda = sentences.filter((s) => !citesStudy(s));
@@ -650,7 +654,7 @@
         const go = document.createElement("button");
         go.type = "button";
         go.textContent = "Explore this direction";
-        go.addEventListener("click", () => submitChatQuestion(`What is known about ${term.plain}, and what has not been studied yet?`));
+        go.addEventListener("click", () => submitChatQuestion(`What do the classical texts and studies say about ${term.plain}?`));
         card.append(name, line, go);
         bubble.append(card);
       });
@@ -1826,10 +1830,12 @@
       const studies = found.sources || [], verses = found.classical_refs || [];
       const strong = studies.find((s) => /^(rct|meta_analysis|systematic_review)$/.test(s.study_type || "") || /randomi[sz]ed|systematic review|meta-analys/i.test(s.title || ""));
       const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-      const basis = `${count(verses.length, "classical passage", "classical passages")} and ${count(studies.length, "study", "studies")} found in this search.`;
+      const basis = `${count(verses.length, "classical passage", "classical passages")} and ${count(studies.length, "study", "studies")} found, by this name or a near modern word.`;
+      const aside = found.search_stats?.studies_off_topic || 0;
       let ask;
       if (strong) ask = `A stronger study is already there (${strong.year || "year not given"}). Open question: does its result hold in another group or centre?`;
       else if (studies.length) ask = "None of these is a randomised trial or a pooled review. Open question: would a controlled study show the same?";
+      else if (aside) ask = `${count(aside, "paper mentions", "papers mention")} it without being about it. Open question: what would a study on ${term.iast} itself measure?`;
       else if (verses.length) ask = `The texts speak of it, and no study turned up here. Open question: how could ${term.iast} be defined and measured in people?`;
       else ask = "Nothing turned up here. Try its other spellings before calling it a gap.";
       return { term, text: `${basis} ${ask}` };

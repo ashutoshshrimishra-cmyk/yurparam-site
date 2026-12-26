@@ -950,7 +950,7 @@ export function createChatHandler({
         const listed = termsIn(searchFor);
         const thin = listed.length > 0 && (checked.sources || []).length < 4;
         if (sides.modern && !checked.emergency && (!(checked.sources || []).length || topic || thin) && !switchOff(env, "AYURPARAM_PUBMED_FALLBACK") && left() > 15_000) {
-          const pubmed = await searchPubmed(searchFor, { fetchImpl, topicQuery: topic?.pubmed || termsPubmed(mainTerms(searchFor), { trials: /\btrials?\b/i.test(searchFor) }), max: topic ? 20 : listed.length ? 10 : wantsDepth(question) ? 5 : 3, ms: Math.min(8000, Math.floor((left() - 10_000) / 2)), logger });
+          const pubmed = await searchPubmed(searchFor, { fetchImpl, topicQuery: topic?.pubmed || termsPubmed(mainTerms(searchFor), { trials: /\btrials?\b/i.test(searchFor) }), titleQuery: topic ? "" : termsPubmed(mainTerms(searchFor), { trials: /\btrials?\b/i.test(searchFor), title: true }), max: topic ? 20 : listed.length ? 10 : wantsDepth(question) ? 5 : 3, ms: Math.min(8000, Math.floor((left() - 10_000) / 2)), logger });
           if (pubmed.studies.length) {
             logger.info?.(`PubMed search: ${pubmed.query} -> ${pubmed.studies.length} studies`);
             // Through the same topic check as the index lane. PubMed ranks by its own relevance, which answered "Agni?"
