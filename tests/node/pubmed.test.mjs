@@ -16,7 +16,7 @@ describe("PubMed fallback", () => {
     assert.deepEqual(pubmedTerms("Ashwagandha ke kya fayde hain?"), ["ashwagandha"]);
     assert.deepEqual(pubmedTerms("Haldi aur dard"), ["turmeric", "pain"]);
     assert.deepEqual(pubmedTerms("What does Brahma Muhurta mean?"), ["chronotype", "circadian", "wake time"]);
-    assert.match(pubmedQuery(["sleep"]), /^\(sleep\[tiab\]\) AND humans\[mh\] AND english\[la\] AND hasabstract AND \(systematic review\[pt\]/);
+    assert.match(pubmedQuery(["sleep"]), /^\(\(sleep\[tiab\] OR sleeps\[tiab\]\)\) AND humans\[mh\] AND english\[la\] AND hasabstract AND \(systematic review\[pt\]/);
   });
 
   it("reads authors, year, journal, DOI, type and abstracts from the answers", () => {
@@ -43,5 +43,30 @@ describe("PubMed fallback", () => {
     assert.ok(urls.every((u) => u.startsWith("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/") && !/email|ayurveda|good/i.test(decodeURIComponent(u))));
     const failed = await searchPubmed("good sleep", { fetchImpl: async () => { throw new Error("down"); }, logger: { warn() {} } });
     assert.deepEqual(failed.studies, []);
+  });
+});
+
+describe("the reader's plural does not decide which papers exist", () => {
+  // Live: "What are the three doshas in Ayurveda?" asked PubMed for three[tiab] AND doshas[tiab], so every paper also
+  // had to contain the word "three". What came back changed between two calls a few minutes apart, and the paper named
+  // "Development of a reliable Dosha self-assessment questionnaire" was in one and not the other.
+  it("does not send a count as a search term", () => {
+    assert.deepEqual(pubmedTerms("What are the three doshas in Ayurveda?"), ["doshas"]);
+    assert.deepEqual(pubmedTerms("What are the five types of Vata?"), ["types", "vata"]);
+  });
+
+  it("asks for both the singular and the plural, because [tiab] does not stem", () => {
+    assert.match(pubmedQuery(["doshas"]), /\(doshas\[tiab\] OR dosha\[tiab\]\)/);
+    assert.match(pubmedQuery(["dosha"]), /\(dosha\[tiab\] OR doshas\[tiab\]\)/);
+  });
+
+  it("leaves a short word that ends in s alone", () => {
+    // ojas is not a plural; oja[tiab] is no word.
+    assert.match(pubmedQuery(["ojas"]), /^\(ojas\[tiab\]\) AND/);
+    assert.ok(!pubmedQuery(["ojas"]).includes("oja[tiab]"));
+  });
+
+  it("keeps a phrase as a phrase", () => {
+    assert.match(pubmedQuery(["wake time"]), /^\("wake time"\[tiab\]\) AND/);
   });
 });
