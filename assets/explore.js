@@ -1760,7 +1760,8 @@
       askAnswerDialog.close();
     } catch (error) {
       console.error("AyurParam search request failed", error);
-      askAnswerContent.textContent = "I could not get a response right now. Please try again in a little while.";
+      askAnswerContent.textContent = "The search did not answer this time. You can ask again in a minute, or use these searches now.";
+      lookNext(askAnswerContent, projectTitle(question));
       askAnswerDialog.classList.remove("is-loading");
     } finally {
       window.clearInterval(progressTimer);
