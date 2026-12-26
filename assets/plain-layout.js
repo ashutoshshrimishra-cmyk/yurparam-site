@@ -222,6 +222,10 @@
   function gapRows(d) {
     var hasStudies = retrievedCount(d, "sources") > 0, hasVerses = retrievedCount(d, "classical_refs") > 0;
     if (!hasStudies && !hasVerses) return [];
+    var whole = W.__lastResearch || {};
+    var hasStrong = arr(d.sources).concat(arr(whole.sources)).some(function (s) {
+      return s && (/^(rct|meta_analysis|systematic_review)$/.test(str(s.study_type)) || /randomi[sz]ed|meta-analys|systematic review/i.test(str(s.title)));
+    });
     var raw = arr(d.gaps).map(function (g) { return { text: str(g), rule: null }; })
       .concat(arr(d.gap_candidates).map(function (c) { return { text: str(c && c.statement), rule: c || null }; }));
     var out = [];
@@ -234,6 +238,8 @@
           var about = GAP_WORDS[i][2];
           if (about === "classical" && hasVerses) return;
           if (about === "studies" && !hasStudies) return;
+          // Never "no randomised trial" above a list that holds one.
+          if (i === 0 && hasStrong) return;
           keep(GAP_WORDS[i][1], item.rule);
           return;
         }

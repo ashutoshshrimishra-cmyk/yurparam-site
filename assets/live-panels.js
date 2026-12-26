@@ -166,7 +166,7 @@
     if (rs) {
       var h = rs.querySelector("h1,h2,h3"), p2 = rs.querySelector("p");
       if (h) h.textContent = "Modern research appears here";
-      if (p2) p2.textContent = "No study has been retrieved yet. Ask a question below.";
+      if (p2) p2.textContent = "No study has been retrieved yet. Ask a question first.";
     }
     drop(q1(".card-heading--research small"));
     resetList(q1("#research-view .check-list"), "Findings appear after you ask a question.");

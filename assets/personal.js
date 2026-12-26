@@ -2,7 +2,7 @@
    Everything stays in this browser (localStorage). Nothing is sent to any server. */
 (function () {
   "use strict";
-  var NS = "anv1.", HALF = 7 * 864e5, TTL = 6 * 36e5, CMAX = 12, CV = "c1j";
+  var NS = "anv1.", HALF = 7 * 864e5, TTL = 6 * 36e5, CMAX = 12, CV = "c1k";
 
   function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
   function T(id, label, q, area, keys, rel) {
@@ -12,7 +12,7 @@
   /* Curated topic map (candidate list, needs expert review). Used only to suggest what to explore. */
   var LEX = [
     T("nidra", "Nidra (sleep)", "Nidra sleep Ayurveda research", "Sleep & Circadian Health", ["nidra", "sleep", "insomnia", "anidra", "circadian", "chronotype", "निद्रा", "नींद"], ["dinacharya", "manas", "ritucharya"]),
-    T("dinacharya", "Dinacharya (daily routine)", "Dinacharya daily routine Ayurveda", "Lifestyle & Dinacharya", ["dinacharya", "dinacarya", "daily routine", "brahma muhurta", "दिनचर्या"], ["nidra", "ahara", "yoga"]),
+    T("dinacharya", "Dinacharya (daily routine)", "Dinacharya daily routine Ayurveda", "Lifestyle & Dinacharya", ["dinacharya", "dinacarya", "daily routine", "दिनचर्या"], ["nidra", "ahara", "yoga"]),
     T("ritucharya", "Ritucharya (seasonal regimen)", "Ritucharya seasonal regimen Ayurveda", "Lifestyle & Dinacharya", ["ritucharya", "rtucarya", "seasonal", "ऋतुचर्या"], ["dinacharya", "agni", "panchakarma"]),
     T("panchakarma", "Panchakarma", "Panchakarma therapy benefits", "Preventive Health", ["panchakarma", "pancakarma", "vamana", "virechana", "basti", "पंचकर्म"], ["agni", "rasayana", "ritucharya"]),
     T("agni", "Agni (digestion, metabolism)", "Agni digestion metabolism Ayurveda", "Preventive Health", ["agni", "digestion", "digestive", "metabolism", "अग्नि"], ["ahara", "panchakarma", "dosha"]),
@@ -26,6 +26,8 @@
     T("shvasa", "Shvasa (breathing, asthma)", "Tamaka shvasa asthma Ayurveda", "Others", ["shvasa", "svasa", "asthma", "breathing", "respiratory", "श्वास", "दमा"], ["nidra", "ahara"]),
     T("amavata", "Amavata (joint disease)", "What is Amavata?", "Others", ["amavata", "aamavata", "आमवात"], ["agni", "ahara"]),
     T("madhumeha", "Madhumeha (Prameha)", "What is Madhumeha?", "Preventive Health", ["madhumeha", "prameha", "मधुमेह", "प्रमेह"], ["ahara", "agni"]),
+    T("brahma", "Brahma Muhurta (early rising)", "What does Brahma Muhurta mean?", "Sleep & Circadian Health", ["brahma muhurta", "early rising", "ब्रह्म मुहूर्त"], ["dinacharya", "nidra"]),
+    T("clock", "Sleep timing and body clock", "What do modern studies say about sleep timing and the circadian rhythm?", "Sleep & Circadian Health", ["sleep timing", "body clock"], ["nidra", "brahma"]),
     T("kushtha", "Kushtha (skin disease)", "What is Kushtha in Ayurveda?", "Skin Health", ["kushtha", "kustha", "psoriasis", "eczema", "कुष्ठ"], ["tvak", "panchakarma"]),
     T("abhyanga", "Abhyanga (oil massage)", "What is Abhyanga?", "Skin Health", ["abhyanga", "oil massage", "अभ्यंग"], ["dinacharya", "tvak"])
   ];
@@ -292,7 +294,7 @@
   }
 
   // What the chat uses: ideas from this reader's own favourites and questions, saving an answer, and the topic's star.
-  function topicOf(text) { var low = String(text || "").toLowerCase(); var hits = LEX.filter(function (L) { return L.re.test(low); }); return hits.filter(function (L) { return /^(amavata|madhumeha|kushtha|abhyanga)$/.test(L.id); })[0] || hits[0] || null; }
+  function topicOf(text) { var low = String(text || "").toLowerCase(); var hits = LEX.filter(function (L) { return L.re.test(low); }); return hits.filter(function (L) { return /^(amavata|madhumeha|kushtha|abhyanga|brahma|clock)$/.test(L.id); })[0] || hits[0] || null; }
   window.anvPersonal = {
     ideas: function () {
       var now = Date.now(), t = load(uid() + ".topics", {}), out = [], last = recent()[0];
