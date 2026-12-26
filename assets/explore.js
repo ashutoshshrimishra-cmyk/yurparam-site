@@ -648,7 +648,7 @@
     if (/review|roadmap|overview/.test(title) || type === "review") return "Review";
     if (/randomi[sz]ed|controlled trial|\brct\b/.test(title) || /rct|randomized/.test(type)) return "Randomised trial";
     if (/cross[- ]sectional|survey|questionnaire|knowledge,? attitude/.test(title)) return "Survey";
-    if (/trial|clinical study|pilot|feasibility|open[- ]label|observational/.test(title) || /trial|clinical/.test(type)) return "Clinical study";
+    if (/trial|clinical (?:study|evaluation|efficacy)|pilot|feasibility|open[- ]label|observational/.test(title) || /trial|clinical/.test(type)) return "Clinical study";
     if (/case report|case series/.test(title) || /case/.test(type)) return "Case report";
     if (/\brats?\b|\bmice\b|in vitro|in vivo|animal/.test(title)) return "Laboratory study";
     return "Study";
