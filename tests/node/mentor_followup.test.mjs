@@ -62,3 +62,9 @@ test("a named paper or text with its listed number is kept", () => {
   assert.match(tidyMentorText("Sharma et al. (2018) measured sleep timing in adults [1].", input), /Sharma/);
   assert.match(tidyMentorText("The Charaka Samhita describes eating in proper measure [2].", input), /Charaka/);
 });
+
+test("a gap that a listed paper has already studied is dropped", () => {
+  const input = { ...empty, step: "gaps", studies: [{ title: "The effect of oil pulling with coconut oil to improve dental hygiene and oral health: A systematic review", relevance: "B" }] };
+  assert.equal(tidyMentorText("Gap 1: The effect of oil pulling with coconut oil on dental hygiene and oral health has not been tested.", input), "");
+  assert.match(tidyMentorText("Gap 1: Whether a full routine improves sleep over months has not been measured.", input), /sleep over months/);
+});

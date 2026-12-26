@@ -16,7 +16,7 @@ const MAX_CONTEXT = 3000;
 export const STEPS = ["concept", "gaps", "connections", "topics", "roadmap", "verdict", "explain", "answer"];
 const MAX_MEMORY = 2000;
 // How many sentences each step may keep: enough for its parts, and no long run-on text.
-const MAX_SENTENCES = { concept: 8, gaps: 15, connections: 8, topics: 18, roadmap: 16, verdict: 6, explain: 10, answer: 12 };
+const MAX_SENTENCES = { concept: 8, gaps: 15, connections: 4, topics: 18, roadmap: 16, verdict: 6, explain: 10, answer: 12 };
 
 const str = (value, max) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "");
 const int = (value) => (Number.isInteger(value) ? value : null);
@@ -162,7 +162,7 @@ const wordsOf = (text) => new Set(String(text).toLowerCase().replace(/\[\d+\]/g,
 const overlap = (a, b) => (a.size ? [...a].filter((w) => b.has(w)).length / a.size : 0);
 
 export function tidyMentorText(raw, input) {
-  let flat = String(raw ?? "").replace(/\r/g, "").replace(/[ \t]+/g, " ").trim();
+  let flat = String(raw ?? "").replace(/\r/g, "").replace(/\*\*/g, "").replace(/[ \t]+/g, " ").trim();
   if (!flat) return "";
   const junk = flat.search(/\s0{5,}(?:\s|$)|\b\d{1,2}:\d{2}:\d{2}\.\d/);
   if (junk > 0) flat = flat.slice(0, junk).trim();
@@ -183,6 +183,10 @@ export function tidyMentorText(raw, input) {
   const pieces = flat.replace(new RegExp(`\\s*\\b(${LABELS})`, "g"), "\n$1").split(/(?<=[.!?।])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
   // The model was cut off mid-sentence: the unfinished end goes.
   if (pieces.length > 1 && !/[.!?।)\]:]$/.test(pieces[pieces.length - 1])) pieces.pop();
+  // "Oil pulling with coconut oil has not been tested" is false when a listed paper is about exactly that.
+  const titles = input.studies.map((s) => wordsOf(s.title));
+  const deniesListed = (body, words) => input.step === "gaps" && /\b(?:not|never|no|lack\w*|yet to|unexplored|untested)\b/i.test(body)
+    && titles.some((t) => [...words].filter((w) => t.has(w)).length >= 3);
   const kept = [];
   const keptWords = [];
   const limit = MAX_SENTENCES[input.step] || 10;
@@ -205,8 +209,9 @@ export function tidyMentorText(raw, input) {
       || (label && /^C[.\u2024] Supported:/.test(label[1]) && !/none of the studies/i.test(body) && !cites.some((n) => evidence.has(n)));
     const words = wordsOf(body);
     const echo = words.size >= 4 && contextSentences.some((c) => overlap(words, c) >= 0.7);
+    const denied = deniesListed(body, words);
     const repeat = words.size >= 3 && keptWords.some((w) => overlap(words, w) >= 0.6);
-    if (bad || echo || repeat || !body) {
+    if (bad || echo || denied || repeat || !body) {
       number = "";   // the list number belonged to the dropped sentence
       if (label && !kept.includes(label[1])) {
         kept.push(/^C[.\u2024] Supported:/.test(label[1]) ? "C. Supported: none of the studies found tests this yet." : label[1]);
