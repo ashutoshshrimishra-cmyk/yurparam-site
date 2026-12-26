@@ -24,6 +24,14 @@ describe("plain-layout: research gap lines", () => {
     assert.deepEqual(w.__plainLayout.plainGaps(payload), [], "an empty search shows no gap card");
   });
 
+  it("never says that no randomised trial exists above a list that holds one", () => {
+    const w = load();
+    const gaps = ["None of the retrieved studies is a randomised controlled trial."];
+    const trial = { number: 1, title: "TEST an open labeled randomized trial", year: 2019, study_type: "rct" };
+    assert.deepEqual(w.__plainLayout.plainGaps({ sources: [trial], classical_refs: [], gaps }), []);
+    assert.equal(w.__plainLayout.plainGaps({ sources: [study(1)], classical_refs: [], gaps }).length, 1);
+  });
+
   it("a filter that hides every study must not make the page claim none was found", () => {
     /* assets/filters.js hands this renderer a copy with sources/findings/classical_refs filtered and gaps left
        untouched. Counting the copy made the card state that no study exists for a question that retrieved four. */
