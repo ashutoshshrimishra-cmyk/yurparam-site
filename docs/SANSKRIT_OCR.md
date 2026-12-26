@@ -10,7 +10,7 @@ IndexedDB on that device. The chat uses the same engine when the server's OCR do
 2. **Read**: tesseract.js with our model, `assets/ocr/anv.traineddata.gz`.
 3. **Check** (`core.js` `check`): a word is marked when its letters cannot stand together, when it is in no word list and
    cannot be made of known words, or when the model was unsure. Verses of the Carakasaṃhitā, Aṣṭāṅgahṛdaya and
-   Suśrutasaṃhitā are recognised; a word that agrees with the verse is not marked, a word that differs is.
+   Suśrutasaṃhitā are recognised, and a verse number out of order is marked; a word that agrees with the verse is not marked, a word that differs is.
    Nothing is corrected by itself: editions differ.
 4. **Correct** (`reader.js`): the word is shown cut out of the scan with suggestions; one correction can be used in the whole
    book, and letter mix-ups learned in a book come first in its suggestions.

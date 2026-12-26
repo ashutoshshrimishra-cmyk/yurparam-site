@@ -125,7 +125,18 @@
     if (!page) return;
     if (there) { imageUrl = URL.createObjectURL(page.image); $("scan").src = imageUrl; $("scan").alt = "Scan of page " + n; }
     $("f-page").value = page.info.page || ""; $("f-section").value = page.info.section || ""; $("f-chapter").value = page.info.chapter || "";
+    pageHint();
     paint();
+  }
+  // Printed page numbers run with the scans: when most other pages agree on the distance and this one does not, say so.
+  async function pageHint() {
+    var here = page, count = {}, best = null, hint = $("pageHint"); hint.hidden = true;
+    (await S.pages(book.id)).forEach(function (p) { var n = Number(p.info && p.info.page); if (n && p.n !== here.n) count[n - p.n] = (count[n - p.n] || 0) + 1; });
+    Object.keys(count).forEach(function (d) { if (best === null || count[d] > count[best]) best = d; });
+    if (here !== page || best === null || count[best] < 2) return;
+    var want = here.n + Number(best); if (want < 1 || String(want) === String(here.info.page)) return;
+    hint.textContent = "By the other pages: " + want + ". Use it"; hint.hidden = Boolean(here.checkedBy);
+    hint.onclick = async function () { here.info.page = $("f-page").value = String(want); hint.hidden = true; await S.savePage(here); };
   }
   var spans = [], boxes = [];
   function paint() {
@@ -155,7 +166,7 @@
   }
 
   /* ---------- correcting ---------- */
-  var WHY = { letters: "These letters cannot stand together in Devanagari.", unknown: "This word is not in the word list.", unclear: "The print is unclear here." };
+  var WHY = { number: "This number does not follow the verse numbers around it.", letters: "These letters cannot stand together in Devanagari.", unknown: "This word is not in the word list.", unclear: "The print is unclear here." };
   function openFix(k) {
     if (page.checkedBy) return;
     var w = words(page)[k]; if (!w) return;

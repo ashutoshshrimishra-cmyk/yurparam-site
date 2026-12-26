@@ -279,6 +279,23 @@
   var SURE = { unknown: 97, known: 85, number: 50 };
   // A word is doubtful when its letters cannot stand together, when the model was unsure, or when no text has it.
   // A word that agrees with the verse printed on the page is not doubtful.
+  // Verse numbers follow each other: one that breaks the order of its neighbours is doubtful. A jump that the next numbers
+  // keep to (a book that counts two verses as one) is left alone.
+  function verseOrder(words) {
+    var list = [];
+    words.forEach(function (w, i) {
+      var m = /^॥?([०-९]{1,4})॥?$/.exec(w.text), before = words[i - 1], after = words[i + 1];
+      if (m && (/॥$/.test(w.text) || after && /^॥/.test(after.text)) && (/^॥/.test(w.text) || before && /॥$/.test(before.text))) list.push({ w: w, n: toNumber(m[1]), digits: m[1] });
+    });
+    list.forEach(function (x, k) {
+      var a = list[k - 1], b = list[k + 1], c = list[k + 2], want = 0;
+      if (x.w.fixed) return;
+      if (a && b) { if (x.n !== a.n + 1 && x.n !== b.n - 1 && b.n === a.n + 2) want = a.n + 1; }
+      else if (a) { if (x.n !== a.n + 1 && list[k - 2] && a.n === list[k - 2].n + 1) want = a.n + 1; }
+      else if (b && c && b.n === c.n - 1 && x.n !== b.n - 1) want = b.n - 1;
+      if (want > 0) { x.w.doubt = "number"; x.w.other = { text: x.w.text.replace(x.digits, String(want).replace(/\d/g, function (d) { return DIGITS[d]; })), ref: "by the order of the verses" }; }
+    });
+  }
   function check(page, lib) {
     var words = [];
     page.lines.forEach(function (l) { l.words.forEach(function (w) { words.push(w); }); });
@@ -296,6 +313,7 @@
       else if (!known && w.conf < SURE.unknown) w.doubt = "unknown";
       else if (w.conf < SURE.known) w.doubt = "unclear";
     });
+    verseOrder(words);
     page.found = found.map(function (f) { return { ref: f.ref, work: f.work, same: f.same, first: f.first, last: f.last, text: f.text }; });
     return page;
   }

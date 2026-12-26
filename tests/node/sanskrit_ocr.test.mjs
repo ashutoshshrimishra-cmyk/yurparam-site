@@ -97,3 +97,12 @@ test("the reader page, its files and its licences are there, and the menu leads 
   const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
   for (const [, id] of read("assets/ocr/reader.js").matchAll(/\$\("([^"]+)"\)/g)) assert.ok(ids.has(id), id);
 });
+
+test("a verse number that breaks the order is marked with the number expected; a jump the book keeps to is not", () => {
+  const run = (...n) => page(n.map((x) => `ज्वरः ॥ ${x} ॥`).join("\n"));
+  const p = C.check(run("४५", "४६", "४४", "४८"), library), wrong = p.lines[2].words[2];
+  assert.equal(wrong.doubt, "number");
+  assert.equal(wrong.other.text, "४७");
+  assert.deepEqual(marked(C.check(run("४५", "४६", "४८", "४९"), library)), []);
+  assert.deepEqual(marked(C.check(run("१", "२", "३"), library)), []);
+});
