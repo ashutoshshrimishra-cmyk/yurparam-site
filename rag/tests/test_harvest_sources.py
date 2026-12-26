@@ -198,3 +198,114 @@ class TestRateLimits:
         items, _, note = harvest.fetch_classical(10, None)
         assert len(items) == 1
         assert "1 edition(s) did not download" in note and "gone" in note, "silence would read as 'not in the corpus'"
+
+
+class TestThingsNotPapers:
+    """The eight named sources hold compounds, diseases, trials, taxa and texts. They are stored as things, with the
+    identifier that is shared across sources deciding when two are one."""
+
+    def thing(self, **over):
+        base = {"name": "Curcumin", "external_id": "CID969516", "licence": "public domain"}
+        base.update(over)
+        return base
+
+    def test_the_same_compound_from_three_sources_is_one_compound(self, db):
+        key = "VFLDPWHFBUODDF-FCXRPNKRSA-N"
+        harvest.save_entity(db, "chembl", "compound", self.thing(inchikey=key, chembl_id="CHEMBL288104", formula="C21H20O6"), "https://ebi/x")
+        harvest.save_entity(db, "lotus", "compound", self.thing(inchikey=key), "https://lotus/y")
+        harvest.save_entity(db, "pubchem", "compound", self.thing(inchikey=key, cid="969516"), "https://ncbi/z")
+        assert db.execute("SELECT COUNT(*) FROM entities").fetchone()[0] == 1
+        seen = [r[0] for r in db.execute("SELECT source_id FROM entity_sources ORDER BY source_id")]
+        assert seen == ["chembl", "lotus", "pubchem"], "one compound, three citations"
+        assert db.execute("SELECT formula FROM entities").fetchone()[0] == "C21H20O6", "a field only one source knew is kept"
+
+    def test_the_inchikey_decides_before_a_source_accession(self):
+        # Two sources, two accessions, one InChIKey: the same substance.
+        a = harvest.entity_key("compound", {"inchikey": "ABC-1", "chembl_id": "CHEMBL1"})
+        b = harvest.entity_key("compound", {"inchikey": "abc-1", "cid": "999"})
+        assert a == b
+        # No InChIKey from either: the accession has to do, and two accessions are two records. That is the honest
+        # answer, not a guess that they are the same.
+        assert harvest.entity_key("compound", {"chembl_id": "CHEMBL1"}) != harvest.entity_key("compound", {"cid": "999"})
+
+    def test_everything_else_is_keyed_by_the_identifier_its_source_publishes(self):
+        assert harvest.entity_key("disease", {"external_id": "MONDO:0005015"}) == "disease:mondo:0005015"
+        assert harvest.entity_key("trial", {"external_id": "NCT04345549"}) == "trial:nct04345549"
+        assert harvest.entity_key("taxon", {"external_id": "txid159465"}) == "taxon:txid159465"
+        # A trial and a disease that happened to share a string are still two things.
+        assert harvest.entity_key("trial", {"external_id": "X"}) != harvest.entity_key("disease", {"external_id": "X"})
+
+    def test_a_second_run_holds_the_things_it_already_has(self, db):
+        for _ in range(2):
+            harvest.save_entity(db, "mondo", "disease", {"external_id": "MONDO:0005015", "name": "diabetes mellitus"}, "u")
+        assert db.execute("SELECT COUNT(*) FROM entities").fetchone()[0] == 1
+        assert db.execute("SELECT COUNT(*) FROM entity_sources").fetchone()[0] == 1
+
+    def test_all_eight_named_sources_are_registered_with_a_licence_and_docs(self):
+        named = {"open_targets", "mondo", "chembl", "lotus", "pubchem", "clinicaltrials_gov", "ncbi_taxonomy", "sarit"}
+        registered = {s["source_id"] for s in harvest.SOURCES}
+        assert named <= registered, f"not registered: {named - registered}"
+        for source in harvest.SOURCES:
+            if source["source_id"] in named:
+                assert source.get("entities") is True, f"{source['source_id']} must be stored as a thing, not a paper"
+                assert source["licence"] and source["api_docs"], source["source_id"]
+
+    def test_pubchem_does_not_go_through_the_interface_that_refuses_every_request(self):
+        # PUG REST answered HTTP 503 PUGREST.ServerBusy to every request from this container, so the fetcher uses
+        # NCBI's E-utilities for the same database instead. A change back to PUG REST has to change this test.
+        pubchem = next(s for s in harvest.SOURCES if s["source_id"] == "pubchem")
+        assert "eutils" in pubchem["api_base"], "PubChem must be reached by the route that answers"
+        assert "PUGREST.ServerBusy" in harvest.fetch_pubchem.__doc__, "and the reason must be written down"
+
+    def test_lotus_is_asked_narrowly_because_its_search_is_not_paginated(self):
+        assert "not paginated" in harvest.fetch_lotus.__doc__.lower()
+
+    def test_the_trial_search_is_pinned_to_the_intervention_field(self):
+        assert "AREA[InterventionName]" in harvest.fetch_clinicaltrials.__doc__, "why the field is pinned must be written down"
+        source = next(s for s in harvest.SOURCES if s["source_id"] == "clinicaltrials_gov")
+        assert source["api_base"].endswith("/api/v2")
+
+    def test_sarit_takes_only_what_was_cleared(self, monkeypatch, tmp_path):
+        registry = tmp_path / "c.json"
+        registry.write_text('''{"sources": [
+          {"source_id": "sarit_ok", "work": "Carakasaṃhitā", "repository": "sarit/SARIT-corpus",
+           "url": "https://example.org/a.xml",
+           "licence_lane": {"status": "cleared", "redistribution_allowed": true, "scope": "CC BY-SA"}},
+          {"source_id": "sarit_pending", "work": "W", "repository": "sarit/SARIT-corpus",
+           "url": "https://example.org/b.xml", "licence_lane": {"status": "pending", "redistribution_allowed": false}},
+          {"source_id": "other_project", "work": "W", "repository": "sushrutaproject1/X",
+           "url": "https://example.org/c.xml",
+           "licence_lane": {"status": "cleared", "redistribution_allowed": true, "scope": "CC BY-SA"}}
+        ]}''', encoding="utf-8")
+        asked = []
+
+        def fake_get(url, accept="application/json", timeout=45, tries=3):
+            asked.append(url)
+            return 200, "<lg><l>x</l></lg>", ""
+
+        monkeypatch.setattr(harvest, "CLASSICAL", str(registry))
+        monkeypatch.setattr(harvest, "get", fake_get)
+        items, _, _note = harvest.fetch_sarit(10, None)
+        assert asked == ["https://example.org/a.xml"], "only SARIT's own cleared edition"
+        assert len(items) == 1 and items[0]["kind"] == "text"
+
+    def test_a_run_of_an_entity_source_stores_things_and_not_papers(self, db):
+        # Without this the wiring in harvest() was untested: removing it failed nothing, because every other test
+        # here calls save_entity directly.
+        source = {"source_id": "mondo", "name": "MONDO", "entities": True, "may_store_abstract": False,
+                  "fetch": lambda limit, since: ([
+                      {"kind": "disease", "external_id": "MONDO:0005015", "name": "diabetes mellitus"},
+                      {"kind": "disease", "external_id": "MONDO:0008383", "name": "rheumatoid arthritis"},
+                  ], "https://www.ebi.ac.uk/ols4/api/search", "")}
+        out = harvest.harvest(db, source, 10, None, lambda _m: None)
+        assert out["outcome"] == "working" and out["new"] == 2
+        assert db.execute("SELECT COUNT(*) FROM entities").fetchone()[0] == 2, "they went into the things table"
+        assert db.execute("SELECT COUNT(*) FROM records").fetchone()[0] == 0, "and not into the papers table"
+        assert db.execute("SELECT COUNT(*) FROM entity_sources WHERE source_id = 'mondo'").fetchone()[0] == 2
+
+    def test_a_paper_source_still_goes_to_the_papers_table(self, db):
+        source = {"source_id": "europe_pmc", "name": "Europe PMC", "may_store_abstract": True,
+                  "fetch": lambda limit, since: ([{"doi": "10.1/p", "title": "A paper", "year": 2024}], "https://u", "")}
+        harvest.harvest(db, source, 10, None, lambda _m: None)
+        assert db.execute("SELECT COUNT(*) FROM records").fetchone()[0] == 1
+        assert db.execute("SELECT COUNT(*) FROM entities").fetchone()[0] == 0
