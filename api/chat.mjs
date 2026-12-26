@@ -1,7 +1,7 @@
 // Proxy between the website and the AyurParam Gradio Space.
 // Shared by the Vercel function (default export) and the local server (server.js).
 
-import { searchPubmed } from "./pubmed.mjs";
+import { searchPubmed, gapsFromStudies } from "./pubmed.mjs";
 import { withoutInventedCitations } from "./citations.mjs";
 import { nidanaChapters } from "./nidana.mjs";
 import { mainTerms, termsIn, termsPubmed } from "./terms.mjs";
@@ -936,7 +936,9 @@ export function createChatHandler({
                 ...lanes,
                 sources: kept,
                 findings: [...(topic ? [] : thin ? (lanes.findings || []).filter((f) => moved.has(f.source)).map((f) => ({ ...f, source: moved.get(f.source) })) : lanes.findings || []), ...(onTopic.findings || [])],
-                gaps: [...(lanes.gaps || []).filter((g) => !fromIndex(String(g))), ...setAside],
+                gaps: [...(lanes.gaps || []).filter((g) => !fromIndex(String(g))), ...gapsFromStudies(kept), ...setAside],
+                // Those were worked out from the index's own studies, before these were added.
+                gap_candidates: (lanes.gap_candidates || []).filter((g) => !/^(POP|INT|OUT|MET|CON)-/.test(String(g?.rule_id || ""))),
                 ...(onTopic.search_stats ? { search_stats: onTopic.search_stats } : {}),
                 modern_from: "pubmed"
               };
