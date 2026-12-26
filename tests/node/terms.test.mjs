@@ -36,3 +36,17 @@ test("Ritucharya has its own chapters too", () => {
   assert.ok(chapterTopic("rutucharya"));
   assert.equal(chapterTopic("What is prakriti?"), null);
 });
+
+test("PubMed is asked once more when it says too many requests", async () => {
+  const { searchPubmed } = await import("../../api/pubmed.mjs");
+  let calls = 0;
+  const fetchImpl = async (url) => {
+    calls += 1;
+    if (calls === 1) return { ok: false, status: 429 };
+    if (url.includes("esearch")) return { ok: true, status: 200, json: async () => ({ esearchresult: { idlist: ["5"] } }) };
+    if (url.includes("esummary")) return { ok: true, status: 200, json: async () => ({ result: { 5: { uid: "5", title: "T", pubdate: "2020" } } }) };
+    return { ok: true, status: 200, text: async () => "" };
+  };
+  const out = await searchPubmed("sleep", { fetchImpl, logger: { warn() {} } });
+  assert.equal(out.studies.length, 1);
+});

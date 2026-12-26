@@ -27,11 +27,19 @@ export function pubmedQuery(terms, { reviewsOnly = true } = {}) {
   return `(${topic}) AND humans[mh] AND english[la] AND hasabstract${reviewsOnly ? ` AND ${kinds}` : ""}`;
 }
 
+// PubMed takes 3 requests a second without a key; one that comes too soon (429) is sent once more after a short wait.
+async function politeFetch(fetchImpl, url, options) {
+  const response = await fetchImpl(url, options);
+  if (response.status !== 429) return response;
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+  return fetchImpl(url, options);
+}
+
 async function getJson(fetchImpl, url, ms) {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), ms);
   try {
-    const response = await fetchImpl(url, { signal: stop.signal, headers: { Accept: "application/json" } });
+    const response = await politeFetch(fetchImpl, url, { signal: stop.signal, headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error(`PubMed HTTP ${response.status}`);
     return await response.json();
   } finally { clearTimeout(timer); }
@@ -40,7 +48,7 @@ async function getText(fetchImpl, url, ms) {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), ms);
   try {
-    const response = await fetchImpl(url, { signal: stop.signal });
+    const response = await politeFetch(fetchImpl, url, { signal: stop.signal });
     if (!response.ok) throw new Error(`PubMed HTTP ${response.status}`);
     return await response.text();
   } finally { clearTimeout(timer); }
