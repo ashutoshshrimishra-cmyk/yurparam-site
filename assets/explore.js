@@ -563,6 +563,21 @@
   let mentor = null;                 // the current research project
   let askedForTopic = true;          // the greeting asks which topic to investigate
 
+  function editDistance(a, b) {
+    let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i += 1) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j += 1) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      row = next;
+    }
+    return row[b.length];
+  }
+
+  // The known topic a word stands for, also when it is misspelt ("dincharya", "dinacharaya" → dinacharya).
+  const LONG_TOPICS = [...Object.keys(TOPIC_FAMILY).filter((k) => k.length >= 8 && !k.includes(" ")), "ritucharya", "ashwagandha"];
+  const spelledTopic = (word) => (word.length < 7 ? "" : LONG_TOPICS.find((k) => k[0] === word[0] && editDistance(word, k) <= 2) || "");
+  const fixSpelling = (text) => String(text).replace(/[A-Za-z]{7,}/g, (w) => spelledTopic(w.toLowerCase()) || w);
+
   function topicTerms(topic) {
     const words = String(topic).toLowerCase().match(/[\p{L}\p{M}]+/gu) || [];
     const terms = new Set(words.filter((w) => w.length > 3 && !STOP.has(w)));
@@ -664,12 +679,12 @@
 
   // The project's name: the known topic ("Brahma muhurta") with the science asked about, or the first few words.
   function projectTitle(topic) {
-    const text = String(topic).toLowerCase();
+    const text = fixSpelling(topic).toLowerCase();
     const words = text.match(/[\p{L}\p{M}]+/gu) || [];
     const key = Object.keys(TOPIC_FAMILY).find((k) => (k.includes(" ") ? text.includes(k) || text.includes(k.replace(" ", "")) : words.some((w) => w.startsWith(k.slice(0, 5)))));
     const science = scienceTerms(text).filter((t) => t.length > 3).slice(0, 2);
     if (key) return `${key.charAt(0).toUpperCase()}${key.slice(1)}${science.length ? ` and ${science.join(", ")}` : ""}`;
-    const kept = words.filter((w) => w.length > 3 && !STOP.has(w) && !/^(investigat|evaluat|propos|provid|distinguish|recommend|explor|identif)/.test(w)).slice(0, 6);
+    const kept = words.filter((w) => w.length > 3 && !STOP.has(w) && !/^(investigat|evaluat|propos|provid|distinguish|recommend|explor|identif|res[ae]*r?ch|topi|gaps?$|unexplor|compar|please|give|tell|want|need|know|paper|link|citation|reference|some|latest)/.test(w)).slice(0, 6);
     const short = kept.join(" ");
     return short ? `${short.charAt(0).toUpperCase()}${short.slice(1)}` : String(topic).slice(0, 60);
   }
@@ -1000,19 +1015,50 @@
   async function runMentorStep(step) {
     if (!mentor) return;
     const last = mentor.texts[step === "explain" ? (mentor.lastStep || "gaps") : step === "verdict" ? "roadmap" : "topics"] || mentor.texts.topics || mentor.texts.gaps || "";
-    const bubble = mentorBubble(`Research mentor: ${mentor.title}`);
+    const bubble = mentorBubble("Research mentor");
     const text = await modelStep(bubble, STEP_HEADINGS[step] || "Next step", step, mentor.research, [], { context: last.slice(0, 2500) });
     if (text && step !== "explain") mentor.lastStep = step;
+    offerNext(bubble);
+  }
+
+  // "Give me the paper links / citations / key points": answered from the records already found, without the model.
+  function wantsReferences(question) {
+    const q = String(question);
+    return /\b(links?|citations?|references?|doi|pmid|key ?points?)\b/i.test(q)
+      || /\b(give|provide|send|show|list|share)\b.*\b(papers?|sources?|studies)\b|\b(papers?|sources?|studies)\b.*\b(dijiye|chahiye|bhejo|dikhao|do\s*$)/i.test(q);
+  }
+
+  async function showReferences() {
+    const bubble = mentorBubble("Research mentor");
+    if (!mentor.research.sources.length && !mentor.research.classical_refs.length) {
+      const searching = lead(bubble, "Searching the classical texts and modern studies…");
+      mentor.research = await gatherResearch(mentor.title, null, mentor.terms, mentor.science);
+      searching.remove();
+    }
+    const { sources, classical_refs: verses } = mentor.research;
+    const papers = mentorSection(bubble, "Research papers and links");
+    if (sources.length) studyList(papers, sources);
+    else lead(papers, "Our search found no study for this topic. That does not prove none exists; check PubMed and CTRI.");
+    const points = sources.map((s, i) => ({ n: i + 1, text: String(s.abstract || "").trim() })).filter((x) => x.text);
+    if (points.length) {
+      const body = mentorSection(bubble, "Key points (from each paper's abstract)");
+      points.forEach(({ n, text }) => {
+        const whole = text.slice(0, text.search(/[.!?][^.!?]*$/) + 1);   // no sentence cut in the middle
+        body.append(citedParagraph(`${whole || `${text}…`} [${n}]`, mentor.research, []));
+      });
+    }
+    if (verses.length) verseList(mentorSection(bubble, "Classical references"), mentor.research, sources.length);
     offerNext(bubble);
   }
 
   // A question in an open project: answered as a supervisor would, with the memory and a fresh search for the question.
   async function runMentorFollowUp(question) {
     mentor.memory.asked.push(question.slice(0, 160));
+    if (wantsReferences(question)) { await showReferences(); return; }
     if (/did ?n.?t understand|not clear|samajh|samjha|simpl/i.test(question)) { await runMentorStep("explain"); return; }
     if (/\b(go|no-go|revise|worth pursuing|evaluate)\b/i.test(question)) { await runMentorStep("verdict"); return; }
     if (/\broadmap\b|how (do|should) i (do|conduct|plan)/i.test(question)) { await runMentorStep("roadmap"); return; }
-    const bubble = mentorBubble(`Research mentor: ${mentor.title}`);
+    const bubble = mentorBubble("Research mentor");
     const searching = lead(bubble, "Checking the sources for this question…");
     const science = [...new Set([...mentor.science, ...scienceTerms(question)])];
     const fresh = await gatherResearch(mentor.title, await searchOnce(`${mentor.title} ${question}`.slice(0, 300)), mentor.terms, science);
