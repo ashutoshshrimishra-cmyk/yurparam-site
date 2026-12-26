@@ -2976,10 +2976,25 @@ body.chat-resizing .chat-drawer { transition: none !important; }
 .drawer-answer .drawer-typing-dots { display: inline-flex; margin: 4px 0 8px; }
 .drawer-group { margin: 6px 0 2px !important; font-weight: 600; color: #334155; font-size: 14px !important; }
 .drawer-next { color: #0f4f47 !important; font-weight: 600; margin-top: 10px !important; }
-.drawer-journey { width: 100%; margin: 8px 0 2px; border-collapse: collapse; font-size: 14px; }
-.drawer-journey caption { text-align: left; font-weight: 700; color: #134e48; padding-bottom: 4px; }
-.drawer-journey td { padding: 3px 6px; border-top: 1px solid rgba(22, 103, 94, 0.15); vertical-align: top; }
-.drawer-journey td:last-child { color: #475569; text-align: right; }
+.drawer-journey { margin: 16px 0 4px; border: 1px solid #cfe0da; border-radius: 12px; background: #f6faf8; overflow: hidden; }
+.drawer-journey-head { margin: 0 !important; padding: 11px 14px; background: #e6f1ed; color: #0f4f47 !important; font-weight: 700; font-size: 15px !important; }
+.drawer-journey ol { margin: 0; padding: 0; list-style: none; }
+.drawer-journey li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; padding: 11px 14px; border-top: 1px solid #dbe8e3; }
+.drawer-journey-number { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid #a9c4bc; background: #fff; color: #47635c; font-size: 14px; font-weight: 700; }
+.drawer-journey li[data-state="done"] .drawer-journey-number { background: #0f6b5f; border-color: #0f6b5f; color: #fff; }
+.drawer-journey li[data-state="active"] .drawer-journey-number { background: #d3ebe4; border-color: #0f6b5f; color: #0f4f47; }
+.drawer-journey li b { display: block; color: #1f3a35; font-size: 15px; line-height: 1.4; font-weight: 600; }
+.drawer-journey li div span { display: block; color: #4b615b; font-size: 14px; line-height: 1.4; }
+
+/* Answers with sources use the full width of the chat, so nothing looks squeezed. */
+.drawer-message > .drawer-answer { flex: 1; min-width: 0; max-width: 100%; padding: 14px 16px; }
+/* Text being written: a cursor after the last word. What has not been reached yet stays hidden. */
+.drawer-message [hidden] { display: none !important; }
+.is-writing::after { content: ""; display: inline-block; width: 2px; height: 1.05em; margin-left: 3px; vertical-align: text-bottom; background: #0f6b5f; animation: writing-cursor 900ms steps(2, start) infinite; }
+@keyframes writing-cursor { to { visibility: hidden; } }
+.drawer-status { display: block; color: #475d57; font-size: 15px; line-height: 1.5; margin-bottom: 4px; }
+.drawer-wait { margin: 4px 0 8px; }
+@media (prefers-reduced-motion: reduce) { .is-writing::after, .drawer-typing-dots i { animation: none; } }
 /* Approved answer layout: Question / Answer / According to Ayurveda / According to Modern Science / References. */
 .drawer-answer-question { margin: 0 0 8px !important; }
 .drawer-answer-label { margin: 14px 0 2px !important; font-weight: 800; font-size: 16px !important; color: #0f3d38; }

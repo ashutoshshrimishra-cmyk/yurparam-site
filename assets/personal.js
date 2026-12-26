@@ -2,7 +2,7 @@
    Everything stays in this browser (localStorage). Nothing is sent to any server. */
 (function () {
   "use strict";
-  var NS = "anv1.", HALF = 7 * 864e5, TTL = 6 * 36e5, CMAX = 12, CV = "c1";
+  var NS = "anv1.", HALF = 7 * 864e5, TTL = 6 * 36e5, CMAX = 12, CV = "c1b";
   var TOAST = /ready for backend integration|stored once a user account is connected/i;
 
   function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
@@ -71,6 +71,8 @@
   function cget(key) { var e = load("cache." + CV, {})[key]; return e && Date.now() - e.ts < TTL ? e.t : null; }
   function cput(key, q, text) {
     if (text.length < 60 || text.length > 200000 || /did not finish in time/i.test(text)) return;
+    // An answer with nothing found is asked again next time: the search may have been busy, or may have improved.
+    try { var r = JSON.parse(text); if (r.research_status === "unavailable" || !((r.sources || []).length || (r.classical_refs || []).length)) return; } catch (e) { return; }
     var c = load("cache." + CV, {}); c[key] = { ts: Date.now(), q: q, t: text };
     Object.keys(c).sort(function (a, b) { return c[b].ts - c[a].ts; }).slice(CMAX).forEach(function (k) { delete c[k]; });
     if (!save("cache." + CV, c)) save("cache." + CV, {});

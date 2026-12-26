@@ -204,7 +204,7 @@ export function tidyMentorText(raw, input) {
   for (let i = 0; i < kept.length; i += 1) {
     const isBare = new RegExp(`^(${LABELS})$`).test(kept[i]);
     const nextIsLabel = i + 1 >= kept.length || LABEL_START.test(kept[i + 1]);
-    if (isBare && nextIsLabel && !/^Gap|^Topic/.test(kept[i])) continue;
+    if (isBare && nextIsLabel) continue;
     if (/^\d{1,2}\.$/.test(kept[i])) continue;   // a list number left alone
     lines.push(kept[i]);
   }
