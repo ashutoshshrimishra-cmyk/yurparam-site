@@ -53,7 +53,7 @@ export function mentorInput(body) {
     .map((x) => ({ title: str(x.title, 300), journal: str(x.journal, 120), year: int(x.year), study_type: str(x.study_type, 40), abstract: str(x.abstract, 300),
       relevance: ["A", "B", "C"].includes(x.relevance) ? x.relevance : "B" }));
   const verses = (Array.isArray(research.classical_refs) ? research.classical_refs : []).slice(0, 6).filter((x) => x && typeof x === "object")
-    .map((x) => ({ work: str(x.work, 120), reference: str(x.reference, 120), text: str(x.text, 700) }));
+    .map((x) => ({ work: str(x.work, 120), reference: str(x.reference, 120), text: str(x.text || x.gist, 700) }));
   const findings = (Array.isArray(research.findings) ? research.findings : []).slice(0, 12)
     .filter((x) => x && typeof x.text === "string" && Number.isInteger(x.source)).map((x) => ({ source: x.source, text: str(x.text, 500) }));
   return { topic, step, studies, verses, findings, context: str(payload.context, MAX_CONTEXT), memory: str(payload.memory, MAX_MEMORY),

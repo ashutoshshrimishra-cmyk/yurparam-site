@@ -299,7 +299,7 @@
     var held = Number(d.meta && d.meta.classical_withheld_by_licence) || 0;
     setText("ayuPanelTitle", q);
     var lead = refs.length
-      ? plural(refs.length, "classical verse", "classical verses") + " from " + plural(worksOf(refs).length, "work", "works") + ", each shown with its reference and licence."
+      ? plural(refs.length, "classical reference", "classical references") + " from " + plural(worksOf(refs).length, "work", "works") + ", each shown with its reference and licence."
       : NO_CLASSICAL;
     if (held > 0) lead += " " + plural(held, "more verse is", "more verses are") + " not shown yet.";
     setText("ayuPanelLead", lead);
@@ -309,7 +309,7 @@
     refs.slice(0, 12).forEach(function (r) {
       g.appendChild(card(tagOf(g),
         [r.work, r.reference].filter(Boolean).join(" \u00b7 ") || "Classical passage",
-        shorten(r.text, 700),
+        shorten(r.text || r.gist, 700),
         r.licence ? "Licence: " + r.licence : ""));
     });
     if (!refs.length) g.appendChild(card(tagOf(g), "Nothing to show", held > 0 ? "Passages were found but are withheld pending licence review." : "No classical passage was found for this question. Try the Sanskrit term, for example nidra for sleep."));

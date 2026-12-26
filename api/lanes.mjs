@@ -403,13 +403,15 @@ export function numberedPassages(result, { maxChars = 3000 } = {}) {
     });
   });
   classical.forEach((ref, index) => {
-    if (!ref.text) return;
+    // A chapter reference has no verse text: the model reads what the chapter covers.
+    const body = ref.text || (ref.chapter ? ref.gist : "");
+    if (!body) return;
     const number = modern.length + index + 1;
     const head = [ref.work, ref.reference].filter(Boolean).join(" ");
     items.push({
       number, kind: "classical", title: head || null, study_type: null, pmid: null, doi: null,
-      block: `[${number}] ${head}.\nText: ${clip(ref.text, Math.max(80, share - head.length - 20))}`,
-      text: ref.text
+      block: `[${number}] ${head}.\nText: ${clip(body, Math.max(80, share - head.length - 20))}`,
+      text: body
     });
   });
   return { items, text: items.map((item) => item.block).join("\n\n").slice(0, maxChars + 400) };

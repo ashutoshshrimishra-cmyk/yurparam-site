@@ -10,6 +10,7 @@ Rechecked 12 Dec 2026 for the classical pilot (Carakasaṃhitā, Sūtrasthāna 1
 | SARIT `cakrapanidatta-ayurvedadipika.xml` | Not used | Header text says CC BY-SA "4.0 Unported", link says by-sa/3.0; anonymous e-text source | pending | Hold (unchanged) |
 | **DCS**, `ambuda-org/dcs` | Not used | README: "License: CC-BY 4.0", source Oliver Hellwig DCS 2010–2021. No LICENSE file. | — | **Not usable for Caraka:** the repo has 14 kāvya/epic files and **no Carakasaṃhitā** (checked 12 Dec). The OliverHellwig DCS Caraka files were dropped on 11 Dec (overlap with GRETIL's NC input). No lemma layer. |
 | **GRETIL** | Not used | Commercial use forbidden; Caraka file CC BY-NC-SA 4.0 | blocked | Excluded |
+| **Mādhavanidāna**, Suśruta Project eTexts (`sushrutaproject/eTexts`, read 26 Dec 2026) | Chapter references and links only (`api/nidana.mjs`). No verse text copied. | TEI header and LICENSE: CC0 1.0. Its source, NIIMH e-Samhita, says "Copyright © CCRAS, New Delhi - All Rights Reserved". | review | **Owner decision needed**, or written permission from CCRAS, before any verse text is loaded |
 | Team PDF (broken Devanagari) | **Not used** | — | — | Not ingested, not repaired. A test checks that no PDF and no dangling Devanagari vowel signs are in the repo. |
 | IA `Caraka-sahit` (Sen Gupta 1897/98, PDM 1.0) | Not used | Public Domain Mark (uploader) | — | Cross-check only (unchanged) |
 

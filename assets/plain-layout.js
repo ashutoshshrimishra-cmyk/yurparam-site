@@ -348,11 +348,11 @@
     var box = byId("references");
     if (box) {
       Array.prototype.slice.call(box.children).forEach(function (n) { if (n.tagName !== "H3") box.removeChild(n); });
-      var refs = arr(d.classical_refs).filter(function (r) { return r && str(r.text).trim(); }).slice(0, MAX_REFS);
+      var refs = arr(d.classical_refs).filter(function (r) { return r && (str(r.text).trim() || r.chapter); }).slice(0, MAX_REFS);
       if (!refs.length) box.appendChild(el("p", "plain-empty", NOT_FOUND));
       refs.forEach(function (r) {
-        var bq = el("blockquote", "plain-verse", str(r.text).trim());
-        bq.setAttribute("lang", "sa");
+        var bq = el(r.chapter ? "p" : "blockquote", r.chapter ? null : "plain-verse", str(r.chapter ? r.gist : r.text).trim());
+        if (!r.chapter) bq.setAttribute("lang", "sa");
         box.appendChild(bq);
         var label = [str(r.work), str(r.reference)].filter(Boolean).join(", ");
         var cite = el("cite", "plain-cite");
