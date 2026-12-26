@@ -1796,8 +1796,7 @@
         // bubble shows AyurParam's answer on top and the verses and studies under it.
         typingMessage.say(foundLine(payload));
         const reply = await fetchSummary(question, payload, {
-          onWriting: (text) => typingMessage.writing(text),
-          onChecking: () => typingMessage.checking(),
+          // The unchecked draft is not shown: a wrong reference read for a few seconds is still read.
           onStoppable: (cancel) => typingMessage.stoppable(cancel)
         });
         const text = summaryText(reply);
