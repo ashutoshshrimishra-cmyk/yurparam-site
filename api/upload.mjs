@@ -10,6 +10,7 @@ import { TEMPLATES, mergeKeywords, templateById } from "./upload_templates.mjs";
 
 export const MAX_PDF_BYTES = 4 * 1024 * 1024;
 export const MAX_BODY_BYTES = Math.floor(4.5 * 1024 * 1024);
+export const FALLBACK_GEMINI_MODEL = "gemini-flash-lite-latest";
 export const DEFAULT_GEMINI_MODEL = "gemini-3.6-flash";
 
 export function readGeminiModel(env = process.env) {
@@ -264,7 +265,15 @@ export function createUploadHandler({
     const model = readGeminiModel(env);
     let ocrOutput;
     try {
-      ocrOutput = await callGemini({ pdf: file.body, prompt, apiKey, fetchImpl, model, logger });
+      try {
+        ocrOutput = await callGemini({ pdf: file.body, prompt, apiKey, fetchImpl, model, logger });
+      } catch (error) {
+        // Over its limit or busy: the lighter model has a limit of its own. Nothing else is worth a second try.
+        if (error.reason !== "quota" && error.reason !== "busy") throw error;
+        logger.warn?.(`OCR model ${model}: ${error.reason}; trying ${FALLBACK_GEMINI_MODEL}`);
+        try { ocrOutput = await callGemini({ pdf: file.body, prompt, apiKey, fetchImpl, model: FALLBACK_GEMINI_MODEL, logger }); }
+        catch { throw error; }
+      }
     } catch (error) {
       if (error.code === "GEMINI_MODEL_NOT_FOUND") {
         logger.error?.(error.message);

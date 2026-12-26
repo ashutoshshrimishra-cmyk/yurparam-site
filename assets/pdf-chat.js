@@ -1,12 +1,14 @@
-/* PDF in the chat: attach -> the text is read (OCR, Sanskrit included) -> its terms and printed references are taken out
-   -> ready prompts, one at a time, with "Next prompt" to skip. The PDF is where the search starts, not the answer: each
-   prompt runs its own searches on what was read, and explore.js answers from the verses and studies they find.
-   The PDF stays attached for follow-ups until × is pressed. */
+/* PDF in the chat: attach -> the ready OCR prompts (T1-T5, from /api/upload) stand in the box one at a time, "Skip" goes to
+   the next, every word can be edited -> Send reads the PDF with that prompt (a small ring turns until it is done), shows
+   what was read, and searches on it: each prompt has its own searches, and explore.js answers from the verses and studies
+   they find. A question of the reader's own works the same way. The PDF stays attached until × is pressed. */
 (function () {
   "use strict";
   var MAX = 4 * 1024 * 1024, PART = 1000, PARTS = 1;
   var CDN = "https://cdn.jsdelivr.net/npm/", OCR_PAGES = 5;
-  var pdf = null;         // { name, text, parts, terms }
+  var file = null;        // the attached PDF
+  var pdf = null;         // what was read from it: { name, text, parts, terms, refs, queries }
+  var templates = null;   // [{ id, title, text }]
   var reading = null;     // AbortController while the PDF is being read
   var at = 0;
   function $(id) { return document.getElementById(id); }
@@ -57,17 +59,25 @@
     return out.slice(0, 5);
   }
 
-  // Each prompt has a kind, and the kind decides what is searched.
-  function prompts(terms) {
-    var list = [
-      { kind: "explain", text: "Explain this text in simple words, line by line." },
-      { kind: "explain", text: "इस पाठ का अर्थ सरल हिंदी में समझाइए।" },
-      { kind: "terms", text: "What are the main Ayurvedic terms in this text, and what does each one mean?" },
-      { kind: "modern", text: "What do modern studies say about the subject of this text?" },
-      { kind: "gaps", text: "Which research gaps does this text open, and what could a study test?" }
-    ];
-    if (terms[0]) list.splice(3, 0, { kind: "texts", text: "What do other classical texts say about " + terms[0].iast + "?" });
-    return list;
+  // What each OCR prompt goes on to ask, and which searches it runs.
+  var AFTER = {
+    t1: { kind: "explain", ask: "Explain this text in simple words, line by line." },
+    t2: { kind: "terms", ask: "Explain the Sanskrit words of this text, one by one." },
+    t3: { kind: "terms", ask: "What are the main Ayurvedic terms in this text, and what does each one mean?" },
+    t4: { kind: "gaps", ask: "Which research gaps does this text open, and what could a study test?" },
+    t5: { kind: "texts", ask: "What do these verses say, and what do other classical texts say on the same subject?" }
+  };
+  async function loadTemplates() {
+    if (templates) return templates;
+    var response = await fetch("/api/upload");
+    var list = response.ok ? (await response.json()).templates : null;
+    if (Array.isArray(list) && list.length) templates = list.filter(function (t) { return AFTER[t.id]; });
+    return templates || [];
+  }
+  // Which prompt is in the box: the ready one, or the ready one with some words changed.
+  function chosen(value) {
+    var start = function (t) { return t.replace(/\s+/g, " ").trim().slice(0, 60); };
+    return (templates || []).filter(function (t) { return start(value) === start(t.text) || value.trim() === t.text.trim(); })[0] || null;
   }
 
   function split(text) {
@@ -84,27 +94,36 @@
 
   function paint() {
     var chip = $("anv-pdfchip"), skip = $("anv-skip");
-    if (chip) {
-      chip.hidden = !pdf && !reading;
-      chip.classList.toggle("is-reading", Boolean(reading));
-      $("anv-pdfname").textContent = reading ? (reading.step || "Reading") + " " + reading.name + "…" : pdf ? pdf.name + " · attached" : "";
-    }
-    if (skip) {
-      skip.hidden = !pdf;
-      if (pdf) skip.textContent = "Next prompt " + (at + 1) + "/" + pdf.prompts.length;
-    }
+    chip.hidden = !file;
+    chip.classList.toggle("is-reading", Boolean(reading));
+    $("anv-pdfname").textContent = !file ? "" : reading ? (reading.step || "Reading") + " " + file.name + "…" : file.name + " · attached";
+    skip.hidden = !file || Boolean(reading) || !templates || !templates.length;
+    if (!skip.hidden) skip.textContent = "Skip " + (at + 1) + "/" + templates.length;
   }
   function offer(index) {
-    if (!pdf) return;
-    at = index % pdf.prompts.length;
-    setInput(pdf.prompts[at].text);
+    if (!file || !templates || !templates.length) return;
+    at = index % templates.length;
+    setInput(templates[at].text.replace("{{keywords}}", "(none)"));
+    $("drawerChatInput").scrollTop = 0;
     paint();
   }
   function forget() {
     if (reading) reading.stop.abort();
-    if (pdf && pdf.prompts.some(function (p) { return p.text === $("drawerChatInput").value; })) setInput("");
-    pdf = null; reading = null;
+    if (chosen($("drawerChatInput").value)) setInput("");
+    file = null; pdf = null; reading = null;
     paint();
+  }
+  async function attach(next) {
+    var say = window.anvChat;
+    var head = new Uint8Array(await next.slice(0, 5).arrayBuffer());
+    if (String.fromCharCode.apply(null, head) !== "%PDF-") { say.note("That file is not a PDF."); return; }
+    if (next.size > MAX) { say.note("The PDF must be 4 MB or smaller. Send only the pages you need."); return; }
+    forget();
+    file = next;
+    paint();
+    try { await loadTemplates(); } catch (error) { console.warn("The ready prompts did not load", error); }
+    if (file !== next) return;
+    if ($("drawerChatInput").value.trim()) paint(); else offer(0);
   }
 
   function script(src) {
@@ -132,16 +151,19 @@
     }
     return out.join("\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   }
-  async function serverText(file, job) {
+  async function serverText(file, job, template, prompt) {
     var body = new FormData();
     body.set("file", file);
-    body.set("template_id", "t1");
+    body.set("template_id", template);
+    if (prompt) body.set("prompt", prompt);
     var response = await fetch("/api/upload", { method: "POST", body: body, signal: job.stop.signal });
     var payload = await response.json().catch(function () { return {}; });
     // The last block of the OCR reply is search queries, not text from the page.
-    var text = String(payload.transcript || "").replace(/\n*QUERIES:[\s\S]*$/i, "").trim();
+    var whole = String(payload.transcript || ""), text = whole.replace(/\n*QUERIES:[\s\S]*$/i, "").trim();
+    var queries = ((/QUERIES:([\s\S]*)$/i.exec(whole) || [])[1] || "").split("\n").map(function (q) { return q.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim(); }).filter(function (q) { return q.length > 3; }).slice(0, 5);
+    if (!text) text = queries.join("\n");
     if (!response.ok || !text) throw new Error("server OCR: " + (payload.reason || response.status));
-    return { text: text, terms: Array.isArray(payload.search_terms) ? payload.search_terms : [] };
+    return { text: text, queries: queries, terms: Array.isArray(payload.search_terms) ? payload.search_terms : [] };
   }
   // Sanskrit and English OCR on the reader's own device, for when the server's OCR does not answer.
   async function deviceText(doc, job) {
@@ -172,57 +194,63 @@
     } catch (error) { live(job); return []; }
   }
 
-  async function read(file) {
-    var say = window.anvChat;
-    var head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
-    if (String.fromCharCode.apply(null, head) !== "%PDF-") { say.note("That file is not a PDF."); return; }
-    if (file.size > MAX) { say.note("The PDF must be 4 MB or smaller. Send only the pages you need."); return; }
-    forget();
-    var job = { name: file.name, stop: new AbortController(), step: "Reading" };
+  // Reads the attached PDF for one prompt (or, with none, for the reader's own question). Resolves to false when nothing
+  // could be read; the reader has then been told.
+  async function read(template, prompt) {
+    var say = window.anvChat, now = file;
+    if (pdf && (!template || pdf.template === template.id && pdf.prompt === prompt)) return true;
+    var job = { stop: new AbortController(), step: "Reading" };
     reading = job;
     paint();
     try {
       var doc = null, typed = "", got = null;
-      try { doc = await openPdf(file); typed = await typedText(doc, job); }
+      try { doc = await openPdf(now); typed = await typedText(doc, job); }
       catch (error) { live(job); console.warn("The PDF did not open here", error); }
       live(job);
-      // Typed English text is exact as it is. Typed Devanagari often comes out with broken letters, so OCR goes first there.
+      // Typed English text is exact as it is. Typed Devanagari often comes out with broken letters, so OCR goes first there,
+      // and a ready OCR prompt always goes to the OCR, since that is what it is written for.
       var letters = (typed.match(/\p{L}/gu) || []).length, nagari = (typed.match(/[\u0900-\u097f]/g) || []).length;
-      if (letters > 200 && nagari < letters * 0.2) got = { text: typed };
+      if (!template && letters > 200 && nagari < letters * 0.2) got = { text: typed };
       if (!got) {
-        try { got = await serverText(file, job); }
+        try { got = await serverText(now, job, template ? template.id : "t1", template ? prompt : ""); }
         catch (error) { live(job); console.warn("Reading on this device instead", error); }
       }
       if (!got && letters > 200) got = { text: typed };
       if (!got && doc) { var own = await deviceText(doc, job); if ((own.match(/\p{L}/gu) || []).length > 20) got = { text: own, device: true }; }
       live(job);
-      if (!got) { reading = null; paint(); say.note("No text could be read in this PDF. If it is a photo or a scan, try a clearer one."); return; }
+      if (!got) { reading = null; paint(); say.note("No text could be read in this PDF. If it is a photo or a scan, try a clearer one."); return false; }
       var names = got.terms && got.terms.length ? got.terms : await termsOf(got.text, job);
       live(job);
       var terms = topicTerms(names.filter(function (t) { return typeof t === "string"; }), got.text);
       reading = null;
-      pdf = { name: file.name, text: got.text, parts: split(got.text), terms: terms, refs: printedReferences(got.text), device: Boolean(got.device), prompts: prompts(terms) };
+      pdf = { name: now.name, text: got.text, parts: split(got.text), terms: terms, refs: printedReferences(got.text), device: Boolean(got.device),
+        queries: got.queries || [], template: template ? template.id : "", prompt: prompt, title: template ? template.title : "" };
+      paint();
       say.pdfRead(pdf);
-      // What the reader typed while waiting is kept, and sent if they already pressed Send.
-      var waiting = $("drawerChatInput").value.trim();
-      if (job.send && waiting) { paint(); say.ask(waiting); }
-      else if (waiting) paint();
-      else offer(0);
+      return true;
     } catch (error) {
-      if (error && error.name === "AbortError") return;
+      if (error && error.name === "AbortError") return false;
       if (reading === job) { reading = null; paint(); }
       console.error("PDF reading failed", error);
-      say.note("The PDF could not be read. Check the connection and attach it again.");
+      say.note("The PDF could not be read. Check the connection and send it again.");
+      return false;
     }
   }
 
   window.anvPdf = {
-    busy: function () { return Boolean(reading); },
-    sendWhenRead: function () { if (reading) reading.send = true; },
+    attached: function () { return Boolean(file); },
     current: function () { return pdf; },
+    // What is in the box, as the chat should show it: a long OCR prompt by its name, a question as it is.
+    label: function (value) { var t = chosen(value); return t ? t.title.replace(/^T\d\s*/, "") : ""; },
+    // Reads for what is in the box and returns the question to answer, or "" when nothing could be read.
+    prepare: async function (value) {
+      var t = chosen(value);
+      if (!await read(t, t ? value.trim() : "")) return "";
+      return t ? AFTER[t.id].ask : value;
+    },
     // The searches for a question: [{ term, q }]. "gaps" looks at each term on its own, so each can become a direction.
     searches: function (question) {
-      var ready = pdf.prompts.filter(function (p) { return p.text === question; })[0], t = pdf.terms;
+      var ready = Object.keys(AFTER).map(function (id) { return AFTER[id]; }).filter(function (a) { return a.ask === question; })[0], t = pdf.terms;
       var both = function (x) { return x.plain === x.iast ? x.plain : x.plain + " (" + x.iast + ")"; };
       // Nothing in the page is a topic to search: the question is about the page itself.
       if (!t.length && (ready || question.split(/\s+/).length < 5)) return [];
@@ -234,8 +262,11 @@
       if (ready.kind === "explain") return t.slice(0, 2).map(function (x) { return { term: x, q: "What does Ayurveda say about " + both(x) + "?" }; });
       if (ready.kind === "texts") return [{ term: t[0], q: "What do Caraka and Sushruta say about " + both(t[0]) + "?" }].concat(t[1] ? [{ term: t[1], q: "What does Ayurveda say about " + both(t[1]) + "?" }] : []);
       if (ready.kind === "terms") return t.slice(0, 3).map(function (x) { return { term: x, q: "What is " + both(x) + "?" }; });
-      if (ready.kind === "modern") return t.slice(0, 3).map(function (x) { return { term: x, q: "Modern studies on " + x.plain }; });
-      return t.slice(0, 4).map(function (x) { return { term: x, q: "Research on " + both(x) }; });
+      // The search lines the OCR prompt wrote from the page are used where they name the term.
+      return t.slice(0, 4).map(function (x) {
+        var line = pdf.queries.filter(function (q) { return plain(q).indexOf(x.plain) !== -1 && q.length < 160; })[0];
+        return { term: x, q: line || "Research on " + both(x) };
+      });
     },
     // The parts of the PDF nearest to the question, in page order, shaped like the other passages.
     passages: function (question) {
@@ -251,9 +282,9 @@
 
   $("anv-clip").addEventListener("click", function () { $("uploadFile").click(); });
   $("uploadFile").addEventListener("change", function () {
-    var file = this.files && this.files[0];
+    var next = this.files && this.files[0];
     this.value = "";
-    if (file) read(file);
+    if (next) attach(next);
   });
   $("anv-skip").addEventListener("click", function () { offer(at + 1); $("drawerChatInput").focus(); });
   $("anv-pdfclose").addEventListener("click", forget);
