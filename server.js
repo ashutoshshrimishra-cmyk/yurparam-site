@@ -15,6 +15,11 @@ const files = new Map([
   ["/explore.html", { path: explorePagePath, type: "text/html; charset=utf-8" }],
   ["/chat", { path: pagePath, type: "text/html; charset=utf-8" }],
   ["/chat.html", { path: pagePath, type: "text/html; charset=utf-8" }],
+  ["/ocr", { path: path.join(__dirname, "ocr.html"), type: "text/html; charset=utf-8" }],
+  ["/ocr.html", { path: path.join(__dirname, "ocr.html"), type: "text/html; charset=utf-8" }],
+  ...[["core.js", "text/javascript"], ["engine.js", "text/javascript"], ["shelf.js", "text/javascript"], ["reader.js", "text/javascript"], ["reader.css", "text/css"], ["words.txt", "text/plain"], ["NOTICE.md", "text/markdown"], ["verses.json", "application/json"]]
+    .map(([name, type]) => [`/assets/ocr/${name}`, { path: path.join(assetsPath, "ocr", name), type: `${type}; charset=utf-8` }]),
+  ["/assets/ocr/anv.traineddata.gz", { path: path.join(assetsPath, "ocr", "anv.traineddata.gz"), type: "application/gzip" }],
   ["/assets/personal.js", { path: path.join(assetsPath, "personal.js"), type: "text/javascript; charset=utf-8" }],
   ["/assets/personal.css", { path: path.join(assetsPath, "personal.css"), type: "text/css; charset=utf-8" }],
   ["/assets/9028195-clean.jpg", { path: path.join(assetsPath, "9028195-clean.jpg"), type: "image/jpeg" }],
