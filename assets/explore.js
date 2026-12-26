@@ -408,6 +408,10 @@
     (String(text).match(/\(([\p{L}\p{M}]+)\)/gu) || []).forEach((m) => add(m.slice(1, -1)));
     (String(text).match(/[\p{L}\p{M}]*[āīūṛṝḷṃḥṅñṭḍṇśṣĀĪŪṚṂḤṄÑṬḌṆŚṢ][\p{L}\p{M}]*/gu) || []).forEach(add);
     verses.forEach((v) => (String(v.gist || "").match(/\(([^)]+)\)/g) || []).forEach((m) => add(m.slice(1, -1).split(" ").pop())));
+    // Terms the answer names in plain spelling, with no accents and no gloss in brackets: "The three doshas are Vata,
+    // Pitta and Kapha" offered no chip at all, so the previous question's chips stayed on screen. Same list of concepts
+    // the research mentor uses, so no second list of terms is kept.
+    (String(text).match(new RegExp(CONCEPTS.source, "gi")) || []).forEach(add);
     return found.slice(0, 4);
   }
 
@@ -567,12 +571,17 @@
     const written = writeOut(...bubble.children);
     // Chips for the key terms: a tap asks about that term, as the next question in this chat.
     const terms = keyTerms(tidy, verses);
-    if (terms.length) {
-      written.then(() => { if (!chatPending) showSuggestions(terms.slice(0, 3).map((t) => ({
+    written.then(() => {
+      if (chatPending) return;
+      // With no term of its own the chips used to be left as they were, so the last answer's terms sat under this one:
+      // a question about the doshas offered "Learn about Ojokshaya" from the question before it. Stale chips read as
+      // this answer's, so they go.
+      if (!terms.length) { clearSuggestions(); return; }
+      showSuggestions(terms.slice(0, 3).map((t) => ({
         label: `Learn about ${t}`,
         ask: `What is ${t} in Ayurveda?`
-      }))); });
-    }
+      })));
+    });
     return written;
   }
 
@@ -1390,6 +1399,11 @@
   try { window.localStorage.removeItem("anvesha_profile"); } catch { /* storage is off */ }
 
   // Questions the server suggests when nothing was found: shown as buttons under the answer.
+  // Takes the chips away. showSuggestions returns early on an empty list, so it cannot be used to clear them.
+  function clearSuggestions() {
+    if (drawerSuggestions) drawerSuggestions.textContent = "";
+  }
+
   function showSuggestions(list) {
     if (!drawerSuggestions || !Array.isArray(list) || !list.length) return;
     drawerSuggestions.textContent = "";
