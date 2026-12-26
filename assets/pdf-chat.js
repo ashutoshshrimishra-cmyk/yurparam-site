@@ -170,7 +170,7 @@
   // Our own Sanskrit OCR on the reader's device, for when the server's OCR does not answer or the PDF is too large for it.
   async function deviceText(doc, job) {
     step(job, "Getting ready to read");
-    if (!window.anvOcr) { await script("/assets/ocr/core.js?v=1"); await script("/assets/ocr/engine.js?v=1"); }
+    if (!window.anvOcr) { await script("/assets/ocr/core.js?v=1"); await script("/assets/ocr/engine.js?v=2"); }
     var pages = Math.min(doc.numPages, OCR_PAGES), out = [], found = [];
     for (var n = 1; n <= pages; n++) {
       live(job);
