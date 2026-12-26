@@ -542,7 +542,7 @@
             details.append(verse);
           }
           const edition = httpsOnly(item.url);
-          if (edition) details.append(anchorTo(edition, "Open the source edition"));
+          if (edition) details.append(anchorTo(edition, item.chapter ? "Read the chapter" : "Open the source edition"));
           bubble.append(details);
           verseItems[index] = details;
         });
@@ -948,7 +948,7 @@
         details.append(verse);
       }
       const edition = httpsOnly(item.url);
-      if (edition) details.append(anchorTo(edition, "Open the source edition"));
+      if (edition) details.append(anchorTo(edition, item.chapter ? "Read the chapter" : "Open the source edition"));
       body.append(details);
       items[index] = details;
     });
@@ -1168,7 +1168,9 @@
     const step1 = mentorSection(bubble, "Step 1: The Ayurvedic concept");
     let verseItems = [];
     if (research.classical_refs.length) {
-      if (research.verse_summary) lead(step1, research.verse_summary.replace(/^The \d+ classical verses?\b/, `The ${research.classical_refs.length} classical verse${research.classical_refs.length === 1 ? "" : "s"}`));
+      const versesOnly = research.classical_refs.filter((item) => !item.chapter).length;
+      if (research.verse_summary) lead(step1, research.verse_summary.replace(/^The \d+ classical verses?\b/, `The ${versesOnly} classical verse${versesOnly === 1 ? "" : "s"}`));
+      else if (!versesOnly) lead(step1, "This disease has its own chapter in the classical text on diagnosis:");
       verseItems = verseList(step1, research, studies.length);
     } else {
       lead(step1, "Our search found no classical verse for this topic, so no classical reference is given.");

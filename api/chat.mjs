@@ -3,8 +3,9 @@
 
 import { searchPubmed } from "./pubmed.mjs";
 import { withoutInventedCitations } from "./citations.mjs";
+import { nidanaChapters } from "./nidana.mjs";
 import { termsIn, termsPubmed } from "./terms.mjs";
-import { IAST_MARK, chapterTopic, englishTokens, fromTopicChapter, keepOnTopicVerses, mergeLanes, numberedPassages, planPasses, termGlossary } from "./lanes.mjs";
+import { IAST_MARK, chapterTopic, englishTokens, fromTopicChapter, keepOnTopicVerses, mergeLanes, numberedPassages, planPasses, termGlossary, gapLane } from "./lanes.mjs";
 import {
   EXPLAIN_LABEL, GREETING_LINE, SUGGESTED_QUESTIONS, explainQuestion, suggestionsFor, extractProfile, greetingQuestion,
   fixTypos, keepOnTopicStudies, plainAnswer, verseSummary, verseTerms, wantedSides, wantsDepth, withProfile
@@ -944,6 +945,12 @@ export function createChatHandler({
             }
           }
         }
+        // A disease that is named gets its chapter of the Mādhavanidāna first (a reference and a link, no verse text).
+        const chapters = sides.ayurveda && !lanes.emergency ? nidanaChapters(searchFor) : [];
+        if (chapters.length) {
+          lanes = { ...lanes, classical_refs: [...chapters, ...(lanes.classical_refs || [])],
+            gaps: (lanes.gaps || []).filter((g) => !(gapLane(g) === "classical" && /^No\b/.test(String(g)))) };
+        }
         // The page asks for the AyurParam answer in a second request (POST /api/summary), so the model gets a whole
         // request's time instead of what the search left over. Until then the answer is a plain line from the sources.
         const later = wantsSummaryLater(req.body) && switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER") && !lanes.emergency && lanes.mode !== "grounded_answer";
@@ -1059,8 +1066,9 @@ export function summaryInput(body) {
     .filter((item) => item && typeof item.text === "string" && Number.isInteger(item.source))
     .map((item) => ({ text: item.text.slice(0, 700), source: item.source }));
   const classical = (Array.isArray(research.classical_refs) ? research.classical_refs : []).slice(0, 8)
-    .filter((item) => item && typeof item === "object" && typeof item.text === "string")
-    .map((item) => ({ work: text(item.work, 120), reference: text(item.reference, 120), text: item.text.slice(0, 1200) }));
+    .filter((item) => item && typeof item === "object" && (typeof item.text === "string" || item.chapter))
+    .map((item) => ({ work: text(item.work, 120), reference: text(item.reference, 120), text: String(item.text || "").slice(0, 1200),
+      ...(item.chapter ? { chapter: true, gist: text(item.gist, 300) } : {}) }));
   return { question, greeted: isGreeting(question), result: { sources, findings, classical_refs: classical, gaps: [] } };
 }
 

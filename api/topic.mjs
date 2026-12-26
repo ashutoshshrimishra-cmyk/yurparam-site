@@ -202,7 +202,7 @@ export function verseTerms(classicalRefs, max = 6) {
 
 // One plain sentence about the found verses, from the words they use. "" when there are no verses.
 export function verseSummary(classicalRefs) {
-  const refs = (Array.isArray(classicalRefs) ? classicalRefs : []).filter((r) => r && (r.text || r.work || r.reference));
+  const refs = (Array.isArray(classicalRefs) ? classicalRefs : []).filter((r) => r && !r.chapter && (r.text || r.work || r.reference));
   if (!refs.length) return "";
   const works = [...new Set(refs.map((r) => r.work).filter(Boolean))].slice(0, 3);
   const where = `${refs.length} classical ${refs.length === 1 ? "verse" : "verses"}${works.length ? ` from ${works.join(", ")}` : ""}`;
