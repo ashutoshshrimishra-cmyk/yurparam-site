@@ -3000,6 +3000,10 @@ body.chat-resizing .chat-drawer { transition: none !important; }
 .drawer-answer-question { margin: 0 0 8px !important; }
 .drawer-answer-label { margin: 14px 0 2px !important; font-weight: 800; font-size: 16px !important; color: #0f3d38; }
 /* Said when the sentence check rejected the answer: it has to read as a caution, not as more of the answer. */
+/* A machine rendering of a verse: readable, but plainly not the verse and plainly not a scholar's translation. */
+.drawer-verse-rendering { margin: 2px 0 2px !important; color: #1f2937; font-size: 15px !important; }
+.drawer-verse-rendering-note { margin: 0 0 8px !important; color: #6b7280; font-size: 12px !important; font-style: italic; }
+
 .drawer-unchecked {
   margin: 2px 0 10px !important;
   padding: 8px 10px;
