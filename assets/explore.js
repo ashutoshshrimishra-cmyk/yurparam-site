@@ -564,7 +564,7 @@
       sides.ayurveda = false;
       sides.modern = false;
     }
-    if (sides.ayurveda) label(payload?.pdf ? "From your PDF and the classical texts:" : "According to Ayurveda:", "drawer-ref-head drawer-ref-head--first");
+    if (sides.ayurveda) label("According to Ayurveda:", "drawer-ref-head drawer-ref-head--first");
     const citesVerse = (s) => (s.match(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g) || []).some((m) => m.slice(1, -1).split(/\s*[,–-]\s*/)
       .some((n) => (byNumber.get(Number(n)) || {}).kind === "verse"));
     if (ayurveda.length && verses.length && !ayurveda.some(citesVerse)) {
@@ -582,8 +582,8 @@
     }
     if (!sides.ayurveda) { /* nothing on the Ayurveda side */ }
     else if (ayurveda.length) citedParagraph(ayurveda.join(" "));
-    else if (payload?.pdf) label("The answer did not arrive this time. The text read from your PDF is listed below; press Send again to retry.", "drawer-ref-lead");
-    else if (verses.length) verses.slice(0, 3).forEach((v, i) => citedParagraph(`${[v.work, v.reference].filter(Boolean).join(", ")}${v.gist ? ` ${v.gist.charAt(0).toLowerCase()}${v.gist.slice(1)}`.replace(/\.$/, "") : " is the classical passage found for this question"} [${numberOf("verse", i)}].`));
+    else if (payload?.pdf && !verses.some((v) => !v.pdf)) label("The written answer did not arrive this time. Press Send again to retry.", "drawer-ref-lead");
+    else if (verses.length) verses.filter((v) => !v.pdf).slice(0, 3).forEach((v, i) => citedParagraph(`${[v.work, v.reference].filter(Boolean).join(", ")}${v.gist ? ` ${v.gist.charAt(0).toLowerCase()}${v.gist.slice(1)}`.replace(/\.$/, "") : " is the classical passage found for this question"} [${numberOf("verse", i)}].`));
     else label(searchDown ? SEARCH_DOWN : "No classical verse for this question was found in the sources that were searched.", "drawer-ref-lead");
 
     if (sides.modern) label("According to Modern Science:", `drawer-ref-head${sides.ayurveda ? "" : " drawer-ref-head--first"}`);
@@ -595,7 +595,7 @@
     if (verses.length || studies.length) {
       label("References", "drawer-answer-label");
       if (verses.length) {
-        label(payload?.pdf ? "Your PDF and Ayurveda References" : "Ayurveda References", "drawer-ref-head");
+        label(payload?.pdf ? "Ayurveda References and your PDF" : "Ayurveda References", "drawer-ref-head");
         verses.slice(0, 6).forEach((item, index) => {
           const details = document.createElement("details");
           details.className = "drawer-ref";
@@ -634,7 +634,26 @@
     if (question && !payload.emergency) {
       const wanted = wantedSides(question);
       const missing = { classical: wanted.ayurveda && !verses.some((v) => !v.pdf), modern: wanted.modern && !studies.length };
-      if (missing.classical || missing.modern) lookNext(bubble, projectTitle(question), missing);
+      const about = payload.directions?.[0]?.term.plain || projectTitle(question);
+      if (missing.classical || missing.modern) lookNext(bubble, about, missing);
+    }
+    // Different ways to go on from the PDF: each button runs its own new search in this chat.
+    if (payload?.directions?.length) {
+      label("Research directions from this text", "drawer-answer-label");
+      payload.directions.forEach(({ term, text: why }) => {
+        const card = document.createElement("div");
+        card.className = "drawer-direction";
+        const name = document.createElement("strong");
+        name.textContent = term.iast;
+        const line = document.createElement("p");
+        line.textContent = why;
+        const go = document.createElement("button");
+        go.type = "button";
+        go.textContent = "Explore this direction";
+        go.addEventListener("click", () => submitChatQuestion(`What is known about ${term.plain}, and what has not been studied yet?`));
+        card.append(name, line, go);
+        bubble.append(card);
+      });
     }
     // Keep this answer, or its topic: both go to this reader's own space.
     if (question && window.anvPersonal && (ayurveda.length || modern.length)) {
@@ -1587,7 +1606,7 @@
     }
   }
 
-  async function getChatAnswer(question) {
+  async function fetchChat(question) {
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1605,7 +1624,11 @@
     if (!response.ok) {
       throw new Error(payload.error || `Request failed (${response.status})`);
     }
+    return payload;
+  }
 
+  async function getChatAnswer(question) {
+    const payload = await fetchChat(question);
     window.__lastResearch = payload;
     // Question ideas only where they help: after a greeting or when nothing was found (not under every answer).
     const foundSomething = (payload.sources || []).length || (payload.classical_refs || []).length;
@@ -1746,22 +1769,71 @@
     return String(value || "").replace(/`{3,}[a-z]*/gi, " ").replace(/^\s*(\d+[.)]|[-*•])\s+/, "").replace(/\s+/g, " ").trim();
   }
 
-  // The PDF's own text comes first among the passages; verses and studies on the terms read in it are added to it.
+  // The PDF is where the search starts. Its terms are searched as the prompt asks, the verses and studies found are put
+  // together, and the answer is written from them; the PDF's own text goes along only as the passage being asked about.
   async function answerFromPdf(question, pdf, typing) {
-    typing.say(`Reading ${pdf.name} for your question…`);
-    let found = {};
-    try { await getChatAnswer(window.anvPdf.searchText(question)); found = window.__lastResearch || {}; }
-    catch (error) { console.warn("No sources beside the PDF", error); }
-    const sources = (found.sources || []).slice(0, 4);
-    const numbers = new Set(sources.map((s, i) => (Number.isInteger(s.number) ? s.number : i + 1)));
-    const payload = { ...found, pdf: pdf.name, answer: "", sources: sources.map((s, i) => ({ ...s, number: Number.isInteger(s.number) ? s.number : i + 1 })),
-      findings: (found.findings || []).filter((f) => numbers.has(f.source)),
-      classical_refs: [...window.anvPdf.passages(question), ...(found.classical_refs || []).slice(0, 2)] };
+    const plan = window.anvPdf.searches(question);
+    const results = [];
+    // Two at a time: the search server is small, and PubMed allows three requests a second.
+    for (let i = 0; i < plan.length; i += 2) {
+      const pair = plan.slice(i, i + 2);
+      typing.say(`Searching for ${pair.map((s) => (s.term ? s.term.iast : "your question")).join(" and ")}…`);
+      results.push(...await Promise.all(pair.map(async (search) => {
+        try { return { ...search, found: await fetchChat(search.q) }; }
+        catch (error) { console.warn("A search did not answer", error); return { ...search, found: null }; }
+      })));
+    }
+    const payload = joinFound(results);
+    payload.classical_refs.push(...window.anvPdf.passages(question));
+    payload.pdf = pdf.name;
+    payload.directions = directionsFrom(results);
+    window.__lastResearch = payload;
+    typing.say(foundLine({ ...payload, classical_refs: payload.classical_refs.filter((v) => !v.pdf) }));
     const reply = await fetchSummary(question, payload, { onStoppable: (cancel) => typing.stoppable(cancel) });
     typing.remove();
     clearSuggestions();
     await appendAnswer(summaryText(reply) || "", { ...payload, ...(reply ? { model_status: reply.model_status } : {}) }, question);
     scrollChatToEnd();
+  }
+
+  // Several searches as one list: the same verse or study is kept once, and every study gets a new number that its
+  // finding follows. The searches take turns, so one term cannot fill the list.
+  function joinFound(results, { studies = 6, verses = 5 } = {}) {
+    const out = { sources: [], findings: [], classical_refs: [], research_status: results.length && results.every((r) => !r.found) ? "unavailable" : undefined };
+    const seen = new Set();
+    const lists = results.map((r) => ({ studies: [...(r.found?.sources || [])], verses: [...(r.found?.classical_refs || [])], findings: r.found?.findings || [] }));
+    for (let round = 0; round < 12; round += 1) {
+      for (const list of lists) {
+        const at = round, study = list.studies[at], verse = list.verses[at];
+        const studyKey = study && String(study.pmid || study.doi || study.title || "").toLowerCase();
+        if (studyKey && out.sources.length < studies && !seen.has(studyKey)) {
+          seen.add(studyKey);
+          const number = out.sources.length + 1, old = Number.isInteger(study.number) ? study.number : at + 1;
+          out.sources.push({ ...study, number });
+          list.findings.filter((f) => f.source === old).forEach((f) => out.findings.push({ ...f, source: number }));
+        }
+        const verseKey = verse && `${verse.work} ${verse.reference}`;
+        if (verseKey && out.classical_refs.length < verses && !seen.has(verseKey)) { seen.add(verseKey); out.classical_refs.push(verse); }
+      }
+    }
+    return out;
+  }
+
+  // Directions for research, one per term searched, each stated from what its own search returned. "Not found" is said of
+  // this search only: it is a place to look, never a claim that no study exists.
+  function directionsFrom(results) {
+    return results.filter((r) => r.term && r.found).map(({ term, found }) => {
+      const studies = found.sources || [], verses = found.classical_refs || [];
+      const strong = studies.find((s) => /^(rct|meta_analysis|systematic_review)$/.test(s.study_type || "") || /randomi[sz]ed|systematic review|meta-analys/i.test(s.title || ""));
+      const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+      const basis = `${count(verses.length, "classical passage", "classical passages")} and ${count(studies.length, "study", "studies")} found in this search.`;
+      let ask;
+      if (strong) ask = `A stronger study is already there (${strong.year || "year not given"}). Open question: does its result hold in another group or centre?`;
+      else if (studies.length) ask = "None of these is a randomised trial or a pooled review. Open question: would a controlled study show the same?";
+      else if (verses.length) ask = `The texts speak of it, and no study turned up here. Open question: how could ${term.iast} be defined and measured in people?`;
+      else ask = "Nothing turned up here. Try its other spellings before calling it a gap.";
+      return { term, text: `${basis} ${ask}` };
+    });
   }
 
   async function submitChatQuestion(rawQuestion) {
@@ -2021,7 +2093,7 @@
   window.anvChat = {
     ask(question) { setChatDrawer(true); submitChatQuestion(question); },
     note(text) { appendChatMessage(text, "assistant"); scrollChatToEnd(); },
-    pdfRead(name, text) {
+    pdfRead({ name, text, terms, refs }) {
       const message = appendChatMessage(`I have read ${name}. Choose a prompt below, press Next prompt to see another, or type your own question.`, "assistant");
       const details = document.createElement("details");
       const summary = document.createElement("summary");
@@ -2030,7 +2102,17 @@
       body.className = "drawer-pdftext";
       body.textContent = text;
       details.append(summary, body);
-      message.querySelector("p").after(details);
+      const lines = [];
+      if (terms.length) lines.push(["Will be searched: ", terms.map((t) => ({ label: t.iast }))]);
+      if (refs.length) lines.push(["References printed in it: ", refs]);
+      message.querySelector("p").after(...lines.map(([head, items]) => {
+        const p = document.createElement("p");
+        const strong = document.createElement("strong");
+        strong.textContent = head;
+        p.append(strong);
+        items.forEach((item, i) => p.append(i ? ", " : "", item.url ? anchorTo(item.url, item.label) : item.label));
+        return p;
+      }), details);
       clearSuggestions();
       scrollChatToEnd();
     }

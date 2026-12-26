@@ -60,3 +60,7 @@
 .drawer-tools button:hover:not(:disabled){background:#eef4f1}
 .drawer-tools button:disabled{color:#4f6b64;cursor:default}
 .drawer-pdftext{white-space:pre-wrap;max-height:260px;overflow:auto;font-size:15px;line-height:1.7}
+.drawer-direction{margin:8px 0;padding:10px 12px;border:1px solid #d7e3de;border-radius:12px;background:#f7faf8}
+.drawer-direction p{margin:4px 0 8px !important}
+.drawer-direction button{padding:5px 12px;border:1px solid #bcd6cf;border-radius:999px;background:#fff;color:#0b6b5d;font:inherit;font-size:13px;cursor:pointer}
+.drawer-direction button:hover{background:#eef4f1}

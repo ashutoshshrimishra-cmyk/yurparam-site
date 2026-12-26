@@ -1,9 +1,10 @@
-/* PDF in the chat: attach -> the text is read (OCR, Sanskrit included) -> ready prompts, one at a time, with "Next
-   prompt" to skip -> Send answers from the PDF's own text. The PDF stays attached for follow-ups until × is pressed.
-   explore.js asks window.anvPdf for the text; nothing here writes an answer. */
+/* PDF in the chat: attach -> the text is read (OCR, Sanskrit included) -> its terms and printed references are taken out
+   -> ready prompts, one at a time, with "Next prompt" to skip. The PDF is where the search starts, not the answer: each
+   prompt runs its own searches on what was read, and explore.js answers from the verses and studies they find.
+   The PDF stays attached for follow-ups until × is pressed. */
 (function () {
   "use strict";
-  var MAX = 4 * 1024 * 1024, PART = 1000, PARTS = 3;
+  var MAX = 4 * 1024 * 1024, PART = 1000, PARTS = 1;
   var pdf = null;         // { name, text, parts, terms }
   var reading = null;     // AbortController while the PDF is being read
   var at = 0;
@@ -17,16 +18,54 @@
     ta.style.height = Math.min(ta.scrollHeight, 140) + "px";
   }
 
-  // The prompts are questions for the reader to send, not instructions to the OCR. A term is named only if it was read.
+  // Sanskrit in IAST -> the spelling papers use: āmavāta -> amavata, kuṣṭha -> kushtha, cikitsā -> chikitsa.
+  function plain(term) {
+    return term.toLowerCase().normalize("NFC").replace(/[śṣ]/g, "sh").replace(/ch/g, "chh").replace(/c(?!h)/g, "ch").replace(/ṛ/g, "ri")
+      .normalize("NFD").replace(/\p{M}/gu, "").trim();
+  }
+
+  // Works named in the page. Only the name as printed is looked for; the chapter or verse is never guessed.
+  var WORKS = [
+    ["Mādhavanidāna", /माधवनिदान|m[āa]dhava\s*-?nid[āa]na/i], ["Carakasaṃhitā", /चरक|\bch?araka/i],
+    ["Suśrutasaṃhitā", /सुश्रुत|su[śs]h?ruta/i], ["Aṣṭāṅgahṛdaya", /अष्टा(?:ङ्ग|ंग)\s*हृदय|a[ṣs]h?[ṭt][āa][ṅn]ga\s*h[ṛr]i?daya/i],
+    ["Aṣṭāṅgasaṃgraha", /अष्टा(?:ङ्ग|ंग)\s*सं?ङ?्?ग्रह|a[ṣs]h?[ṭt][āa][ṅn]ga\s*sa[ṃmṅn]graha/i], ["Bhāvaprakāśa", /भावप्रकाश|bh[āa]va\s*prak[āa][śs]h?a/i],
+    ["Śārṅgadharasaṃhitā", /शार्ङ्गधर|शारंगधर|[śs]h?[āa]r[ṅn]gadhara/i]
+  ];
+  function printedReferences(text) {
+    var out = [];
+    WORKS.forEach(function (w) { if (w[1].test(text)) out.push({ label: w[0] }); });
+    var verses = (text.match(/॥\s*[०-९0-9]{1,3}\s*॥/g) || []).map(function (v) { return v.replace(/[॥\s]/g, "").replace(/[०-९]/g, function (d) { return "०१२३४५६७८९".indexOf(d); }); });
+    if (verses.length) out.push({ label: "numbers printed at the end of lines: " + verses.filter(function (v, i) { return verses.indexOf(v) === i; }).slice(0, 8).join(", ") });
+    (text.match(/\b10\.\d{4,9}\/[^\s"<>]+/g) || []).slice(0, 5).forEach(function (doi) { doi = doi.replace(/[.,;)\]]+$/, ""); out.push({ label: "DOI " + doi, url: "https://doi.org/" + doi }); });
+    (text.match(/PMID:?\s*\d{5,9}/gi) || []).slice(0, 5).forEach(function (m) { var id = m.replace(/\D/g, ""); out.push({ label: "PMID " + id, url: "https://pubmed.ncbi.nlm.nih.gov/" + id + "/" }); });
+    return out;
+  }
+  // A term is what is searched: names of works, chapters and very short words are not terms.
+  function topicTerms(list, text) {
+    var out = [], seen = {};
+    list.forEach(function (raw) {
+      var iast = raw.trim(), key = plain(iast).replace(/(m|h)$/, "");
+      if (key.length < 4 || seen[key] || WORKS.some(function (w) { return w[1].test(iast); }) || /nid[āa]na|sth[āa]na$|adhy[āa]ya|sa[ṃm]hit[āa]/i.test(iast) && !/^[śs]/i.test(iast)) return;
+      seen[key] = true;
+      out.push({ iast: iast, plain: plain(iast) });
+    });
+    if (!out.length && window.anvPersonal) {
+      var t = window.anvPersonal.topic(text);
+      if (t) out.push({ iast: t.label.replace(/\s*\(.*/, ""), plain: t.label.replace(/\s*\(.*/, "").toLowerCase() });
+    }
+    return out.slice(0, 5);
+  }
+
+  // Each prompt has a kind, and the kind decides what is searched.
   function prompts(terms) {
     var list = [
-      "Explain this text in simple words, line by line.",
-      "इस पाठ का अर्थ सरल हिंदी में समझाइए।",
-      "What are the main Ayurvedic terms in this text, and what does each one mean?",
-      "Which dosha, dhatu, agni or srotas does this text speak about?"
+      { kind: "explain", text: "Explain this text in simple words, line by line." },
+      { kind: "explain", text: "इस पाठ का अर्थ सरल हिंदी में समझाइए।" },
+      { kind: "terms", text: "What are the main Ayurvedic terms in this text, and what does each one mean?" },
+      { kind: "modern", text: "What do modern studies say about the subject of this text?" },
+      { kind: "gaps", text: "Which research gaps does this text open, and what could a study test?" }
     ];
-    terms.slice(0, 2).forEach(function (term) { list.push("What do modern studies say about " + term + "?"); });
-    list.push("What does this text leave unanswered that a study could test?");
+    if (terms[0]) list.splice(3, 0, { kind: "texts", text: "What do other classical texts say about " + terms[0].iast + "?" });
     return list;
   }
 
@@ -56,12 +95,12 @@
   function offer(index) {
     if (!pdf) return;
     at = index % pdf.prompts.length;
-    setInput(pdf.prompts[at]);
+    setInput(pdf.prompts[at].text);
     paint();
   }
   function forget() {
     if (reading) reading.stop.abort();
-    if (pdf && pdf.prompts.indexOf($("drawerChatInput").value) !== -1) setInput("");
+    if (pdf && pdf.prompts.some(function (p) { return p.text === $("drawerChatInput").value; })) setInput("");
     pdf = null; reading = null;
     paint();
   }
@@ -90,9 +129,9 @@
         say.note(payload.error || (response.ok ? "No text could be read in this PDF." : "The PDF took too long to read. Try fewer pages."));
         return;
       }
-      var terms = (Array.isArray(payload.search_terms) ? payload.search_terms : []).filter(function (t) { return typeof t === "string" && t.trim(); }).slice(0, 8);
-      pdf = { name: file.name, text: text, parts: split(text), terms: terms, prompts: prompts(terms) };
-      say.pdfRead(pdf.name, text);
+      var terms = topicTerms((Array.isArray(payload.search_terms) ? payload.search_terms : []).filter(function (t) { return typeof t === "string"; }), text);
+      pdf = { name: file.name, text: text, parts: split(text), terms: terms, refs: printedReferences(text), prompts: prompts(terms) };
+      say.pdfRead(pdf);
       offer(0);
     } catch (error) {
       if (reading === job) { reading = null; paint(); }
@@ -104,11 +143,20 @@
   window.anvPdf = {
     busy: function () { return Boolean(reading); },
     current: function () { return pdf; },
-    // The words to search for: the ones read in the PDF, with what the reader typed when it is not a ready prompt.
-    searchText: function (question) {
-      var own = pdf.prompts.indexOf(question) === -1 ? question : "";
-      var named = pdf.terms.filter(function (t) { return question.indexOf(t) !== -1; });
-      return ((own ? own + " " : "") + (named.length ? named : pdf.terms.slice(0, 3)).join(" ")).trim().slice(0, 300) || question;
+    // The searches for a question: [{ term, q }]. "gaps" looks at each term on its own, so each can become a direction.
+    searches: function (question) {
+      var ready = pdf.prompts.filter(function (p) { return p.text === question; })[0], t = pdf.terms;
+      var both = function (x) { return x.plain === x.iast ? x.plain : x.plain + " (" + x.iast + ")"; };
+      if (!ready || !t.length) {
+        var low = plain(question), named = t.filter(function (x) { return low.indexOf(x.plain) !== -1; })[0];
+        // A typed question that names nothing from the page is about the page's first term.
+        return [{ term: named || t[0] || null, q: (named || !t.length || question.split(/\s+/).length > 6 ? question : question + " " + t[0].plain).slice(0, 300) }];
+      }
+      if (ready.kind === "explain") return t.slice(0, 2).map(function (x) { return { term: x, q: "What does Ayurveda say about " + both(x) + "?" }; });
+      if (ready.kind === "texts") return [{ term: t[0], q: "What do Caraka and Sushruta say about " + both(t[0]) + "?" }].concat(t[1] ? [{ term: t[1], q: "What does Ayurveda say about " + both(t[1]) + "?" }] : []);
+      if (ready.kind === "terms") return t.slice(0, 3).map(function (x) { return { term: x, q: "What is " + both(x) + "?" }; });
+      if (ready.kind === "modern") return t.slice(0, 3).map(function (x) { return { term: x, q: "Modern studies on " + x.plain }; });
+      return t.slice(0, 4).map(function (x) { return { term: x, q: "Research on " + both(x) }; });
     },
     // The parts of the PDF nearest to the question, in page order, shaped like the other passages.
     passages: function (question) {
