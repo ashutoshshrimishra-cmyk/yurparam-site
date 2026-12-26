@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#075b57">
+  <meta name="description" content="Read scanned Sanskrit books, check the doubtful words, and search the text.">
+  <title>Sanskrit OCR · ANVESHA</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Tiro+Devanagari+Sanskrit&display=swap">
+  <link rel="stylesheet" href="assets/ocr/reader.css?v=1">
+</head>
+<body>
+  <header class="top">
+    <a class="back" href="/">ANVESHA</a>
+    <h1><button id="home" type="button">Sanskrit OCR</button></h1>
+    <form id="find" role="search"><input id="q" type="search" placeholder="Search your books: ज्वर or jvara" aria-label="Search your books" autocomplete="off"></form>
+  </header>
+  <p id="status" class="status" role="status" hidden></p>
+
+  <main id="shelf">
+    <section class="drop" id="drop">
+      <h2>Read a Sanskrit book</h2>
+      <p>Add a scanned PDF or photos of pages. They are read on this device and are not uploaded.</p>
+      <div class="row"><button class="main" id="pick" type="button">Choose a PDF or photos</button><button id="shoot" type="button">Take a photo</button></div>
+      <input id="file" type="file" accept="application/pdf,.pdf,image/*" multiple hidden>
+      <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+    </section>
+    <section id="results" hidden><h2 id="resultsTitle"></h2><ol id="hits"></ol></section>
+    <section id="mine"><div class="row between"><h2>My books</h2><button id="restore" type="button" class="quiet">Open a saved copy</button></div><input id="copy" type="file" accept=".json,application/json" hidden><ul id="books"></ul><p id="nobooks">Books you add appear here and stay on this device.</p></section>
+  </main>
+
+  <main id="book" hidden>
+    <div class="bookbar">
+      <h2 id="title"></h2>
+      <p id="score"></p>
+      <div class="row">
+        <button id="ask" type="button" class="main">Ask ANVESHA about this page</button>
+        <div class="menu"><button id="saveAs" type="button" aria-expanded="false" aria-controls="saveList">Download</button>
+          <div id="saveList" hidden><button data-save="pdf" type="button">Searchable PDF</button><button data-save="txt" type="button">Text with verse and page numbers</button><button data-save="json" type="button">Copy to open on another device</button></div></div>
+        <button id="more" type="button">Read more pages</button>
+        <button id="remove" type="button" class="quiet">Delete book</button>
+      </div>
+    </div>
+    <nav id="pages" aria-label="Pages"></nav>
+    <div class="desk">
+      <section class="scan" aria-label="Scanned page"><div id="sheet"><img id="scan" alt=""><div id="boxes"></div></div><p id="waiting" hidden></p></section>
+      <section class="side">
+        <div id="fields" class="fields">
+          <label>Printed page<input id="f-page" inputmode="numeric" autocomplete="off"></label>
+          <label>Section<input id="f-section" lang="sa" autocomplete="off"></label>
+          <label>Chapter<input id="f-chapter" lang="sa" autocomplete="off"></label>
+        </div>
+        <p id="doubts" class="doubts"></p>
+        <ol id="lines" lang="sa"></ol>
+        <div id="versesFound"></div>
+        <div class="row donebar"><button id="checked" type="button" class="main">Mark this page as checked</button><input id="who" placeholder="Checked by (your name)" aria-label="Checked by" autocomplete="name"></div>
+      </section>
+    </div>
+    <section id="fix" class="fix" hidden aria-label="Correct a word">
+      <canvas id="crop"></canvas>
+      <p id="why"></p>
+      <div id="choices" class="row"></div>
+      <div class="row"><input id="word" lang="sa" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Word"><button id="keep" type="button" class="main">Save and next</button><button id="shut" type="button" class="quiet">Close</button></div>
+      <label class="same" id="sameRow"><input id="same" type="checkbox"> <span id="sameText"></span></label>
+    </section>
+  </main>
+
+  <dialog id="range"><form method="dialog"><h2 id="rangeTitle">Which pages?</h2><p id="rangeNote"></p>
+    <div class="row"><label>From<input id="r1" type="number" min="1"></label><label>To<input id="r2" type="number" min="1"></label></div>
+    <div class="row"><button class="main" value="go">Read these pages</button><button value="no" class="quiet">Cancel</button></div></form></dialog>
+  <dialog id="sure"><form method="dialog"><p id="sureText"></p><div class="row"><button value="yes" class="main">Delete</button><button value="no" class="quiet">Keep</button></div></form></dialog>
+  <footer><p>Verses are compared with the Carakasaṃhitā and Aṣṭāṅgahṛdaya of <a href="https://github.com/sarit/SARIT-corpus">SARIT</a> and the Suśrutasaṃhitā of the <a href="https://github.com/sushrutaproject1/Sushrutasamhita_Saktumiva2">Suśruta Project</a>, CC BY-SA. Editions differ, so a different reading is not always a mistake. <a href="assets/ocr/NOTICE.md">Sources and licences</a></p></footer>
+
+  <script src="assets/ocr/core.js?v=1"></script>
+  <script src="assets/ocr/engine.js?v=1"></script>
+  <script src="assets/ocr/shelf.js?v=1"></script>
+  <script src="assets/ocr/reader.js?v=1"></script>
+</body>
+</html>

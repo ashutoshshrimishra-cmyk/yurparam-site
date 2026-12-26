@@ -17,6 +17,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "ocr.html",
+      "use": "@vercel/static"
+    },
+    {
       "src": "assets/**",
       "use": "@vercel/static"
     }
@@ -77,6 +81,11 @@
     {
       "src": "/explore.html",
       "dest": "/explore.html"
+    },
+    {
+      "src": "/ocr(\\.html)?",
+      "dest": "/ocr.html",
+      "headers": { "Cache-Control": "no-cache" }
     },
     {
       "src": "/assets/(.*)",

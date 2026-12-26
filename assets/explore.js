@@ -2108,9 +2108,10 @@
   // For the PDF and personal files: ask in this chat, or say something in it.
   window.anvChat = {
     ask(question) { setChatDrawer(true); submitChatQuestion(question); },
+    open() { setChatDrawer(true); },
     note(text) { appendChatMessage(text, "assistant"); scrollChatToEnd(); },
     pdfRead({ name, text, terms, refs, device, title }) {
-      const message = appendChatMessage(`Read from ${name}${title ? ` (${title.replace(/^T\d\s*/, "")})` : ""}.${device ? " This came from a scan, so some letters may be wrong: check the text below." : ""}`, "assistant");
+      const message = appendChatMessage(`Read from ${name}${title ? ` (${title.replace(/^T\d\s*/, "")})` : ""}.${device ? " This came from a scan, so some letters may be wrong: check the text below, or correct the page in Sanskrit OCR." : ""}`, "assistant");
       const details = document.createElement("details");
       const summary = document.createElement("summary");
       summary.textContent = "Text read from the PDF";

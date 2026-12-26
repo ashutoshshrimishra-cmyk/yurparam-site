@@ -1,7 +1,9 @@
 /* PDF in the chat: attach -> the ready OCR prompts (T1-T5, from /api/upload) stand in the box one at a time, "Skip" goes to
    the next, every word can be edited -> Send reads the PDF with that prompt (a small ring turns until it is done), shows
    what was read, and searches on it: each prompt has its own searches, and explore.js answers from the verses and studies
-   they find. A question of the reader's own works the same way. The PDF stays attached until × is pressed. */
+   they find. A question of the reader's own works the same way. The PDF stays attached until × is pressed.
+   Scans the server cannot take are read here with the Sanskrit OCR engine (assets/ocr), and a page checked in /ocr can be
+   handed to this chat as text. */
 (function () {
   "use strict";
   var MAX = 4 * 1024 * 1024, PART = 1000, PARTS = 1;
@@ -77,7 +79,7 @@
   // Which prompt is in the box: the ready one, or the ready one with some words changed.
   function chosen(value) {
     var start = function (t) { return t.replace(/\s+/g, " ").trim().slice(0, 60); };
-    return (templates || []).filter(function (t) { return start(value) === start(t.text) || value.trim() === t.text.trim(); })[0] || null;
+    return (templates || []).filter(function (t) { return value.trim() === AFTER[t.id].ask || start(value) === start(t.text) || value.trim() === t.text.trim(); })[0] || null;
   }
 
   function split(text) {
@@ -103,7 +105,7 @@
   function offer(index) {
     if (!file || !templates || !templates.length) return;
     at = index % templates.length;
-    setInput(templates[at].text.replace("{{keywords}}", "(none)"));
+    setInput(file.ready ? AFTER[templates[at].id].ask : templates[at].text.replace("{{keywords}}", "(none)"));   // a page already read needs no OCR prompt
     $("drawerChatInput").scrollTop = 0;
     paint();
   }
@@ -117,7 +119,6 @@
     var say = window.anvChat;
     var head = new Uint8Array(await next.slice(0, 5).arrayBuffer());
     if (String.fromCharCode.apply(null, head) !== "%PDF-") { say.note("That file is not a PDF."); return; }
-    if (next.size > MAX) { say.note("The PDF must be 4 MB or smaller. Send only the pages you need."); return; }
     forget();
     file = next;
     paint();
@@ -152,6 +153,7 @@
     return out.join("\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   }
   async function serverText(file, job, template, prompt) {
+    if (file.size > MAX) throw new Error("larger than the server takes");
     var body = new FormData();
     body.set("file", file);
     body.set("template_id", template);
@@ -165,27 +167,20 @@
     if (!response.ok || !text) throw new Error("server OCR: " + (payload.reason || response.status));
     return { text: text, queries: queries, terms: Array.isArray(payload.search_terms) ? payload.search_terms : [] };
   }
-  // Sanskrit and English OCR on the reader's own device, for when the server's OCR does not answer.
+  // Our own Sanskrit OCR on the reader's device, for when the server's OCR does not answer or the PDF is too large for it.
   async function deviceText(doc, job) {
     step(job, "Getting ready to read");
-    if (!window.Tesseract) await script(CDN + "tesseract.js@5.1.1/dist/tesseract.min.js");
-    var worker = await window.Tesseract.createWorker(["san", "eng"], 1, { workerPath: CDN + "tesseract.js@5.1.1/dist/worker.min.js", corePath: CDN + "tesseract.js-core@5.1.1" });
-    try {
-      var pages = Math.min(doc.numPages, OCR_PAGES), out = [];
-      for (var n = 1; n <= pages; n++) {
-        live(job);
-        step(job, "Page " + n + " of " + pages + ":");
-        var page = await doc.getPage(n), view = page.getViewport({ scale: 1 });
-        view = page.getViewport({ scale: Math.min(3, 2000 / view.width) });
-        var canvas = document.createElement("canvas");
-        canvas.width = view.width; canvas.height = view.height;
-        await page.render({ canvasContext: canvas.getContext("2d"), viewport: view }).promise;
-        out.push((await worker.recognize(canvas)).data.text);
-        canvas.width = 0;
-      }
-      if (doc.numPages > pages) out.push("[Only the first " + pages + " of " + doc.numPages + " pages were read.]");
-      return out.join("\n").trim();
-    } finally { worker.terminate(); }
+    if (!window.anvOcr) { await script("/assets/ocr/core.js?v=1"); await script("/assets/ocr/engine.js?v=1"); }
+    var pages = Math.min(doc.numPages, OCR_PAGES), out = [], found = [];
+    for (var n = 1; n <= pages; n++) {
+      live(job);
+      step(job, "Page " + n + " of " + pages + ":");
+      var page = await window.anvOcr.readPage(await window.anvOcr.pdfPage(doc, n));
+      out.push(window.anvOcr.pageText(page));
+      found = found.concat(page.found.map(function (f) { return f.ref + ", " + f.work; }));
+    }
+    if (doc.numPages > pages) out.push("[Only the first " + pages + " of " + doc.numPages + " pages were read.]");
+    return { text: out.join("\n").trim(), found: found };
   }
   async function termsOf(text, job) {
     try {
@@ -203,8 +198,8 @@
     reading = job;
     paint();
     try {
-      var doc = null, typed = "", got = null;
-      try { doc = await openPdf(now); typed = await typedText(doc, job); }
+      var doc = null, typed = "", got = now.ready || null;
+      if (!got) try { doc = await openPdf(now); typed = await typedText(doc, job); }
       catch (error) { live(job); console.warn("The PDF did not open here", error); }
       live(job);
       // Typed English text is exact as it is. Typed Devanagari often comes out with broken letters, so OCR goes first there,
@@ -216,14 +211,14 @@
         catch (error) { live(job); console.warn("Reading on this device instead", error); }
       }
       if (!got && letters > 200) got = { text: typed };
-      if (!got && doc) { var own = await deviceText(doc, job); if ((own.match(/\p{L}/gu) || []).length > 20) got = { text: own, device: true }; }
+      if (!got && doc) { var own = await deviceText(doc, job); if ((own.text.match(/\p{L}/gu) || []).length > 20) got = { text: own.text, found: own.found, device: true }; }
       live(job);
       if (!got) { reading = null; paint(); say.note("No text could be read in this PDF. If it is a photo or a scan, try a clearer one."); return false; }
       var names = got.terms && got.terms.length ? got.terms : await termsOf(got.text, job);
       live(job);
       var terms = topicTerms(names.filter(function (t) { return typeof t === "string"; }), got.text);
       reading = null;
-      pdf = { name: now.name, text: got.text, parts: split(got.text), terms: terms, refs: printedReferences(got.text), device: Boolean(got.device),
+      pdf = { name: now.name, text: got.text, parts: split(got.text), terms: terms, refs: (got.found || []).map(function (f) { return { label: f }; }).concat(printedReferences(got.text)), device: Boolean(got.device),
         queries: got.queries || [], template: template ? template.id : "", prompt: prompt, title: template ? template.title : "" };
       paint();
       say.pdfRead(pdf);
@@ -279,6 +274,20 @@
         .map(function (p) { return { work: pdf.name, reference: "part " + (p.i + 1), text: p.text, pdf: true }; });
     }
   };
+
+  // A page sent here from /ocr ("Ask ANVESHA about this page"): its text is already read, so no OCR runs again.
+  (async function () {
+    if (!/[?&]from=ocr\b/.test(location.search)) return;
+    history.replaceState(null, "", location.pathname);
+    var sent = null;
+    try { sent = JSON.parse(localStorage.getItem("anv-ocr-ask")); localStorage.removeItem("anv-ocr-ask"); } catch (error) { console.warn("The page from the OCR reader did not arrive", error); }
+    if (!sent || !sent.text || Date.now() - sent.at > 600000) return;
+    file = { name: sent.name, ready: { text: sent.text, found: sent.refs || [], device: !sent.checked } };
+    window.anvChat.open();
+    paint();
+    try { await loadTemplates(); } catch (error) { console.warn("The ready prompts did not load", error); }
+    offer(0);
+  })();
 
   $("anv-clip").addEventListener("click", function () { $("uploadFile").click(); });
   $("uploadFile").addEventListener("change", function () {
