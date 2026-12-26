@@ -3,6 +3,7 @@
 No test here reaches the network. The fetchers are replaced; what is tested is the store and the rules.
 """
 
+import json
 import importlib.util
 import os
 import sys
@@ -309,3 +310,66 @@ class TestThingsNotPapers:
         harvest.harvest(db, source, 10, None, lambda _m: None)
         assert db.execute("SELECT COUNT(*) FROM records").fetchone()[0] == 1
         assert db.execute("SELECT COUNT(*) FROM entities").fetchone()[0] == 0
+
+    def test_the_export_carries_only_what_a_page_may_show(self, db, tmp_path):
+        harvest.save_entity(db, "chembl", "compound",
+                            {"external_id": "CHEMBL140", "name": "CURCUMIN", "formula": "C21H20O6",
+                             "inchikey": "VFLD-1", "licence": "CC BY-SA 3.0",
+                             "description": "x" * 900, "data": {"asked_for": "curcumin"}}, "https://ebi/x")
+        harvest.save_entity(db, "clinicaltrials_gov", "trial",
+                            {"external_id": "NCT01", "name": "A Trial of Ayurveda for Psoriasis",
+                             "trial_status": "COMPLETED", "data": {"terms": ["Psoriasis"]}}, "https://ct/y")
+        out = tmp_path / "index.json"
+        count = harvest.export_for_site(db, str(out))
+        body = json.loads(out.read_text(encoding="utf-8"))
+        assert count == 2 and len(body["facts"]) == 2
+        # What a thing IS and what it is ABOUT are kept apart: matching a phrase inside a title made a question
+        # about one disease return a trial about another.
+        assert "curcumin" in body["terms"], body["terms"]
+        assert "psoriasis" in body["about"], body["about"]
+        assert "a trial of ayurveda for psoriasis" not in body["about"], "a title is identity, never subject"
+        # A long description is cut, so no abstract-length text reaches the deployed file.
+        assert all(len(fact.get("detail") or "") <= 300 for fact in body["facts"])
+        assert body["source_licences"]["chembl"]["licence"], "every source's licence travels with the export"
+        for fact in body["facts"]:
+            assert fact["sources"], "a fact with no source could not be cited"
+
+    def test_a_long_chemical_name_never_becomes_a_search_term(self, db, tmp_path):
+        iupac = "(1E,6E)-1,7-bis(4-hydroxy-3-methoxyphenyl)hepta-1,6-diene-3,5-dione-" + "x" * 240
+        harvest.save_entity(db, "pubchem", "compound", {"external_id": "CID1", "name": iupac,
+                                                        "data": {"asked_for": "curcumin"}}, "https://ncbi/z")
+        out = tmp_path / "index.json"
+        harvest.export_for_site(db, str(out))
+        terms = json.loads(out.read_text(encoding="utf-8"))["terms"]
+        assert "curcumin" in terms
+        assert all(len(term) <= 60 for term in terms), "a 300-character IUPAC name is not a word a question uses"
+
+    def test_a_later_run_can_add_to_what_a_record_already_holds(self, db):
+        harvest.save_entity(db, "clinicaltrials_gov", "trial",
+                            {"external_id": "NCT01", "name": "T", "data": {"study_type": "INTERVENTIONAL"}}, "u")
+        harvest.save_entity(db, "clinicaltrials_gov", "trial",
+                            {"external_id": "NCT01", "name": "T", "data": {"terms": ["Psoriasis"]}}, "u")
+        blob = json.loads(db.execute("SELECT data FROM entities WHERE entity_key = 'trial:nct01'").fetchone()[0])
+        # Without this an update could never add anything, and a run that fetched richer records changed nothing.
+        assert blob["terms"] == ["Psoriasis"]
+        assert blob["study_type"] == "INTERVENTIONAL", "and nothing already held is lost"
+
+    def test_a_name_this_project_uses_is_mapped_to_the_name_ncbi_files(self):
+        # Found by the harvest: 22 of 24 plants matched by scientific name, two did not.
+        assert harvest.PLANT_SYNONYMS["Saussurea lappa"] == "Dolomiaea costus"
+        assert harvest.PLANT_SYNONYMS["Picrorhiza kurroa"] == "Picrorhiza kurrooa"
+        for classical in harvest.PLANT_SYNONYMS:
+            assert classical in harvest.PLANTS, f"{classical} must stay the name a question would use"
+
+    def test_a_name_that_matches_nothing_is_named_in_the_note(self, monkeypatch):
+        def fake_get(url, accept="application/json", timeout=45, tries=3):
+            if "esearch" in url:
+                return 200, json.dumps({"esearchresult": {"idlist": []}}), ""
+            return 200, json.dumps({"result": {}}), ""
+
+        monkeypatch.setattr(harvest, "get", fake_get)
+        monkeypatch.setattr(harvest, "PLANTS", ["Withania somnifera", "Curcuma longa"])
+        items, _, note = harvest.fetch_ncbi_taxonomy(10, None)
+        assert items == []
+        assert "Withania somnifera" in note and "Curcuma longa" in note
+        assert "not a dead source" in note, "a naming difference must not read as a broken source"
