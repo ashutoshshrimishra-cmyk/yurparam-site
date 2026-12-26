@@ -8,6 +8,7 @@
   var full = null, lastQ = "", lastA = "", base = null;
 
   function pretty(t) {
+    if (t === "rct") return "Randomised trial";
     return String(t || "other").replace(/_/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); });
   }
 

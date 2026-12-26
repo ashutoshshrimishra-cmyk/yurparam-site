@@ -2,8 +2,7 @@
    Everything stays in this browser (localStorage). Nothing is sent to any server. */
 (function () {
   "use strict";
-  var NS = "anv1.", HALF = 7 * 864e5, TTL = 6 * 36e5, CMAX = 12, CV = "c1f";
-  var TOAST = /ready for backend integration|stored once a user account is connected/i;
+  var NS = "anv1.", HALF = 7 * 864e5, TTL = 6 * 36e5, CMAX = 12, CV = "c1l";
 
   function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
   function T(id, label, q, area, keys, rel) {
@@ -13,7 +12,7 @@
   /* Curated topic map (candidate list, needs expert review). Used only to suggest what to explore. */
   var LEX = [
     T("nidra", "Nidra (sleep)", "Nidra sleep Ayurveda research", "Sleep & Circadian Health", ["nidra", "sleep", "insomnia", "anidra", "circadian", "chronotype", "निद्रा", "नींद"], ["dinacharya", "manas", "ritucharya"]),
-    T("dinacharya", "Dinacharya (daily routine)", "Dinacharya daily routine Ayurveda", "Lifestyle & Dinacharya", ["dinacharya", "dinacarya", "daily routine", "brahma muhurta", "दिनचर्या"], ["nidra", "ahara", "yoga"]),
+    T("dinacharya", "Dinacharya (daily routine)", "Dinacharya daily routine Ayurveda", "Lifestyle & Dinacharya", ["dinacharya", "dinacarya", "daily routine", "दिनचर्या"], ["nidra", "ahara", "yoga"]),
     T("ritucharya", "Ritucharya (seasonal regimen)", "Ritucharya seasonal regimen Ayurveda", "Lifestyle & Dinacharya", ["ritucharya", "rtucarya", "seasonal", "ऋतुचर्या"], ["dinacharya", "agni", "panchakarma"]),
     T("panchakarma", "Panchakarma", "Panchakarma therapy benefits", "Preventive Health", ["panchakarma", "pancakarma", "vamana", "virechana", "basti", "पंचकर्म"], ["agni", "rasayana", "ritucharya"]),
     T("agni", "Agni (digestion, metabolism)", "Agni digestion metabolism Ayurveda", "Preventive Health", ["agni", "digestion", "digestive", "metabolism", "अग्नि"], ["ahara", "panchakarma", "dosha"]),
@@ -21,10 +20,16 @@
     T("rasayana", "Rasayana (rejuvenation)", "Rasayana rejuvenation Ayurveda", "Preventive Health", ["rasayana", "rejuvenat", "immunity", "रसायन"], ["panchakarma", "agni", "prakriti"]),
     T("prakriti", "Prakriti (constitution)", "Prakriti constitution Ayurveda", "Others", ["prakriti", "constitution", "प्रकृति"], ["dosha", "rasayana"]),
     T("dosha", "Dosha (Vata, Pitta, Kapha)", "Vata Pitta Kapha dosha research", "Others", ["dosha", "vata", "pitta", "kapha", "दोष"], ["prakriti", "agni"]),
-    T("tvak", "Tvak (skin)", "Ayurveda skin health Kushtha research", "Skin Health", ["skin", "tvak", "twak", "kushtha", "kustha", "त्वचा"], ["ahara", "agni", "rasayana"]),
+    T("tvak", "Tvak (skin)", "Ayurveda skin health Kushtha research", "Skin Health", ["skin", "tvak", "twak", "त्वचा"], ["ahara", "agni", "rasayana"]),
     T("manas", "Manas (mind, stress)", "Manas stress mental health Ayurveda", "Others", ["manas", "stress", "anxiety", "मानस", "तनाव"], ["nidra", "yoga"]),
     T("yoga", "Yoga and Pranayama", "Yoga pranayama Ayurveda research", "Lifestyle & Dinacharya", ["yoga", "pranayama", "योग", "प्राणायाम"], ["manas", "dinacharya", "nidra"]),
-    T("shvasa", "Shvasa (breathing, asthma)", "Tamaka shvasa asthma Ayurveda", "Others", ["shvasa", "svasa", "asthma", "breathing", "respiratory", "श्वास", "दमा"], ["nidra", "ahara"])
+    T("shvasa", "Shvasa (breathing, asthma)", "Tamaka shvasa asthma Ayurveda", "Others", ["shvasa", "svasa", "asthma", "breathing", "respiratory", "श्वास", "दमा"], ["nidra", "ahara"]),
+    T("amavata", "Amavata (joint disease)", "What is Amavata?", "Others", ["amavata", "aamavata", "आमवात"], ["agni", "ahara"]),
+    T("madhumeha", "Madhumeha (Prameha)", "What is Madhumeha?", "Preventive Health", ["madhumeha", "prameha", "मधुमेह", "प्रमेह"], ["ahara", "agni"]),
+    T("brahma", "Brahma Muhurta (early rising)", "What does Brahma Muhurta mean?", "Sleep & Circadian Health", ["brahma muhurta", "early rising", "ब्रह्म मुहूर्त"], ["dinacharya", "nidra"]),
+    T("clock", "Sleep timing and body clock", "What do modern studies say about sleep timing and the circadian rhythm?", "Sleep & Circadian Health", ["sleep timing", "body clock"], ["nidra", "brahma"]),
+    T("kushtha", "Kushtha (skin disease)", "What is Kushtha in Ayurveda?", "Skin Health", ["kushtha", "kustha", "psoriasis", "eczema", "कुष्ठ"], ["tvak", "panchakarma"]),
+    T("abhyanga", "Abhyanga (oil massage)", "What is Abhyanga?", "Skin Health", ["abhyanga", "oil massage", "अभ्यंग"], ["dinacharya", "tvak"])
   ];
   function lexById(id) { for (var i = 0; i < LEX.length; i++) if (LEX[i].id === id) return LEX[i]; return null; }
 
@@ -90,6 +95,8 @@
         var d = JSON.parse(init.body), q = String((d.data && d.data[0]) || "").trim();
         if (q) {
           track(q);
+          // A search made for an attached PDF is not a question the reader typed: it is not kept as one.
+          if (window.anvPdf && window.anvPdf.current()) return realFetch(input, init);
           var key = q.toLowerCase().replace(/\s+/g, " ");
           var plain = !d.data[1] || !d.data[1].length;
           if (plain) {
@@ -127,23 +134,7 @@
   }
   function host(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } }
 
-  function ask(q) {
-    var els = [].slice.call(document.querySelectorAll("textarea,input[type=text],input[type=search],input:not([type])")).filter(function (e) {
-      return !e.closest("#anv-panel,#signInOverlay") && !e.disabled && e.getClientRects().length > 0;
-    });
-    var box = els.filter(function (e) { return /ask|question|ayurveda|search/i.test(e.placeholder || ""); })[0] || els[0];
-    closePanel();
-    if (!box) return;
-    var proto = box.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-    Object.getOwnPropertyDescriptor(proto, "value").set.call(box, q);
-    box.dispatchEvent(new Event("input", { bubbles: true }));
-    box.focus();
-    var f = box.closest("form");
-    if (f && f.requestSubmit) { f.requestSubmit(); return; }
-    var btn = (f || box.parentElement || document).querySelector("button[type=submit],button");
-    if (btn) btn.click();
-    else box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true }));
-  }
+  function ask(q) { closePanel(); if (window.anvChat) window.anvChat.ask(q); }
 
   /* ---------- panel ---------- */
   var P = {}, st = { view: "notes" };
@@ -167,13 +158,14 @@
   function closePanel() { if (P.panel) { P.bd.classList.remove("anv-open"); P.panel.classList.remove("anv-open"); } }
   function render() {
     var p = load("profile", null);
-    P.title.textContent = st.view === "notes" ? "My Notes" : "Favourites";
+    P.title.textContent = st.view === "notes" ? "My Notes" : st.view === "area" ? st.area : "Favourites";
     P.who.textContent = "";
     if (p) {
       P.who.appendChild(document.createTextNode("Mobile ••••" + p.tail + " · "));
       P.who.appendChild(h("button", { class: "anv-link", type: "button", text: "Change", onclick: function () { save("profile", null); render(); } }));
     }
     P.body.textContent = "";
+    if (st.view === "area") { areaView(P.body); return; }
     if (!p) { P.body.appendChild(regView()); return; }
     (st.view === "notes" ? notesView : favsView)(P.body);
   }
@@ -186,6 +178,9 @@
       var id = "u" + hash(n) + hash(n.split("").reverse().join("")), old = load("guest.topics", null);
       save("profile", { id: id, tail: n.slice(-4), at: Date.now() });
       if (old && !load(id + ".topics", null)) save(id + ".topics", old);
+      // Answers saved from the chat before the space was made move into it.
+      var kept = load("guest.notes", []);
+      if (kept.length) { save(id + ".notes", kept.concat(load(id + ".notes", [])).slice(0, 100)); save("guest.notes", []); }
       render();
     }
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
@@ -213,10 +208,10 @@
     if (!items.length) sec.appendChild(h("p", { class: "anv-note", text: "Nothing saved yet." }));
     items.forEach(function (it) {
       var row = h("article", { class: "anv-item" },
-        h("div", { class: "anv-tag", text: it.kind === "paper" ? "Your paper · not verified" : it.kind === "link" ? "Saved link" : "Note" }),
+        h("div", { class: "anv-tag", text: it.kind === "answer" ? "Saved answer" : it.kind === "paper" ? "Your paper · not verified" : it.kind === "link" ? "Saved link" : "Note" }),
         h("strong", { class: "anv-it", text: it.title }));
       if (it.url) row.appendChild(h("a", { class: "anv-a", href: it.url, target: "_blank", rel: "noopener noreferrer", text: it.url.replace(/^https?:\/\//, "").slice(0, 70) }));
-      if (it.text) row.appendChild(h("details", {}, h("summary", { text: it.kind === "paper" ? "Abstract" : "Note" }), h("p", { text: it.text })));
+      if (it.text) row.appendChild(h("details", {}, h("summary", { text: it.kind === "paper" ? "Abstract" : it.kind === "answer" ? "Answer" : "Note" }), h("p", { text: it.text })));
       row.appendChild(h("button", { class: "anv-link", type: "button", text: "Delete", onclick: function () {
         save(uid() + ".notes", load(uid() + ".notes", []).filter(function (n) { return n.id !== it.id; })); render();
       } }));
@@ -282,288 +277,55 @@
     b.appendChild(s4);
   }
 
-  /* ---------- wiring ---------- */
-  function toastCheck(n) {
-    var e = n && (n.nodeType === 3 ? n.parentElement : n);
-    if (!e || e.nodeType !== 1 || e.closest("#anv-panel")) return;
-    var tx = e.textContent || "";
-    if (tx.length < 160 && TOAST.test(tx)) { e.style.display = "none"; e.setAttribute("data-anv-hid", "1"); }
-    else if (e.getAttribute("data-anv-hid")) { e.style.display = ""; e.removeAttribute("data-anv-hid"); }
+  // A focus area opens its own topics; the area last opened stays marked in the menu.
+  function areaView(b) {
+    var t = load(uid() + ".topics", {});
+    var s = h("section", { class: "anv-sec" }, h("h3", { text: "Topics in this area" }), h("p", { class: "anv-note", text: "Tap a topic to ask about it. Tap the star to keep it in Favourites." }));
+    var row = h("div", { class: "anv-chips" });
+    LEX.filter(function (L) { return L.area === st.area; }).forEach(function (L) {
+      var on = t[L.id] && t[L.id].pinned;
+      row.appendChild(chip(L.label, function () { ask(L.q); }, on ? "★" : "☆", on ? "Remove from favourites" : "Add to favourites", function () { (on ? unpin : pin)(L.id); render(); }));
+    });
+    s.appendChild(row); b.appendChild(s);
   }
+  function markArea() {
+    var area = load("area", "");
+    [].forEach.call(document.querySelectorAll("[data-topic]"), function (n) { n.classList.toggle("is-active", Boolean(area) && n.textContent.trim() === area); });
+  }
+
+  // What the chat uses: ideas from this reader's own favourites and questions, saving an answer, and the topic's star.
+  function topicOf(text) { var low = String(text || "").toLowerCase(); var hits = LEX.filter(function (L) { return L.re.test(low); }); return hits.filter(function (L) { return /^(amavata|madhumeha|kushtha|abhyanga|brahma|clock)$/.test(L.id); })[0] || hits[0] || null; }
+  window.anvPersonal = {
+    ideas: function () {
+      var now = Date.now(), t = load(uid() + ".topics", {}), out = [], last = recent()[0];
+      if (last) out.push({ label: "Again: " + last.q.slice(0, 40), ask: last.q });
+      Object.keys(t).filter(function (id) { return score(t[id], now) >= 0.5; }).sort(function (a, b) { return score(t[b], now) - score(t[a], now); })
+        .forEach(function (id) { var m = meta(id, t[id]); if (out.length < 3 && !(last && last.q === m.q)) out.push({ label: m.label, ask: m.q }); });
+      return out;
+    },
+    topic: function (question) {
+      var L = topicOf(question), t = load(uid() + ".topics", {});
+      return L ? { label: L.label, on: Boolean(t[L.id] && t[L.id].pinned) } : null;
+    },
+    toggle: function (question) { var L = topicOf(question); if (!L) return; (this.topic(question).on ? unpin : pin)(L.id); },
+    save: function (title, text) {
+      var list = load(uid() + ".notes", []);
+      list.unshift({ id: Date.now().toString(36), kind: "answer", title: title.slice(0, 200), url: "", text: text.slice(0, 6000), ts: Date.now() });
+      return save(uid() + ".notes", list.slice(0, 100));
+    }
+  };
+
+  /* ---------- wiring ---------- */
   function init() {
     build();
+    markArea();
     document.addEventListener("click", function (ev) {
-      var n = ev.target;
-      if (!n || !n.closest || n.closest("#anv-panel,#anv-backdrop")) return;
-      for (var i = 0; i < 5 && n && n !== document.body; i++, n = n.parentElement) {
-        var tx = (n.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
-        if (tx === "my notes") { openPanel("notes"); return; }
-        if (tx === "favourites" || tx === "favorites") { openPanel("favs"); return; }
-      }
-    }, true);
+      var n = ev.target.closest && ev.target.closest("[data-personal],[data-topic]");
+      if (!n) return;
+      if (n.hasAttribute("data-personal")) { openPanel(n.getAttribute("data-personal")); return; }
+      st.area = n.textContent.trim(); save("area", st.area); markArea(); openPanel("area");
+    });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") closePanel(); });
-    new MutationObserver(function (ms) {
-      ms.forEach(function (m) { toastCheck(m.target); m.addedNodes.forEach(toastCheck); });
-    }).observe(document.body, { childList: true, subtree: true, characterData: true });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-})();
-
-/* chat-attach: attach a PDF from the chat box, cycle prompts, stop while running */
-(function () {
-  "use strict";
-  var armed = false, idx = 0;
-  function $(id) { return document.getElementById(id); }
-  function tpls() { return [].slice.call(document.querySelectorAll("#uploadTemplates button")); }
-  function setVal(el, v) {
-    var p = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-    Object.getOwnPropertyDescriptor(p, "value").set.call(el, v);
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-  }
-  function grow(ta) { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 140) + "px"; }
-  function composer() {
-    var ta = $("drawerChatInput");
-    return ta ? (ta.closest("form") || ta.parentElement) : null;
-  }
-  function apply(i) {
-    var list = tpls(), ta = $("drawerChatInput"), pr = $("uploadPrompt");
-    if (!list.length || !ta) return;
-    idx = Math.max(0, Math.min(i, list.length - 1));
-    list[idx].click();
-    setTimeout(function () {
-      if (pr) setVal(ta, pr.value);
-      grow(ta); ta.scrollTop = 0;
-      var s = $("anv-skip");
-      if (s) {
-        s.textContent = "Skip " + (idx + 1) + "/" + list.length;
-        s.disabled = idx >= list.length - 1;
-      }
-    }, 140);
-  }
-  function show(on) {
-    armed = on;
-    var s = $("anv-skip"), ta = $("drawerChatInput"), host = composer();
-    if (s) s.hidden = !on;
-    if (host) host.classList.toggle("anv-armed", on);
-    if (!on) {
-      var f = $("uploadFile");
-      if (f) { try { f.value = ""; } catch (e) {} }
-      if (ta) { setVal(ta, ""); grow(ta); }
-    }
-  }
-  function running(on) {
-    var host = composer(), send = $("drawerSendButton");
-    if (host) host.classList.toggle("anv-running", on);
-    if (send) send.setAttribute("aria-label", on ? "Stop" : "Send question");
-    clearTimeout(running.t); clearInterval(running.i);
-    if (!on) return;
-    running.t = setTimeout(function () { running(false); }, 120000);
-    var r = $("uploadRun");
-    if (r) running.i = setInterval(function () {
-      if (!r.disabled) { clearInterval(running.i); running(false); }
-    }, 700);
-  }
-  function stopNow() {
-    running(false);
-    var out = $("uploadOutput");
-    if (out) out.classList.remove("anv-show-out");
-  }
-  function onFile() {
-    var f = $("uploadFile");
-    if (!f || !f.files || !f.files.length) return;
-    show(true); apply(0);
-  }
-  function wire() {
-    var nav = $("uploadOpen");
-    if (nav) nav.style.display = "none";
-    var ta = $("drawerChatInput");
-    if (!ta) return;
-    var host = composer();
-    if (!host || !host.parentElement) return;
-
-    var panel = $("uploadPanel");
-    if (panel) {
-      panel.hidden = false;
-      panel.classList.add("anv-off");
-      if (panel.parentElement !== document.body) document.body.appendChild(panel);
-    }
-    var sug = $("drawerSuggestions");
-    if (sug) {
-      var vis = [].slice.call(sug.querySelectorAll("button")).some(function (x) {
-        return x.offsetParent !== null && !x.hidden;
-      });
-      sug.style.display = vis ? "" : "none";
-    }
-    var f = $("uploadFile");
-    if (f && !f.dataset.anv) {
-      f.dataset.anv = "1";
-      f.addEventListener("change", function () { setTimeout(onFile, 300); });
-    }
-    if (!host.dataset.anvSub) {
-      host.dataset.anvSub = "1";
-      var fire = function (e) {
-        if (!armed) return;
-        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-        var r = $("uploadRun"), t = $("drawerChatInput");
-        window.__anvUserQ = t ? t.value.trim() : "";
-        if (r) r.click();
-        show(false); running(true);
-      };
-      host.addEventListener("submit", fire, true);
-      host.addEventListener("click", function (e) {
-        if (!armed || !e.target.closest) return;
-        if (e.target.closest(".anv-send")) fire(e);
-      }, true);
-      host.addEventListener("keydown", function (e) {
-        if (armed && e.key === "Enter" && !e.shiftKey) fire(e);
-      }, true);
-    }
-    host.classList.add("anv-composer");
-    if (!$("anv-skip")) {
-      var sk = document.createElement("button");
-      sk.type = "button"; sk.id = "anv-skip"; sk.textContent = "Skip";
-      sk.hidden = true; sk.title = "Next prompt";
-      sk.addEventListener("click", function () { apply(idx + 1); });
-      host.appendChild(sk);
-    }
-    if (!armed) { var s2 = $("anv-skip"); if (s2) s2.hidden = true; }
-    if ($("anv-clip")) return;
-
-    var row = document.createElement("div");
-    row.className = "anv-row";
-    var clip = document.createElement("button");
-    clip.id = "anv-clip"; clip.type = "button"; clip.title = "Attach a PDF";
-    clip.setAttribute("aria-label", "Attach a PDF");
-    clip.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5 12.6 19.9a5 5 0 0 1-7.1-7.1l8.5-8.5a3.5 3.5 0 0 1 4.9 5L10.3 17.8a2 2 0 0 1-2.8-2.8l7.8-7.8"/></svg>';
-    clip.addEventListener("click", function () { var x = $("uploadFile"); if (x) x.click(); });
-    row.appendChild(clip);
-    var send = $("drawerSendButton") || host.querySelector("button[type=submit]");
-    if (send && send !== clip) {
-      send.classList.add("anv-send");
-      send.removeAttribute("hidden");
-      if (!send.dataset.anvStop) {
-        send.dataset.anvStop = "1";
-        send.addEventListener("click", function (ev) {
-          if (!host.classList.contains("anv-running")) return;
-          ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
-          stopNow();
-        }, true);
-      }
-      row.appendChild(send);
-    }
-    host.appendChild(row);
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);
-  else wire();
-  var _anvObs = function () { if (document.body) new MutationObserver(wire).observe(document.body, { childList: true, subtree: true }); };
-  if (document.body) _anvObs(); else document.addEventListener("DOMContentLoaded", _anvObs);
-})();
-
-
-/* Attach OCR context and separate IAST terms to the one PDF chat request. */
-(function () {
-  var realFetch = window.fetch;
-  function wrap(ctx, q) {
-    return "[[ANVESHA_PDF_CONTEXT]]\n" + ctx + "\n[[/ANVESHA_PDF_CONTEXT]]\n[[ANVESHA_USER_QUESTION]]\n" + q;
-  }
-  window.fetch = function (url, opts) {
-    try {
-      var u = typeof url === "string" ? url : ((url && url.url) || "");
-      if (Array.isArray(window.__anvSearchTerms) && u.indexOf("/api/chat") !== -1 && opts && typeof opts.body === "string") {
-        var b = JSON.parse(opts.body);
-        if (Array.isArray(b.data) && typeof b.data[0] === "string" && b.data[0].indexOf("[[ANVESHA_PDF_CONTEXT]]") === 0) {
-          b.pdf_search_terms = window.__anvSearchTerms;
-          opts = Object.assign({}, opts, { body: JSON.stringify(b) });
-        }
-        window.__anvSearchTerms = null;
-      }
-    } catch (e) { window.__anvSearchTerms = null; }
-    return realFetch.call(this, url, opts);
-  };
-  function toast(msg) {
-    var e = document.getElementById("anvToast");
-    if (!e) {
-      e = document.createElement("div"); e.id = "anvToast";
-      e.style.cssText = "position:fixed;right:16px;bottom:80px;z-index:99999;max-width:300px;background:#7a1f1f;color:#fff;padding:10px 14px;border-radius:12px;font:13px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.25)";
-      document.body.appendChild(e);
-    }
-    e.textContent = msg; e.style.display = "block";
-    clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = "none"; }, 7000);
-  }
-  document.addEventListener("anv-ocr", function (ev) {
-    var d = ev.detail || {}, ta = document.getElementById("drawerChatInput");
-    var q = window.__anvUserQ || ""; window.__anvUserQ = ""; if (q.length > 400 || /scanned PDF|Transcribe|OCR|Perform OCR/i.test(q)) q = "";
-    if (!d.ok) { window.__anvCtx = null; window.__anvSearchTerms = null; toast(d.error || "The PDF could not be read."); return; }
-    if (!String(d.text || "").trim()) { window.__anvCtx = null; window.__anvSearchTerms = null; toast("No text was found in this PDF."); return; }
-    if (!ta) return;
-    window.__anvCtx = d.text.replace(/\n*QUERIES:[\s\S]*$/i, "").trim().slice(0, 3000);
-    window.__anvSearchTerms = Array.isArray(d.searchTerms) ? d.searchTerms.slice(0, 8) : [];
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(
-      ta, q || "Summarise this PDF and explain the Ayurvedic terms in it.");
-    ta.dispatchEvent(new Event("input", { bubbles: true }));
-    var form = ta.closest("form"), send = document.getElementById("drawerSendButton");
-    setTimeout(function () {
-      if (form && form.requestSubmit) form.requestSubmit(); else if (send) send.click();
-    }, 150);
-  });
-})();
-
-
-/* PDF paath sirf us sawal ke saath jaata hai jo explore.js bhejta hai, ek hi baar */
-window.__anvTake = function (q) {
-  var c = window.__anvCtx;
-  if (!c) return q;
-  return "[[ANVESHA_PDF_CONTEXT]]\n" + c + "\n[[/ANVESHA_PDF_CONTEXT]]\n[[ANVESHA_USER_QUESTION]]\n" + q;
-};
-
-
-/* the attached PDF stays in memory until it is dropped, so follow-up questions use it */
-(function () {
-  "use strict";
-  function chip() {
-    var ta = document.getElementById("drawerChatInput");
-    var host = ta && (ta.closest("form") || ta.parentElement);
-    if (!host || !host.parentElement) return null;
-    var c = document.getElementById("anv-pdfchip");
-    if (!c) {
-      c = document.createElement("div");
-      c.id = "anv-pdfchip";
-      c.innerHTML = '<span id="anv-pdfname"></span>';
-      var x = document.createElement("button");
-      x.type = "button"; x.textContent = "\u00d7"; x.title = "Forget this PDF";
-      x.addEventListener("click", function () {
-        window.__anvCtx = null; window.__anvSearchTerms = [];
-        c.remove();
-        var f = document.getElementById("uploadFile");
-        if (f) { try { f.value = ""; } catch (e) {} }
-      });
-      c.appendChild(x);
-      host.parentElement.insertBefore(c, host);
-    }
-    return c;
-  }
-  document.addEventListener("anv-ocr", function (ev) {
-    var d = ev.detail || {};
-    if (!d.ok) return;
-    setTimeout(function () {
-      if (!window.__anvCtx) return;
-      var c = chip(); if (!c) return;
-      var f = document.getElementById("uploadFile");
-      var name = (f && f.files && f.files[0] && f.files[0].name) || "PDF";
-      var n = document.getElementById("anv-pdfname");
-      if (n) n.textContent = "\ud83d\udcc4 " + name + " \u00b7 attached";
-    }, 400);
-  });
-})();
-
-
-/* anv-chip-hide: the chip shows until the first question goes out, then it goes away */
-(function () {
-  "use strict";
-  var orig = window.__anvTake;
-  window.__anvTake = function (q) {
-    var c = document.getElementById("anv-pdfchip");
-    if (c) c.remove();
-    return typeof orig === "function" ? orig(q) : q;
-  };
 })();

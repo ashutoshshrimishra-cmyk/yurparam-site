@@ -112,13 +112,51 @@ export function termsIn(question) {
   return [...new Set(words.map((word) => BY_NAME.get(word) || (word.length > 4 && word.endsWith("s") ? BY_NAME.get(word.slice(0, -1)) : null)).filter(Boolean))];
 }
 
+// The topics a question is really about: general ideas (saṃprāpti, srotas, dhātu) are left out when something more exact,
+// such as a disease or a herb, is named beside them.
+const GENERAL = new Set(["samprapti", "srotas", "dhatu", "tridosha", "vikriti", "virya", "vipaka", "prabhava", "prana", "tejas", "mandagni", "nadi", "prakriti", "rasayana"]);
+export function mainTerms(question) {
+  const all = termsIn(question);
+  const exact = all.filter((term) => !GENERAL.has(term.names[0]));
+  return exact.length ? exact : all;
+}
+
 // PubMed: studies that use the Ayurvedic name, or Ayurveda studies on the modern name. Two topics must both be there.
-export function termsPubmed(terms, { trials = false } = {}) {
+// With title: only papers that name the topic in their title, which are the ones about it.
+export function termsPubmed(terms, { trials = false, title = false } = {}) {
   if (!terms.length) return "";
-  const quote = (word) => (word.includes(" ") ? `"${word}"[tiab]` : `${word}${/^(diabet|obes|rejuven|hemorrhoid|haemorrhoid)$/.test(word) ? "*" : ""}[tiab]`);
+  const quote = (word) => (word.includes(" ") ? `"${word}"` : `${word}${/^(diabet|obes|rejuven|hemorrhoid|haemorrhoid)$/.test(word) ? "*" : ""}`) + (title ? "[ti]" : "[tiab]");
   const any = (list) => `(${[...new Set(list)].map(quote).join(" OR ")})`;
   const topics = terms.slice(0, 2).map((term) => any([...term.names.filter((n) => n.length > 4), ...term.modern].slice(0, 9)));
   if (topics.some((topic) => topic === "()")) return "";
   const tested = trials ? ' AND (clinical trial[pt] OR randomized[tiab] OR randomised[tiab] OR "clinical trial"[tiab] OR "clinical study"[tiab])' : "";
   return `${topics.join(" AND ")} AND (ayurved*[tiab] OR "Medicine, Ayurvedic"[mh])${tested} AND english[la] AND hasabstract`;
+}
+
+// Devanagari -> IAST, for finding the listed topics in a page of text. Not shown to anyone.
+const CONSONANT = Object.fromEntries("क k,ख kh,ग g,घ gh,ङ ṅ,च c,छ ch,ज j,झ jh,ञ ñ,ट ṭ,ठ ṭh,ड ḍ,ढ ḍh,ण ṇ,त t,थ th,द d,ध dh,न n,प p,फ ph,ब b,भ bh,म m,य y,र r,ल l,व v,श ś,ष ṣ,स s,ह h".split(",").map((pair) => pair.split(" ")));
+const VOWEL = Object.fromEntries("अ a,आ ā,इ i,ई ī,उ u,ऊ ū,ऋ ṛ,ए e,ऐ ai,ओ o,औ au".split(",").map((pair) => pair.split(" ")));
+const SIGN = Object.fromEntries("ा ā,ि i,ी ī,ु u,ू ū,ृ ṛ,े e,ै ai,ो o,ौ au,् ".split(",").map((pair) => pair.split(" ")));
+const MARK = { "ं": "ṃ", "ः": "ḥ", "ँ": "ṃ", "ऽ": "'" };
+export function toIast(text) {
+  const chars = [...String(text || "")];
+  return chars.map((ch, i) => {
+    if (CONSONANT[ch]) return CONSONANT[ch] + (chars[i + 1] in SIGN ? "" : "a");
+    return VOWEL[ch] ?? SIGN[ch] ?? MARK[ch] ?? ch;
+  }).join("");
+}
+
+// The listed topics a text names, the most frequent first, as the IAST word the verses use. A Sanskrit word takes endings
+// ("mandāgneḥ"), so a word counts when it begins with the topic; short topics are not looked for this way.
+export function termsInText(text, max = 6) {
+  const bare = (word) => word.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  // The name of a work is not a topic: "Aṣṭāṅgahṛdaya" is not about the heart.
+  const words = toIast(text).normalize("NFC").replace(/a[ṣs]h?[ṭt][āa][ṅnṃ]ga[\s-]*h[ṛr]i?day[aā]?\p{L}*/giu, " ").match(/[\p{L}\p{M}]+/gu)?.map(bare) || [];
+  const counted = TERMS.map((term) => {
+    const forms = [...new Set([...term.names, ...term.iast.map(bare)])].filter((form) => form.length > 4);
+    const heads = forms.map((form) => form.replace(/[aiu]$/, "")).filter((head) => head.length > 4);
+    const n = words.filter((word) => forms.includes(word) || heads.some((head) => word.startsWith(head))).length;
+    return { term, n: GENERAL.has(term.names[0]) ? Math.min(n, 1) : n };
+  }).filter(({ n }) => n);
+  return counted.sort((a, b) => b.n - a.n).slice(0, max).map(({ term }) => term.iast[0]);
 }
