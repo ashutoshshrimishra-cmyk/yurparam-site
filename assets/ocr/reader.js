@@ -285,6 +285,8 @@
 
   /* ---------- wiring ---------- */
   $("home").onclick = shelf; $("pick").onclick = function () { $("file").click(); }; $("shoot").onclick = function () { $("camera").click(); };
+  // Caraka Sū. 1.41-48, drawn by us in the look of old printing.
+  $("try").onclick = async function () { try { var got = await fetch("assets/ocr/sample.jpg"); if (!got.ok) throw new Error(got.status); add([new File([await got.blob()], "Practice page.jpg", { type: "image/jpeg" })]); } catch (error) { console.error(error); say("The practice page did not load. Check the connection and try again.", true); } };
   ["file", "camera"].forEach(function (id) { $(id).onchange = function () { var f = Array.from(this.files); this.value = ""; if (f.length) add(f); }; });
   ["dragover", "drop", "dragleave"].forEach(function (type) { $("drop").addEventListener(type, function (e) { e.preventDefault(); $("drop").classList.toggle("over", type === "dragover"); if (type === "drop") add(e.dataTransfer.files); }); });
   $("find").onsubmit = function (e) { e.preventDefault(); search($("q").value); }; $("q").oninput = function () { if (!this.value) $("results").hidden = true; };

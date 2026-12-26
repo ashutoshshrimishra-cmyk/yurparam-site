@@ -13,7 +13,7 @@ text are inside `verses.json`.
 The practice lines for the model were drawn from the same texts with fonts under the SIL Open Font License: Shobhika
 (Sandhi, IIT Bombay), Tiro Devanagari Sanskrit and Hindi, Sahitya, Sura, Sumana, Kadwa, Martel, Noto Serif and Noto Sans
 Devanagari, Karma, Halant, Vesper Libre, Eczar, Mukta, Yantramanav, Cambay, Biryani, Laila, Kurale, Arya, Palanquin, Rajdhani.
-No font file is on this site.
+No font file is on this site. `sample.jpg` is Caraka Sū. 1.41-48 from `verses.json`, drawn by us (CC BY-SA 3.0).
 
 Programs loaded from jsDelivr: tesseract.js and tesseract.js-core (Apache 2.0), PDF.js (Apache 2.0).
 

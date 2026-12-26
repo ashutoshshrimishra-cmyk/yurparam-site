@@ -79,7 +79,7 @@
   function build(data) {
     var lines = [];
     (data.lines || []).forEach(function (l) {
-      var words = l.words.map(function (w) { return { text: C.tidy(w.text), raw: C.tidy(w.text), conf: Math.round(w.confidence), box: [w.bbox.x0, w.bbox.y0, w.bbox.x1, w.bbox.y1] }; }).filter(function (w) { return w.text.trim(); });
+      var words = l.words.map(function (w) { return { text: C.tidy(w.text), raw: C.tidy(w.text), conf: Math.round(w.confidence), box: [w.bbox.x0, w.bbox.y0, w.bbox.x1, w.bbox.y1] }; }).filter(function (w) { return w.text.trim() && !(w.conf < 80 && /^[^\p{L}\p{M}\p{N}।॥()]+$/u.test(w.text)); });   // a speck read as a mark
       // Specks at the edge of a scan are read as single marks.
       if (!words.some(function (w) { return /[\p{L}\p{N}।॥]/u.test(w.text); })) return;
       lines.push({ box: [l.bbox.x0, l.bbox.y0, l.bbox.x1, l.bbox.y1], words: words });
