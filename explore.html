@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="assets/evidence-map.css?v=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&amp;display=swap" data-font="ss">
 <style data-font="ss">body, body * { font-family: "Source Sans 3", "Noto Sans Devanagari", sans-serif !important; }</style>
-  <link rel="stylesheet" href="assets/personal.css?v=33">
+  <link rel="stylesheet" href="assets/personal.css?v=34">
   <script src="assets/personal.js?v=45"></script>
 </head>
 <body>
@@ -366,11 +366,11 @@
     <div id="anv-pdfchip" hidden><i class="anv-ring" aria-hidden="true"></i><span id="anv-pdfname" role="status"></span><button id="anv-pdfclose" type="button" aria-label="Remove this PDF" title="Remove this PDF">×</button></div>
     <form class="drawer-composer anv-composer" id="drawerChatForm">
       <label class="sr-only" for="drawerChatInput">Ask AyurParam a question</label>
-      <textarea id="drawerChatInput" rows="1" maxlength="600" placeholder="Ask an Ayurveda question, or attach a PDF…" required=""></textarea>
+      <textarea id="drawerChatInput" rows="1" maxlength="4000" placeholder="Ask an Ayurveda question, or attach a PDF…" required=""></textarea>
       <input id="uploadFile" type="file" accept="application/pdf,.pdf" hidden>
       <div class="anv-row">
         <button id="anv-clip" type="button" aria-label="Attach a PDF" title="Attach a PDF"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5 12.6 19.9a5 5 0 0 1-7.1-7.1l8.5-8.5a3.5 3.5 0 0 1 4.9 5L10.3 17.8a2 2 0 0 1-2.8-2.8l7.8-7.8"/></svg></button>
-        <button id="anv-skip" type="button" hidden>Next prompt</button>
+        <button id="anv-skip" type="button" hidden>Skip</button>
         <button id="drawerSendButton" class="anv-send" type="submit" aria-label="Send question">
           <svg><use href="#icon-arrow"></use></svg>
         </button>
@@ -394,8 +394,8 @@
   <script src="assets/filters.js?v=4"></script>
   <script src="assets/plain-layout.js?v=13"></script>
     <script src="assets/suggestions.js?v=2" defer=""></script>
-  <script src="assets/explore.js?v=41" defer=""></script>
-  <script src="assets/pdf-chat.js?v=4" defer=""></script>
+  <script src="assets/explore.js?v=42" defer=""></script>
+  <script src="assets/pdf-chat.js?v=5" defer=""></script>
 
 
 </body></html>

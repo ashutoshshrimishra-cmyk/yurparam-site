@@ -1846,16 +1846,16 @@
   }
 
   async function submitChatQuestion(rawQuestion) {
+    const pdf = window.anvPdf?.attached();
     const question = cleanQuestion(rawQuestion);
     if (!question || chatPending) return;
-    if (window.anvPdf?.busy()) { window.anvPdf.sendWhenRead(); showToast("Your question will go as soon as the PDF is read."); return; }
-    const pdf = window.anvPdf?.current();
+    const shown = pdf ? window.anvPdf.label(rawQuestion) || question : question;
 
     chatPending = true;
     drawerSendButton.disabled = true;
     drawerChatInput.disabled = true;
     drawerSuggestions.hidden = true;
-    appendChatMessage(question, "user");
+    appendChatMessage(shown, "user");
     drawerChatInput.value = "";
     drawerChatInput.style.height = "";
     const typingMessage = appendTypingIndicator();
@@ -1875,7 +1875,14 @@
     }
 
     if (pdf) {
-      try { await answerFromPdf(question, pdf, typingMessage); }
+      typingMessage.say("Reading the PDF…");
+      try {
+        const asked = await window.anvPdf.prepare(rawQuestion);
+        // What was read is shown first; the waiting message stays the last one.
+        chatThread.append(typingMessage);
+        if (asked) await answerFromPdf(asked, window.anvPdf.current(), typingMessage);
+        else typingMessage.remove();
+      }
       catch (error) {
         console.error("PDF answer failed", error);
         typingMessage.remove();
@@ -2102,8 +2109,8 @@
   window.anvChat = {
     ask(question) { setChatDrawer(true); submitChatQuestion(question); },
     note(text) { appendChatMessage(text, "assistant"); scrollChatToEnd(); },
-    pdfRead({ name, text, terms, refs, device }) {
-      const message = appendChatMessage(`I have read ${name}. Choose a prompt below, press Next prompt to see another, or type your own question.${device ? " This was read from a scan, so some letters may be wrong: check the text below." : ""}`, "assistant");
+    pdfRead({ name, text, terms, refs, device, title }) {
+      const message = appendChatMessage(`Read from ${name}${title ? ` (${title.replace(/^T\d\s*/, "")})` : ""}.${device ? " This came from a scan, so some letters may be wrong: check the text below." : ""}`, "assistant");
       const details = document.createElement("details");
       const summary = document.createElement("summary");
       summary.textContent = "Text read from the PDF";
