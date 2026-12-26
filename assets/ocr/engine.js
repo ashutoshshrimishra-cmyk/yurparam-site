@@ -4,7 +4,7 @@
   "use strict";
   var CDN = "https://cdn.jsdelivr.net/npm/", HERE = new URL(".", document.currentScript.src).href;
   var TESS = CDN + "tesseract.js@5.1.1/dist/", PDFJS = CDN + "pdfjs-dist@3.11.174/legacy/build/";
-  var TEXT_HEIGHT = 32;          // size at which the model reads best, measured on scanned books (docs/OCR.md)
+  var TEXT_HEIGHT = 42;          // size at which the model reads best, measured on scanned books (docs/OCR.md)
   var C = window.anvOcrCore, loading = {}, library = null, pool = [], idle = [], waiting = [];
 
   function script(src) {
@@ -50,13 +50,12 @@
     if (turn) { o.translate(out.width / 2, out.height / 2); o.rotate(-turn * Math.PI / 180); o.translate(-out.width / 2, -out.height / 2); }
     o.drawImage(flat, 0, 0, out.width, out.height);
     flat.width = source.width = 0;
-    return { canvas: out, turn: turn };
+    return { canvas: out, turn: turn, columns: C.columns(gray(out), out.width, out.height) };
   }
 
   async function newWorker() {
     if (!window.Tesseract) await script(TESS + "tesseract.min.js");
-    var worker = await window.Tesseract.createWorker("anv", 1, { workerPath: TESS + "worker.min.js", corePath: CDN + "tesseract.js-core@5.1.1", langPath: HERE.replace(/\/$/, ""), gzip: true, cachePath: "anv-ocr-1" });
-    await worker.setParameters({ tessedit_pageseg_mode: "3", preserve_interword_spaces: "0" });
+    var worker = await window.Tesseract.createWorker("anv", 1, { workerPath: TESS + "worker.min.js", corePath: CDN + "tesseract.js-core@5.1.1", langPath: HERE.replace(/\/$/, ""), gzip: true, cachePath: "anv-ocr-2" });
     return worker;
   }
   async function borrow() {
@@ -91,7 +90,8 @@
 
   async function readPage(source) {
     var ready = clean(source), worker = await borrow(), result;
-    try { result = await worker.recognize(ready.canvas, {}, { text: true, blocks: true }); } finally { giveBack(worker); }
+    // One column of print is read as one block, which keeps broken and noisy lines whole (docs/SANSKRIT_OCR.md).
+    try { await worker.setParameters({ tessedit_pageseg_mode: ready.columns ? "3" : "6" }); result = await worker.recognize(ready.canvas, {}, { text: true, blocks: true }); } finally { giveBack(worker); }
     var lib = await texts().catch(function (error) { console.warn("Checking without the texts", error); return null; });
     var page = C.check(build(result.data), lib);
     page.w = ready.canvas.width; page.h = ready.canvas.height; page.turn = ready.turn;
