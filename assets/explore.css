@@ -3023,3 +3023,8 @@ body.chat-resizing .chat-drawer { transition: none !important; }
 }
 @keyframes drawer-send-spin { to { transform: rotate(360deg); } }
 .drawer-composer textarea { min-width: 0; }
+
+/* Where to look next: directions, set apart from the numbered references. */
+.drawer-look { margin-bottom: 8px; }
+.drawer-look li { margin: 6px 0; }
+.drawer-look a { font-weight: 700; }

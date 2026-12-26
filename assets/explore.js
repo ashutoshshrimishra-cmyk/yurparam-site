@@ -426,6 +426,59 @@
     return noModern && noAyurveda ? { ayurveda: true, modern: true } : { ayurveda: !noAyurveda, modern: !noModern };
   }
 
+  // Where to look next, when this page has no direct proof for a side of the question. These are searches on the public
+  // sites, already filled in with the topic; they are directions, not references, and are never numbered like one.
+  function placesToLook(topic, { classical = true, modern = true } = {}) {
+    const q = encodeURIComponent(String(topic).slice(0, 80));
+    const places = [];
+    if (classical) {
+      places.push(["https://sushrutaproject.github.io/eTexts/search/", "eTexts search", `Seven classical texts with commentaries. Search the Sanskrit word for "${topic}" and note the chapter and verse.`]);
+      places.push(["https://niimh.res.in/ebooks/madhavanidana/", "Mādhavanidāna, e-Samhita (NIIMH)", "The government edition of the classical text on diagnosis. Useful when the topic is a disease."]);
+    }
+    if (modern) {
+      places.push([`https://pubmed.ncbi.nlm.nih.gov/?term=${q}%20ayurveda`, "PubMed", "Published papers. Try the Sanskrit name first, then the plain English word."]);
+      places.push([`https://europepmc.org/search?query=${q}%20ayurveda`, "Europe PMC", "Papers with free full text, and preprints."]);
+      places.push(["https://ctri.nic.in/Clinicaltrials/advancesearchmain.php", "CTRI", `Trials registered in India, also the unpublished ones. Write "${topic}" under Keyword and choose Ayurveda as the type of study.`]);
+      places.push([`https://clinicaltrials.gov/search?term=${q}`, "ClinicalTrials.gov", "Trials registered in other countries."]);
+    }
+    return places;
+  }
+
+  function lookNext(body, topic, sides) {
+    const places = placesToLook(topic, sides);
+    if (!places.length) return;
+    const head = document.createElement("p");
+    head.className = "drawer-answer-label";
+    head.textContent = "Where to look next";
+    const list = document.createElement("ul");
+    list.className = "drawer-ref-list drawer-look";
+    places.forEach(([href, name, why]) => {
+      const li = document.createElement("li");
+      li.append(anchorTo(href, name), document.createTextNode(`: ${why}`));
+      list.append(li);
+    });
+    body.append(head, list);
+  }
+
+  // No verse, no study and no written answer: the reader still gets a way to research the question.
+  function appendDirection(question) {
+    const topic = projectTitle(question);
+    const message = document.createElement("article");
+    message.className = "drawer-message drawer-message--assistant";
+    message.append(createAssistantAvatar());
+    const bubble = document.createElement("div");
+    bubble.className = "drawer-answer";
+    const say = (words) => { const p = document.createElement("p"); p.className = "drawer-answer-text"; p.textContent = words; bubble.append(p); };
+    say(`I do not have a verse or a paper on "${topic}" yet, so I will not guess. Here is how to research it.`);
+    say("1. Find the classical term: write down its Sanskrit name and the chapter where it is described.");
+    say("2. Find the papers: for each one, note who was studied, what was given and what was measured.");
+    say("3. Compare the two. What the text describes and no paper has measured is a possible research gap.");
+    lookNext(bubble, topic);
+    message.append(bubble);
+    chatThread.append(message);
+    return writeOut(...bubble.children);
+  }
+
   function appendAnswer(text, payload, question) {
     payload = payload || {};
     // One side only when the reader asked for it: the other side's sources are left out before numbering.
@@ -566,6 +619,12 @@
       }
     }
 
+    // A side with no source: the answer stays, and the reader is told where to look for the proof.
+    if (question && !payload.emergency) {
+      const missing = { classical: sides.ayurveda && !verses.length, modern: sides.modern && !studies.length };
+      if (!verses.length && !studies.length) label("This is a general explanation without a direct source. Check it with the searches below before you cite it.", "drawer-ref-lead");
+      if (missing.classical || missing.modern) lookNext(bubble, projectTitle(question), missing);
+    }
     message.append(bubble);
     chatThread.append(message);
     const written = writeOut(...bubble.children);
@@ -1222,6 +1281,8 @@
       ? `Our searches found ${evidence === 0 ? "no study" : evidence === 1 ? "only 1 study" : "only 2 studies"} that can count as evidence. That does not prove the topic is unexplored; check PubMed, CTRI and ClinicalTrials.gov before deciding.`
       : `These ${studies.length} records come from several searches, not the whole literature.`);
     mentor.stages.literature = "First pass done";
+    const missing = { classical: !research.classical_refs.length, modern: evidence <= 2 };
+    if (missing.classical || missing.modern) lookNext(step2, mentor.title, missing);
 
     if (studies.length) {
       const compared = mentorSection(bubble, "The papers side by side");
@@ -1302,7 +1363,10 @@
       const p = citedParagraph(text, mentor.research, []);
       body.append(p);
       await writeOut(p);
-    } else lead(body, "This answer did not finish. Please ask again below.");
+    } else {
+      lead(body, "I do not have a direct source for this question yet. Start from the papers and verses already listed for this topic, and use these searches for the rest.");
+      lookNext(body, projectTitle(question));
+    }
     rememberFrom("answer", text);
     if (added.length) {
       const more = mentorSection(bubble, "New studies found for this question");
@@ -1622,7 +1686,7 @@
         typingMessage.remove();
         if (text || found) await appendAnswer(text || "", payload, question);
         else {
-          appendChatMessage("Nothing was found for this. Try a simpler word or one of the questions below.", "assistant");
+          await appendDirection(question);
           showSuggestions(payload.suggestions);
         }
         scrollChatToEnd();
@@ -1642,8 +1706,8 @@
       const reply = await fetchSummary(question, { sources: [], findings: [], classical_refs: [] }).catch(() => null);
       const text = summaryText(reply);
       typingMessage.remove();
-      if (text) appendAnswer(text, { sources: [], classical_refs: [], research_status: "unavailable" }, question);
-      else appendChatMessage("I could not get a response right now. Please try again in a little while.", "error");
+      if (text) await appendAnswer(text, { sources: [], classical_refs: [], research_status: "unavailable" }, question);
+      else await appendDirection(question);
     } finally {
       chatPending = false;
       drawerSendButton.disabled = false;
