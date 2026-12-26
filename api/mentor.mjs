@@ -154,6 +154,8 @@ const NAMED_PAPER = /\bet al\b|\b(?:study|trial|research|paper|review|work) (?:c
 // "The Charaka Samhita states …" counts only with the number of a listed verse.
 const NAMED_TEXT = /\b(?:c(?:h)?araka|su[sś](?:h)?ruta|a[sṣ](?:h)?[tṭ][aā][nṅ]ga|v[aā]gbha[tṭ]a|sa[mṃ]hit[aā]|classical texts?)\b/i;
 const TEXT_SAYS = /\b(?:states?|stated|says?|describes?|described|mentions?|mentioned|emphasi[sz]es?|supported by|according to|recommends?|explains?|defines?)\b/i;
+// The model must not name a cause of a disease as a fact ("caused by a specific type of bacteria") without a listed study.
+const NAMED_CAUSE = /\b(?:is|are|was|were) (?:also |mainly |often )?caused by\b|\b(?:is|are) (?:also )?the (?:main |root )?cause of\b|\bby the fact that\b/i;
 const META = /^(?:the text below|i will explain|i will also|text:|research summary:|here is|below is|as an ai|note:|step \d+\.?$)/i;
 // Pieces of our own prompt that the model copied back.
 const PROMPT_ECHO = /⚙|\bSTUDY \(|\bVERSE:|SOURCES:|RESEARCH MEMORY|EARLIER TEXT|RESEARCHER'S (?:REQUEST|QUESTION)|Found by the search:|\bGive exactly\b|\bSTEP \d+\.|as 'Gap|as 'Topic|as 'Question|in \d short parts|\bUse only the numbered sources\b|Never invent/;
@@ -205,6 +207,7 @@ export function tidyMentorText(raw, input) {
       || INVENTED_VERSE.test(body)
       || (NAMED_PAPER.test(body) && !cites.some((n) => evidence.has(n)))
       || (NAMED_TEXT.test(body) && TEXT_SAYS.test(body) && !cites.some((n) => n > input.studies.length && n <= total))
+      || (input.step === "connections" && NAMED_CAUSE.test(body) && !cites.some((n) => evidence.has(n)))
       || (UNSUPPORTED.test(body) && !cites.some((n) => evidence.has(n)))
       || (label && /^C[.\u2024] Supported:/.test(label[1]) && !/none of the studies/i.test(body) && !cites.some((n) => evidence.has(n)));
     const words = wordsOf(body);
@@ -252,6 +255,10 @@ export function tidyMentorText(raw, input) {
     out = `A. Classical: no classical verse was found for this topic.\n${out.replace(/^A\. Classical:[^\n]*\n?/m, "")}`.trim();
   }
   if (input.step === "connections" && out && input.verses.length && !/A\. Classical:/.test(out)) out = `A. Classical: see the verses listed in Step 1.\n${out}`;
+  if (input.step === "connections" && !/B\. Hypothesis:\s*\S/.test(out)) {
+    const idea = `B. Hypothesis: ${input.topic} may be linked to a process that can be measured in the body, such as inflammation, digestion or sleep. This is only an idea: choose one marker and test it.`;
+    out = /\n?C\. Supported:/.test(out) ? out.replace(/\n?C\. Supported:/, `\n${idea}\nC. Supported:`) : `${out}\n${idea}`;
+  }
   // The short question does not ask the model to judge the studies, so nothing is claimed about them here.
   if (input.step === "connections" && !/C\. Supported:/.test(out)) {
     out = `${out}\n${input.studies.length ? supportedLine(input.studies) : "C. Supported: none of the studies found tests this yet."}`.trim();
