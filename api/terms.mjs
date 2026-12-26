@@ -153,7 +153,7 @@ export function termsInText(text, max = 6) {
   // The name of a work is not a topic: "Aṣṭāṅgahṛdaya" is not about the heart.
   const words = toIast(text).normalize("NFC").replace(/a[ṣs]h?[ṭt][āa][ṅnṃ]ga[\s-]*h[ṛr]i?day[aā]?\p{L}*/giu, " ").match(/[\p{L}\p{M}]+/gu)?.map(bare) || [];
   const counted = TERMS.map((term) => {
-    const forms = [...new Set([...term.names, ...term.iast.map(bare)])].filter((form) => form.length > 4);
+    const forms = [...new Set([...term.names, ...term.iast.map(bare)])].filter((form) => form.length > 4 && form !== "sattva");   // in a text, sattva is mind or being far more often than the therapy
     const heads = forms.map((form) => form.replace(/[aiu]$/, "")).filter((head) => head.length > 4);
     const n = words.filter((word) => forms.includes(word) || heads.some((head) => word.startsWith(head))).length;
     return { term, n: GENERAL.has(term.names[0]) ? Math.min(n, 1) : n };

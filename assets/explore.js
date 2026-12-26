@@ -2110,7 +2110,7 @@
     ask(question) { setChatDrawer(true); submitChatQuestion(question); },
     open() { setChatDrawer(true); },
     note(text) { appendChatMessage(text, "assistant"); scrollChatToEnd(); },
-    pdfRead({ name, text, terms, refs, device, title }) {
+    pdfRead({ name, text, terms, refs, found, device, title }) {
       const message = appendChatMessage(`Read from ${name}${title ? ` (${title.replace(/^T\d\s*/, "")})` : ""}.${device ? " This came from a scan, so some letters may be wrong: check the text below, or correct the page in Sanskrit OCR." : ""}`, "assistant");
       const details = document.createElement("details");
       const summary = document.createElement("summary");
@@ -2121,6 +2121,7 @@
       details.append(summary, body);
       const lines = [];
       if (terms.length) lines.push(["Will be searched: ", terms.map((t) => ({ label: t.iast }))]);
+      if (found?.length) lines.push(["Verses recognised in it: ", found]);
       if (refs.length) lines.push(["References printed in it: ", refs]);
       message.querySelector("p").after(...lines.map(([head, items]) => {
         const p = document.createElement("p");

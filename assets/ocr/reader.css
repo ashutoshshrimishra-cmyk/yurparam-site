@@ -54,7 +54,8 @@ h2{font-size:20px}
 #pages button[aria-current=page]{background:var(--deep);border-color:var(--deep);color:#fff}
 #pages button.is-checked{background:var(--soft);border-color:var(--teal);font-weight:700}
 #pages button.is-checked[aria-current=page]{background:var(--teal);color:#fff}
-#pages button.is-waiting{color:var(--muted);border-style:dashed}
+#pages button.is-waiting{border-style:dashed}
+#pages button.is-waiting:not([aria-current=page]){color:var(--muted)}
 .desk{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;padding:0 20px 24px;align-items:start}
 .scan{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
 #sheet{position:relative}

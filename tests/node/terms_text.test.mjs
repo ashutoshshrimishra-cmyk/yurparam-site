@@ -22,3 +22,9 @@ test("the upload endpoint answers text with its topics, and needs no key for it"
   assert.equal(res.code, 200);
   assert.deepEqual(res.body.search_terms, ["āmavāta"]);
 });
+
+test("sattva in a verse is not taken for the therapy", async () => {
+  const { termsInText: find } = await import("../../api/terms.mjs");
+  assert.deepEqual(find("सत्त्वमात्मा शरीरं च त्रयमेतत्त्रिदण्डवत्"), []);
+  assert.deepEqual(find("सत्त्वावजयः पुनरहितेभ्योऽर्थेभ्यो मनोनिग्रहः"), ["sattvāvajaya"]);
+});
