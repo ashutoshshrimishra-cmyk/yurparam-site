@@ -254,9 +254,20 @@ export function tidyMentorText(raw, input) {
   if (input.step === "connections" && out && input.verses.length && !/A\. Classical:/.test(out)) out = `A. Classical: see the verses listed in Step 1.\n${out}`;
   // The short question does not ask the model to judge the studies, so nothing is claimed about them here.
   if (input.step === "connections" && !/C\. Supported:/.test(out)) {
-    out = `${out}\n${input.studies.length ? "C. Supported: not judged here. Compare this hypothesis with the papers in Step 2." : "C. Supported: none of the studies found tests this yet."}`.trim();
+    out = `${out}\n${input.studies.length ? supportedLine(input.studies) : "C. Supported: none of the studies found tests this yet."}`.trim();
   }
   return out;
+}
+
+// Part C says which of the papers found to check the hypothesis against first. It does not say that they support it.
+function supportedLine(studies) {
+  const numbered = studies.map((item, index) => ({ kind: studyKind(item).toLowerCase(), cite: `[${index + 1}]` }));
+  const cites = (list) => list.map((item) => item.cite).join("");
+  const trials = numbered.filter((item) => /random/.test(item.kind));
+  const clinical = numbered.filter((item) => !/random/.test(item.kind) && /clinical|case/.test(item.kind));
+  if (trials.length) return `C. Supported: check the hypothesis first against the randomised trials found ${cites(trials)}.`;
+  if (clinical.length) return `C. Supported: check the hypothesis first against the clinical papers found ${cites(clinical)}. No randomised trial was found.`;
+  return `C. Supported: no clinical study was found. Start with the papers in Step 2 ${cites(numbered)}.`;
 }
 
 export function createMentorHandler({ env = process.env, logger = console, connectGradio = defaultConnectGradio } = {}) {
