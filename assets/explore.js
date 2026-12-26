@@ -2145,15 +2145,16 @@
     ask(question) { setChatDrawer(true); submitChatQuestion(question); },
     open() { setChatDrawer(true); },
     note(text) { appendChatMessage(text, "assistant"); scrollChatToEnd(); },
-    pdfRead({ name, text, terms, refs, found, device, title }) {
-      const message = appendChatMessage(`Read from ${name}${title ? ` (${title.replace(/^T\d\s*/, "")})` : ""}.${device ? " This came from a scan, so some letters may be wrong: check the text below, or correct the page in Sanskrit OCR." : ""}`, "assistant");
+    pdfRead({ name, text, terms, refs, found, device, title }, view) {
+      const message = appendChatMessage(`Read from ${name}${title ? ` (${title.replace(/^T\d\s*/, "")})` : ""}.${device ? " This came from a scan, so some letters may be wrong: press the marked words below to correct them." : ""}`, "assistant");
       const details = document.createElement("details");
       const summary = document.createElement("summary");
-      summary.textContent = "Text read from the PDF";
+      summary.textContent = view ? "Text that was read" : "Text read from the PDF";
       const body = document.createElement("div");
       body.className = "drawer-pdftext";
       body.textContent = text;
-      details.append(summary, body);
+      details.append(summary, view || body);
+      details.open = Boolean(view && device);
       const lines = [];
       if (terms.length) lines.push(["Will be searched: ", terms.map((t) => ({ label: t.iast }))]);
       if (found?.length) lines.push(["Verses recognised in it: ", found]);

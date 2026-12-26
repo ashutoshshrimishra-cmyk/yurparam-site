@@ -63,7 +63,7 @@
         did++;
         if (book && book.id === job.id) { book.todo = now.todo; await strip(); if (current === n || !page) await show(n); }
       }
-      say("");
+      say(""); O.stop();
     } catch (error) {
       console.error(error); say("Reading stopped: the model could not be loaded. Check the connection, then press Read more pages.", true);
     } finally { if (busy === job) busy = null; }
@@ -183,8 +183,7 @@
     boxes[k].scrollIntoView({ block: "nearest" }); spans[k].scrollIntoView({ block: "nearest" });
   }
   function bare(t) { return t.replace(/^[^\u0900-\u0963]+|[^\u0900-\u0963]+$/g, ""); }
-  // A suggestion takes the place of the letters; the marks around them stay.
-  function edges(old, now) { var m = /^([^\u0900-\u0963]*)[\s\S]*?([^\u0900-\u0963]*)$/.exec(old); return m[1] + now.replace(/^[^\u0900-\u0963]+|[^\u0900-\u0963ऽ]+$/g, "") + m[2]; }
+  var edges = C.edges;
   function crop(w) {
     var c = $("crop"), img = $("scan"), pad = Math.round((w.box[3] - w.box[1]) * 0.5) + 6, side = pad * 3, x = Math.max(0, w.box[0] - side), y = Math.max(0, w.box[1] - pad), W = Math.min(page.w, w.box[2] + side) - x, H = Math.min(page.h, w.box[3] + pad) - y, k = Math.min(4, 90 / H, 640 / W);
     k = Math.max(k, 1); c.width = W * k; c.height = H * k;
@@ -295,7 +294,8 @@
   }
 
   /* ---------- wiring ---------- */
-  $("home").onclick = shelf; $("pick").onclick = function () { $("file").click(); }; $("shoot").onclick = function () { $("camera").click(); };
+  $("home").onclick = shelf; $("pick").onclick = function () { window.anvCamera.choose($("file")); };
+  $("shoot").onclick = async function () { var photos = await window.anvCamera.take(); if (photos && photos.length) add(photos); else if (!photos) window.anvCamera.choose($("camera")); };
   // Caraka Sū. 1.41-48, drawn by us in the look of old printing.
   $("try").onclick = async function () { try { var got = await fetch("assets/ocr/sample.jpg"); if (!got.ok) throw new Error(got.status); add([new File([await got.blob()], "Practice page.jpg", { type: "image/jpeg" })]); } catch (error) { console.error(error); say("The practice page did not load. Check the connection and try again.", true); } };
   ["file", "camera"].forEach(function (id) { $(id).onchange = function () { var f = Array.from(this.files); this.value = ""; if (f.length) add(f); }; });
@@ -311,5 +311,9 @@
   $("word").onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); save(); } }; document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("fix").hidden) closeFix(); });
   [["f-page", "page"], ["f-section", "section"], ["f-chapter", "chapter"]].forEach(function (f) { $(f[0]).onchange = async function () { page.info[f[1]] = this.value.trim(); await S.savePage(page); }; });
   window.anvReader = { add: add };
-  shelf().catch(function (error) { console.error(error); say("This browser does not allow books to be kept on this device. Turn off private browsing and open the page again.", true); });
+  (async function () {
+    var wanted = /[?&]book=(\d+)/.exec(location.search);
+    if (wanted) { history.replaceState(null, "", location.pathname); await openBook(wanted[1]); } else await shelf();
+    if (window.anvCamera.lost) say(window.anvCamera.help, true);
+  })().catch(function (error) { console.error(error); say("This browser does not allow books to be kept on this device. Turn off private browsing and open the page again.", true); });
 })();

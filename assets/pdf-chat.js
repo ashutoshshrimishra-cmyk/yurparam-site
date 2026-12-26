@@ -125,10 +125,11 @@
     file = null; pdf = null; reading = null;
     paint();
   }
-  async function attach(next) {
-    var say = window.anvChat;
-    var head = new Uint8Array(await next.slice(0, 5).arrayBuffer());
-    if (String.fromCharCode.apply(null, head) !== "%PDF-") { say.note("That file is not a PDF."); return; }
+  async function attach(files) {
+    var say = window.anvChat, next = files[0], photos = files.filter(function (f) { return /^image\//.test(f.type); });
+    if (photos.length) next = { name: photos.length === 1 ? photos[0].name : photos.length + " photos", photos: photos };
+    var head = photos.length ? null : new Uint8Array(await next.slice(0, 5).arrayBuffer());
+    if (head && String.fromCharCode.apply(null, head) !== "%PDF-") { say.note("That file cannot be read. Attach a PDF, a JPG or a PNG."); return; }
     forget();
     file = next;
     paint();
@@ -177,21 +178,27 @@
     if (!response.ok || !text) throw new Error("server OCR: " + (payload.reason || response.status));
     return { text: text, queries: queries, terms: Array.isArray(payload.search_terms) ? payload.search_terms : [] };
   }
-  // Our own Sanskrit OCR on the reader's device, for when the server's OCR does not answer or the PDF is too large for it.
-  async function deviceText(doc, job) {
-    step(job, "Getting ready to read");
-    if (!window.anvOcr) { await script("/assets/ocr/core.js?v=3"); await script("/assets/ocr/engine.js?v=3"); }
-    var pages = Math.min(doc.numPages, OCR_PAGES), out = [], found = [];
-    for (var n = 1; n <= pages; n++) {
-      live(job);
-      step(job, "Page " + n + " of " + pages + ":");
-      var page = await window.anvOcr.readPage(await window.anvOcr.pdfPage(doc, n));
-      out.push(window.anvOcr.pageText(page));
-      found = found.concat(page.found.map(function (f) { return f.ref + ", " + f.work; }));
-    }
-    if (doc.numPages > pages) out.push("[Only the first " + pages + " of " + doc.numPages + " pages were read.]");
-    return { text: out.join("\n").trim(), found: found };
+  async function engine() {
+    if (!window.anvOcr) { await script("/assets/ocr/core.js?v=4"); await script("/assets/ocr/engine.js?v=4"); }
+    if (!window.anvOcrView) await script("/assets/ocr/inchat.js?v=1");
+    return window.anvOcr;
   }
+  // Our own Sanskrit OCR on the reader's device: for photos, when the server's OCR does not answer, or when the PDF is too
+  // large for it.
+  async function deviceText(now, doc, job) {
+    step(job, "Getting ready to read");
+    var ocr = await engine(), count = now.photos ? now.photos.length : doc.numPages, pages = [];
+    for (var n = 1; n <= Math.min(count, OCR_PAGES); n++) {
+      live(job);
+      step(job, "Page " + n + " of " + Math.min(count, OCR_PAGES) + ":");
+      var page = await ocr.readPage(now.photos ? await ocr.picture(now.photos[n - 1]) : await ocr.pdfPage(doc, n));
+      page.n = n; pages.push(page);
+    }
+    ocr.stop();
+    return { pages: pages, count: count, device: true };
+  }
+  function textOf(pages) { return pages.map(function (p) { return window.anvOcr.pageText(p); }).join("\n").trim(); }
+  function versesOf(pages) { var out = []; pages.forEach(function (p) { p.found.forEach(function (f) { out.push(f.ref + ", " + f.work); }); }); return runs(out); }
   async function termsOf(text, job) {
     try {
       var response = await fetch("/api/upload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text.slice(0, 60000) }), signal: job.stop.signal });
@@ -209,6 +216,7 @@
     paint();
     try {
       var doc = null, typed = "", got = now.ready || null;
+      if (now.photos) got = await deviceText(now, null, job);
       if (!got) try { doc = await openPdf(now); typed = await typedText(doc, job); }
       catch (error) { live(job); console.warn("The PDF did not open here", error); }
       live(job);
@@ -221,17 +229,24 @@
         catch (error) { live(job); console.warn("Reading on this device instead", error); }
       }
       if (!got && letters > 200) got = { text: typed };
-      if (!got && doc) { var own = await deviceText(doc, job); if ((own.text.match(/\p{L}/gu) || []).length > 20) got = { text: own.text, found: own.found, device: true }; }
+      if (!got && doc) got = await deviceText(now, doc, job);
       live(job);
-      if (!got) { reading = null; paint(); say.note("No text could be read in this PDF. If it is a photo or a scan, try a clearer one."); return false; }
+      // Sanskrit that was typed or read by the server is checked too, so that doubtful words can be corrected in the chat.
+      if (got && !got.pages && !now.ready && (got.text.match(/[\u0900-\u097f]/g) || []).length > 40) {
+        step(job, "Checking the words of");
+        try { got.pages = [await (await engine()).checkText(got.text)]; } catch (error) { console.warn("The words were not checked", error); }
+        live(job);
+      }
+      if (got && got.pages) got.text = textOf(got.pages);
+      if (!got || (got.text.match(/\p{L}/gu) || []).length < 20) { reading = null; paint(); say.note("No text could be read here. If it is a photo or a scan, try a clearer one."); return false; }
       var names = got.terms && got.terms.length ? got.terms : await termsOf(got.text, job);
       live(job);
       var terms = topicTerms(names.filter(function (t) { return typeof t === "string"; }), got.text);
       reading = null;
-      pdf = { name: now.name, text: got.text, parts: split(got.text), terms: terms, refs: printedReferences(got.text), found: runs(got.found || []), device: Boolean(got.device),
+      pdf = { name: now.name, text: got.text, parts: split(got.text), terms: terms, refs: printedReferences(got.text), found: got.pages ? versesOf(got.pages) : runs(got.found || []), pages: got.pages || null, count: got.count || 0, file: now, device: Boolean(got.device),
         queries: got.queries || [], template: template ? template.id : "", prompt: prompt, title: template && !now.ready ? template.title : "" };
       paint();
-      say.pdfRead(pdf);
+      say.pdfRead(pdf, pdf.pages ? view(pdf) : null);
       return true;
     } catch (error) {
       if (error && error.name === "AbortError") return false;
@@ -240,6 +255,29 @@
       say.note("The PDF could not be read. Check the connection and send it again.");
       return false;
     }
+  }
+
+  // The read text for the chat bubble, with its doubtful words. A correction changes the text that later questions use.
+  function view(now) {
+    var box = document.createElement("div");
+    box.append(window.anvOcrView(now.pages, function () { now.text = textOf(now.pages); now.parts = split(now.text); now.refs = printedReferences(now.text); now.found = versesOf(now.pages); }));
+    if (!now.device) return box;
+    var row = document.createElement("p"), keep = document.createElement("button");
+    row.className = "drawer-tools"; keep.type = "button";
+    keep.textContent = now.count > now.pages.length ? "Read more of the " + now.count + " pages, search and download" : "Keep as a book: search and download";
+    keep.addEventListener("click", async function () {
+      keep.disabled = true;
+      try {
+        if (!window.anvShelf) await script("/assets/ocr/shelf.js?v=1");
+        var id = String(Date.now()), photos = now.file.photos;
+        await window.anvShelf.saveFile({ id: id, blobs: photos || [now.file] });
+        await window.anvShelf.saveBook({ id: id, title: now.name.replace(/\.[a-z0-9]+$/i, ""), kind: photos ? "photos" : "pdf", count: now.count, added: new Date().toISOString(), who: "", fixes: {}, swaps: [], todo: [] });
+        for (var i = 0; i < now.pages.length; i++) await window.anvShelf.savePage(Object.assign({}, now.pages[i], { book: id }));
+        location.href = "/ocr?book=" + id;
+      } catch (error) { console.error(error); keep.disabled = false; window.anvChat.note("The book could not be kept: there is no room left on this device."); }
+    });
+    row.append(keep); box.append(row);
+    return box;
   }
 
   window.anvPdf = {
@@ -299,12 +337,25 @@
     offer(0);
   })();
 
-  $("anv-clip").addEventListener("click", function () { $("uploadFile").click(); });
-  $("uploadFile").addEventListener("change", function () {
-    var next = this.files && this.files[0];
-    this.value = "";
-    if (next) attach(next);
+  var menu = $("anv-clipmenu");
+  function toggle(open) { menu.hidden = !open; $("anv-clip").setAttribute("aria-expanded", String(open)); }
+  $("anv-clip").addEventListener("click", function () { toggle(menu.hidden); });
+  document.addEventListener("click", function (event) { if (!event.target.closest("#anv-clipmenu, #anv-clip")) toggle(false); });
+  $("anv-pickfile").addEventListener("click", function () { toggle(false); window.anvCamera.choose($("uploadFile")); });
+  $("anv-pickphoto").addEventListener("click", async function () {
+    toggle(false);
+    var photos = await window.anvCamera.take();
+    if (photos && photos.length) attach(photos);
+    else if (!photos) window.anvCamera.choose($("uploadPhoto"));
   });
+  ["uploadFile", "uploadPhoto"].forEach(function (id) {
+    $(id).addEventListener("change", function () {
+      var files = Array.from(this.files || []);
+      this.value = "";
+      if (files.length) attach(files);
+    });
+  });
+  if (window.anvCamera.lost) { window.anvChat.open(); window.anvChat.note(window.anvCamera.help); }
   $("anv-skip").addEventListener("click", function () { offer(at + 1); $("drawerChatInput").focus(); });
   $("anv-pdfclose").addEventListener("click", forget);
 })();

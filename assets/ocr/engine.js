@@ -5,6 +5,8 @@
   var CDN = "https://cdn.jsdelivr.net/npm/", HERE = new URL(".", document.currentScript.src).href;
   var TESS = CDN + "tesseract.js@5.1.1/dist/", PDFJS = CDN + "pdfjs-dist@3.11.174/legacy/build/";
   var TEXT_HEIGHT = 42;          // size at which the model reads best, measured on scanned books (docs/OCR.md)
+  // A phone has little memory for a web page: pages are drawn smaller there.
+  var SMALL = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.deviceMemory || 8) <= 4, WIDE = SMALL ? 1700 : 2200, MOST = SMALL ? 5.5e6 : 9e6;
   var C = window.anvOcrCore, loading = {}, library = null, pool = [], idle = [], waiting = [];
 
   function script(src) {
@@ -23,17 +25,22 @@
   function canvas(w, h) { var c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
   async function pdfPage(doc, number) {
     var page = await doc.getPage(number), view = page.getViewport({ scale: 1 });
-    view = page.getViewport({ scale: Math.min(4, 2200 / view.width) });
+    view = page.getViewport({ scale: Math.min(4, WIDE / view.width) });
     var c = canvas(view.width, view.height);
     await page.render({ canvasContext: c.getContext("2d"), viewport: view }).promise;
     page.cleanup();
     return c;
   }
+  // Drawn straight from an <img>: a full-size bitmap of a phone photo alone can take 200 MB.
   async function picture(blob) {
-    var bitmap = await createImageBitmap(blob, { imageOrientation: "from-image" }).catch(function () { return createImageBitmap(blob); });
-    var k = Math.min(1, 2600 / Math.max(bitmap.width, bitmap.height * 0.7)), c = canvas(bitmap.width * k, bitmap.height * k);
-    c.getContext("2d").drawImage(bitmap, 0, 0, c.width, c.height); bitmap.close();
-    return c;
+    var img = new Image(), url = URL.createObjectURL(blob);
+    try {
+      img.src = url;
+      await new Promise(function (done, fail) { img.onload = done; img.onerror = function () { fail(new Error("this picture cannot be opened")); }; });
+      var k = Math.min(1, WIDE * 1.18 / Math.max(img.naturalWidth, img.naturalHeight * 0.7)), c = canvas(img.naturalWidth * k, img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return c;
+    } finally { img.src = ""; URL.revokeObjectURL(url); }
   }
   function gray(c) { return C.toGray(c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data, c.width, c.height); }
   // Even light, level lines, and letters of the size the model reads best.
@@ -41,15 +48,15 @@
     var g = C.evenLight(gray(source), source.width, source.height), w = source.width, h = source.height;
     var flat = canvas(w, h), ctx = flat.getContext("2d"), data = ctx.createImageData(w, h);
     for (var i = 0, p = 0; i < g.length; i++, p += 4) { data.data[p] = data.data[p + 1] = data.data[p + 2] = g[i]; data.data[p + 3] = 255; }
-    ctx.putImageData(data, 0, 0);
+    ctx.putImageData(data, 0, 0); data = null; source.width = 0;
     var turn = C.skewAngle(g, w, h), tall = C.textHeight(g, w, h), k = tall ? Math.min(2.5, Math.max(0.35, TEXT_HEIGHT / tall)) : 1;
     if (w * k < 700) k = 700 / w;
-    if (w * k * h * k > 9e6) k = Math.sqrt(9e6 / (w * h));
+    if (w * k * h * k > MOST) k = Math.sqrt(MOST / (w * h));
     var out = canvas(w * k, h * k), o = out.getContext("2d");
     o.fillStyle = "#fff"; o.fillRect(0, 0, out.width, out.height); o.imageSmoothingQuality = "high";
     if (turn) { o.translate(out.width / 2, out.height / 2); o.rotate(-turn * Math.PI / 180); o.translate(-out.width / 2, -out.height / 2); }
     o.drawImage(flat, 0, 0, out.width, out.height);
-    flat.width = source.width = 0;
+    flat.width = 0;
     return { canvas: out, turn: turn, columns: C.columns(gray(out), out.width, out.height) };
   }
 
@@ -100,7 +107,16 @@
     ready.canvas.width = 0;
     return page;
   }
+  // Text that was read elsewhere (typed, or by the server), checked like our own: verses, impossible letters, unknown words.
+  async function checkText(text) {
+    var lib = await texts().catch(function (error) { console.warn("Checking without the texts", error); return null; });
+    var page = C.check({ lines: String(text).split("\n").map(function (l) { return { words: l.split(/\s+/).filter(Boolean).map(function (w) { return { text: w, raw: w, conf: 95 }; }) }; }).filter(function (l) { return l.words.length; }) }, lib);
+    page.info = C.structure(pageText(page).split("\n"));
+    return page;
+  }
+  // Gives the memory back; everything loads again when it is next needed. Not while a page is being read.
+  function release() { if (idle.length === pool.length) { stop(); library = null; } }
   async function stop() { var all = pool; pool = []; idle = []; waiting = []; for (var i = 0; i < all.length; i++) try { (await all[i]).terminate(); } catch (error) { /* it never started */ } }
 
-  window.anvOcr = { openPdf: openPdf, pdfPage: pdfPage, picture: picture, readPage: readPage, texts: texts, pageText: pageText, stop: stop };
+  window.anvOcr = { openPdf: openPdf, pdfPage: pdfPage, picture: picture, readPage: readPage, texts: texts, checkText: checkText, release: release, pageText: pageText, stop: stop };
 })();

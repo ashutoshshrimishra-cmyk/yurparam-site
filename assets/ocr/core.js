@@ -274,6 +274,9 @@
     return out.sort(function (a, b) { return a.first - b.first; });
   };
 
+  // A suggestion takes the place of the letters; the marks around them stay.
+  function edges(old, now) { var m = /^([^\u0900-\u0963]*)[\s\S]*?([^\u0900-\u0963]*)$/.exec(old); return m[1] + now.replace(/^[^\u0900-\u0963]+|[^\u0900-\u0963ऽ]+$/g, "") + m[2]; }
+
   /* ---------- which words to look at ---------- */
   // Confidence below which a word is doubtful, set on scanned pages with known text (docs/SANSKRIT_OCR.md).
   var SURE = { unknown: 97, known: 85, number: 50 };
@@ -382,5 +385,5 @@
     return new Blob(parts, { type: "application/pdf" });
   }
 
-  return { keyChars: keyChars, toGray: toGray, evenLight: evenLight, textHeight: textHeight, skewAngle: skewAngle, columns: columns, tidy: tidy, toNumber: toNumber, keyOf: keyOf, fold: fold, distance: distance, broken: broken, Library: Library, structure: structure, check: check, SURE: SURE, searchablePdf: searchablePdf, isNagari: function (s) { return NAGARI.test(s); } };
+  return { keyChars: keyChars, toGray: toGray, evenLight: evenLight, textHeight: textHeight, skewAngle: skewAngle, columns: columns, tidy: tidy, toNumber: toNumber, keyOf: keyOf, fold: fold, distance: distance, broken: broken, Library: Library, structure: structure, edges: edges, check: check, SURE: SURE, searchablePdf: searchablePdf, isNagari: function (s) { return NAGARI.test(s); } };
 });
