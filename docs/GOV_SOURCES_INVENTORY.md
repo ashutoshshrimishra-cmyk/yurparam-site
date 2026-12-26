@@ -2,7 +2,14 @@
 
 Checked from this cloud container. The machine-readable form is `rag/research_sources.json`; `rag/tests/test_research_sources.py` holds the rule below so a later change cannot quietly break it.
 
-**No government source was harvested. Only Europe PMC, which this repository already uses, has a published API.**
+**No government source was harvested. Of the sources listed here, only Europe PMC has a published API.**
+
+> **Update, 2026-12-26.** Still true of every source in this table. Four research sources *outside* it — PubMed
+> (E-utilities), Crossref, OpenAlex and the classical TEI editions — do publish APIs, and each has now been fetched
+> from for real and its records stored: see `docs/SOURCE_HARVEST_REPORT.md` and `tools/harvest_sources.py`. The
+> verdicts below were re-probed in that run and none changed. CCRAS fails TLS verification
+> (`self-signed certificate in certificate chain`) and DRAVYA answers `TLSV1_UNRECOGNIZED_NAME`; verification was
+> again not disabled to get past either.
 
 | Source | Reachable | Published API | Verdict today |
 |---|---|---|---|
