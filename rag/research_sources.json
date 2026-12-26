@@ -1,6 +1,6 @@
 {
-  "note": "External research sources considered for ANVESHA, with what was actually verified on each. access_status and api_status are observations from dated checks, not permissions. A source with api_status other than 'documented_public_api' must not be queried automatically until its owner has been asked; the connector for it is expected to refuse to run.",
-  "checked_on": "2026-12-25",
+  "note": "External research sources considered for ANVESHA, with what was actually verified on each. access_status and api_status are observations from dated checks, not permissions. A source with api_status other than 'documented_public_api' must not be queried automatically until its owner has been asked; the connector for it is expected to refuse to run. 2026-12-26: four more sources with documented public APIs were added and each was verified by a real fetch that stored records; see docs/SOURCE_HARVEST_REPORT.md and tools/harvest_sources.py. No government portal was harvested.",
+  "checked_on": "2026-12-26",
   "checked_from": "a cloud container whose network allows a fixed list of hosts; a failure here can be the network rather than the site",
   "api_status_values": [
     "documented_public_api",
@@ -16,12 +16,19 @@
       "api_base": "https://www.ebi.ac.uk/europepmc/webservices/rest/",
       "api_status": "documented_public_api",
       "api_docs": "https://europepmc.org/RestfulWebService",
-      "formats": ["json", "xml"],
+      "formats": [
+        "json",
+        "xml"
+      ],
       "auth_required": false,
       "access_status": "reachable",
       "integrated": true,
       "integration_note": "Already the modern lane of this repository; see rag/build_index.py. The europepmc.org front end answers 403 to automated clients, which is expected: the REST service on www.ebi.ac.uk is the documented route and is the one used.",
-      "record_ids": ["pmid", "pmcid", "doi"],
+      "record_ids": [
+        "pmid",
+        "pmcid",
+        "doi"
+      ],
       "redistribution": "Per-record licence varies; open-access records carry their own licence. This repository keeps full text out of the public UI and shows title, journal, year and a PMID or DOI link."
     },
     {
@@ -118,6 +125,90 @@
       "observed": "A trading and sector-information portal for medicinal plants; no robots.txt (404) and no research or export endpoint on the landing page.",
       "integration_note": "Not a research-evidence source. Recommended for exclusion from ANVESHA's evidence collections.",
       "next_step": "none proposed"
+    },
+    {
+      "source_id": "pubmed",
+      "name": "PubMed (NCBI E-utilities)",
+      "collection": "modern_biomedical",
+      "homepage": "https://pubmed.ncbi.nlm.nih.gov/",
+      "api_base": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/",
+      "api_status": "documented_public_api",
+      "api_docs": "https://www.ncbi.nlm.nih.gov/books/NBK25501/",
+      "formats": [
+        "json",
+        "xml"
+      ],
+      "auth_required": false,
+      "access_status": "reachable",
+      "integrated": true,
+      "integration_note": "Harvested by tools/harvest_sources.py: esearch for the ids, then esummary for the metadata. efetch is deliberately not called: it returns abstract text that NLM's terms do not clearly let a third party keep, and the metadata is what the page shows. Verified by a real fetch on 2026-12-26.",
+      "record_ids": [
+        "pmid",
+        "doi"
+      ],
+      "redistribution": "NLM: metadata may be used with attribution. This harvester stores no abstract text from PubMed at all (may_store_abstract is false for this source), so there is nothing to withhold per record."
+    },
+    {
+      "source_id": "crossref",
+      "name": "Crossref",
+      "collection": "modern_scholarly_metadata",
+      "homepage": "https://www.crossref.org/",
+      "api_base": "https://api.crossref.org/",
+      "api_status": "documented_public_api",
+      "api_docs": "https://api.crossref.org/swagger-ui/index.html",
+      "formats": [
+        "json"
+      ],
+      "auth_required": false,
+      "access_status": "reachable",
+      "integrated": true,
+      "integration_note": "Harvested by tools/harvest_sources.py. Crossref offers a faster pool to clients that send a contact address; this harvester sends none, because the user's own address is never sent to an outside service, so it takes the anonymous pool and waits out an HTTP 429. Verified by a real fetch on 2026-12-26.",
+      "record_ids": [
+        "doi"
+      ],
+      "redistribution": "Metadata open (CC0). An abstract is kept only where the record itself names an open licence."
+    },
+    {
+      "source_id": "openalex",
+      "name": "OpenAlex",
+      "collection": "modern_scholarly_metadata",
+      "homepage": "https://openalex.org/",
+      "api_base": "https://api.openalex.org/",
+      "api_status": "documented_public_api",
+      "api_docs": "https://docs.openalex.org/",
+      "formats": [
+        "json"
+      ],
+      "auth_required": false,
+      "access_status": "reachable",
+      "integrated": true,
+      "integration_note": "Harvested by tools/harvest_sources.py. Incremental runs use from_publication_date: the from_updated_date filter is sold with the Member+ and Partner plans and answers 'Plan upgrade required' on the free tier. Verified by a real fetch on 2026-12-26.",
+      "record_ids": [
+        "openalex_id",
+        "doi",
+        "pmid"
+      ],
+      "redistribution": "Metadata CC0. No abstract text is stored from this source."
+    },
+    {
+      "source_id": "classical_tei",
+      "name": "Classical TEI editions (publishers' own repositories)",
+      "collection": "classical_sanskrit",
+      "homepage": "https://github.com/sushrutaproject1",
+      "api_base": "https://raw.githubusercontent.com/",
+      "api_status": "documented_public_api",
+      "api_docs": "rag/classical_sources.json",
+      "formats": [
+        "xml"
+      ],
+      "auth_required": false,
+      "access_status": "reachable",
+      "integrated": true,
+      "integration_note": "The editions named in rag/classical_sources.json, fetched from each publisher's own repository. An edition is fetched only where its licence_lane records status 'cleared' AND redistribution_allowed; no decision recorded is not permission. All 13 verified by a real fetch on 2026-12-26, after 7 stale file paths were corrected (each carried a _new suffix that does not exist in the repository).",
+      "record_ids": [
+        "source_id"
+      ],
+      "redistribution": "Per edition, from licence_lane in rag/classical_sources.json. Every record keeps the notice that must travel with its passages (CC BY-SA 3.0 with attribution for the Suśruta Project editions)."
     }
   ]
 }
