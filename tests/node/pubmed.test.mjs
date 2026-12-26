@@ -87,3 +87,19 @@ describe("a finding is what the study concluded, in whole sentences", () => {
     assert.equal(s.study_type, "rct");
   });
 });
+
+describe("papers with the topic in their title come first", () => {
+  it("asks the wider search only when they are few", async () => {
+    const asked = [];
+    const run = (titled) => searchPubmed("mandagni", { topicQuery: "WIDE", titleQuery: "TITLE", logger: { warn() {} }, fetchImpl: async (url) => {
+      const u = decodeURIComponent(url);
+      if (u.includes("esearch")) { asked.push(u.split("term=")[1]); return { ok: true, json: async () => ({ esearchresult: { idlist: u.includes("TITLE") ? titled : ["222"] } }) }; }
+      return u.includes("esummary") ? { ok: true, json: async () => SUMMARY } : { ok: true, text: async () => XML };
+    } });
+    assert.deepEqual((await run(["111"])).studies.map((s) => s.pmid), ["111", "222"]);
+    assert.deepEqual(asked, ["TITLE", "WIDE"]);
+    asked.length = 0;
+    await run(["111", "222", "333"]);
+    assert.deepEqual(asked, ["TITLE"]);
+  });
+});

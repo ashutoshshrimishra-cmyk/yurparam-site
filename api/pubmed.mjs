@@ -129,13 +129,15 @@ export function studiesFromSummary(summary, ids) {
 }
 
 // Up to `max` studies with short abstracts, or [] (never throws). `ms` is the time for each call.
-export async function searchPubmed(question, { fetchImpl = globalThis.fetch, max = 3, ms = 8000, logger = console, topicQuery = "" } = {}) {
+export async function searchPubmed(question, { fetchImpl = globalThis.fetch, max = 3, ms = 8000, logger = console, topicQuery = "", titleQuery = "" } = {}) {
   const terms = pubmedTerms(question);
   if (!terms.length && !topicQuery) return { studies: [], findings: [], query: "" };
   try {
     let query = topicQuery || pubmedQuery(terms);
     const search = async (q) => getJson(fetchImpl, `${EUTILS}/esearch.fcgi?db=pubmed&retmode=json&sort=relevance&retmax=${max}&tool=${TOOL}&term=${encodeURIComponent(q)}`, ms);
-    let ids = ((await search(query)).esearchresult || {}).idlist || [];
+    // Papers with the topic in their title come first; the wider search fills the list when they are few.
+    let ids = titleQuery ? ((await search(titleQuery)).esearchresult || {}).idlist || [] : [];
+    if (ids.length < 3) ids = [...new Set([...ids, ...(((await search(query)).esearchresult || {}).idlist || [])])];
     if (!ids.length && terms.length) { query = pubmedQuery(terms, { reviewsOnly: false }); ids = ((await search(query)).esearchresult || {}).idlist || []; }
     ids = ids.filter((id) => /^\d{1,9}$/.test(id)).slice(0, max);
     if (!ids.length) return { studies: [], findings: [], query };

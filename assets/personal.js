@@ -2,7 +2,7 @@
    Everything stays in this browser (localStorage). Nothing is sent to any server. */
 (function () {
   "use strict";
-  var NS = "anv1.", HALF = 7 * 864e5, TTL = 6 * 36e5, CMAX = 12, CV = "c1k";
+  var NS = "anv1.", HALF = 7 * 864e5, TTL = 6 * 36e5, CMAX = 12, CV = "c1l";
 
   function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
   function T(id, label, q, area, keys, rel) {
