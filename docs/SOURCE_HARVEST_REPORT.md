@@ -1,10 +1,10 @@
 # Research sources: what was actually fetched
 
-Run from this cloud container on 2026-12-26T08:38:59+00:00. Written by `tools/harvest_sources.py`; every number below is counted
+Run from this cloud container on 2026-12-26T09:03:19+00:00. Written by `tools/harvest_sources.py`; every number below is counted
 from the database that run produced, not written by hand.
 
-**129 distinct records**, reached by **133** source-to-record links, of which **4** records were
-seen by more than one source and merged. Abstract text kept for **24** records; withheld for **13**
+**73 distinct records**, reached by **73** source-to-record links, of which **0** records were
+seen by more than one source and merged. Abstract text kept for **15** records; withheld for **12**
 where the licence does not clearly allow a third party to keep it.
 
 ## Sources that are working
@@ -14,11 +14,19 @@ was asked what is new since the last run and answered nothing, which is the syst
 
 | Source | Outcome | New | Already held | API |
 |---|---|---|---|---|
-| Europe PMC | **working** | 30 | 0 | `https://www.ebi.ac.uk/europepmc/webservices/rest` |
-| PubMed (NCBI E-utilities) | **working** | 26 | 4 | `https://eutils.ncbi.nlm.nih.gov/entrez/eutils` |
-| Crossref | **working** | 30 | 0 | `https://api.crossref.org` |
-| OpenAlex | **working** | 30 | 0 | `https://api.openalex.org` |
+| Europe PMC | **working** | 15 | 0 | `https://www.ebi.ac.uk/europepmc/webservices/rest` |
+| PubMed (NCBI E-utilities) | **working** | 15 | 0 | `https://eutils.ncbi.nlm.nih.gov/entrez/eutils` |
+| Crossref | **working** | 15 | 0 | `https://api.crossref.org` |
+| OpenAlex | **working** | 15 | 0 | `https://api.openalex.org` |
 | Classical TEI editions (publishers' own repositories) | **working** | 13 | 0 | `https://raw.githubusercontent.com` |
+| Open Targets Platform | **working** | 0 | 11 | `https://api.platform.opentargets.org/api/v4/graphql` |
+| MONDO disease ontology (via EBI OLS) | **working** | 0 | 15 | `https://www.ebi.ac.uk/ols4/api` |
+| ChEMBL | **working** | 0 | 15 | `https://www.ebi.ac.uk/chembl/api/data` |
+| LOTUS natural products | **working** | 0 | 10 | `https://lotus.naturalproducts.net/api` |
+| PubChem (via NCBI E-utilities, db=pccompound) | **working** | 0 | 6 | `https://eutils.ncbi.nlm.nih.gov/entrez/eutils` |
+| ClinicalTrials.gov | **working** | 0 | 11 | `https://clinicaltrials.gov/api/v2` |
+| NCBI Taxonomy | **working** | 0 | 8 | `https://eutils.ncbi.nlm.nih.gov/entrez/eutils` |
+| SARIT (Search and Retrieval of Indic Texts) | **working** | 0 | 2 | `https://raw.githubusercontent.com/sarit/SARIT-corpus` |
 
 ## Sources that are not harvested, and why
 
@@ -40,6 +48,31 @@ Each was probed in this run. None is called integrated, and none is harvested.
 - **Clinical Trials Registry - India** — Ask CTRI whether registry metadata is available for research reuse.
 - **CCRAS** — Ask CCRAS for the clinical and literary research project lists in a machine-readable form.
 - **CCRAS DRAVYA** — Ask CCRAS for the DRAVYA plant data.
+
+## What was stored besides papers
+
+The compound, disease, target, trial, taxon and text sources hold **69 things**, reached by
+**77** source-to-thing links, of which **5** were seen by more than one source.
+
+| Kind | Stored |
+|---|---|
+| compound | 23 |
+| disease | 19 |
+| trial | 11 |
+| taxon | 8 |
+| drug | 6 |
+| text | 2 |
+
+A compound reached from several sources is **one** compound. The InChIKey decides, which is
+what that identifier is for; the citation for each source is kept beside it.
+
+| Compound | Formula | Seen by |
+|---|---|---|
+| CURCUMIN | `C21H20O6` | chembl, lotus, pubchem |
+| PIPERINE | `C17H19NO3` | chembl, lotus, pubchem |
+| WITHAFERIN A | `C28H38O6` | chembl, lotus, pubchem |
+| azadirachtin | `C35H44O16` | lotus, pubchem |
+| guggulsterone | `C21H28O2` | lotus, pubchem |
 
 ## How a record is kept
 
