@@ -18,3 +18,8 @@ test("a misspelt long topic is still recognised", () => {
   assert.equal(projectTitle("PhD topics on panchkarma"), "Panchakarma");
   assert.equal(projectTitle("research gaps in virechna"), "Virechana");
 });
+
+test("a long question is about the disease it names, not about a general idea beside it", () => {
+  assert.equal(projectTitle("Explain the Samprapti of Amavata with its dosha, dushya, agni, srotas and site of disease."), "Amavata");
+  assert.equal(projectTitle("What is agni?"), "Agni");
+});

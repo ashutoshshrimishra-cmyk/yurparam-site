@@ -112,6 +112,15 @@ export function termsIn(question) {
   return [...new Set(words.map((word) => BY_NAME.get(word) || (word.length > 4 && word.endsWith("s") ? BY_NAME.get(word.slice(0, -1)) : null)).filter(Boolean))];
 }
 
+// The topics a question is really about: general ideas (saṃprāpti, srotas, dhātu) are left out when something more exact,
+// such as a disease or a herb, is named beside them.
+const GENERAL = new Set(["samprapti", "srotas", "dhatu", "tridosha", "vikriti", "virya", "vipaka", "prabhava", "prana", "tejas", "mandagni", "nadi", "prakriti", "rasayana"]);
+export function mainTerms(question) {
+  const all = termsIn(question);
+  const exact = all.filter((term) => !GENERAL.has(term.names[0]));
+  return exact.length ? exact : all;
+}
+
 // PubMed: studies that use the Ayurvedic name, or Ayurveda studies on the modern name. Two topics must both be there.
 export function termsPubmed(terms, { trials = false } = {}) {
   if (!terms.length) return "";
