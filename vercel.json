@@ -2,7 +2,7 @@
   "version": 2,
   "builds": [
     {
-      "src": "api/{chat,health,literature,mentor,summary,upload}.mjs",
+      "src": "api/{chat,health,literature,mentor,render_verse,summary,upload}.mjs",
       "use": "@vercel/node",
       "config": {
         "maxDuration": 60
@@ -54,6 +54,10 @@
       "dest": "/api/health.mjs"
     },
     {
+      "src": "/api/render_verse",
+      "dest": "/api/render_verse.mjs"
+    },
+    {
       "src": "/chat",
       "dest": "/index.html"
     },
@@ -64,7 +68,9 @@
     {
       "src": "/",
       "dest": "/explore.html",
-      "headers": { "Cache-Control": "no-cache" }
+      "headers": {
+        "Cache-Control": "no-cache"
+      }
     },
     {
       "src": "/index.html",
@@ -85,7 +91,9 @@
     {
       "src": "/(.*)",
       "dest": "/explore.html",
-      "headers": { "Cache-Control": "no-cache" }
+      "headers": {
+        "Cache-Control": "no-cache"
+      }
     }
   ]
 }
