@@ -460,6 +460,14 @@
     body.append(head, list);
   }
 
+  // Which text or person came first is a point of history that the passages found cannot prove, so such a claim is not shown.
+  function claimsFirst(sentence) {
+    return /\b(first|earliest|oldest|originally)\b/i.test(sentence) && /\b(texts?|treatises?|samhitas?|books?|classics?|authors?|nidanam?|caraka|charaka|sushruta|suśruta|vagbhata|madhava)\b/i.test(sentence.normalize("NFD").replace(/\p{M}/gu, ""));
+  }
+  function asksFirst(question) {
+    return /\b(which|what|who|kis|kaun)\b/i.test(question || "") && claimsFirst(question || "");
+  }
+
   // "What is Kunapajala?" with no source at all, for a word none of our lists knows: a meaning written from general
   // knowledge is too often wrong, so the reader gets the way to find it instead.
   function unknownWord(question, payload) {
@@ -562,7 +570,7 @@
       .replace(/\s*\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g, (all, inner) => (inner.split(/\s*[,–-]\s*/).some((n) => byNumber.has(Number(n))) ? all : ""))
       .replace(/\s+([.,;:!?])/g, "$1");
     // Split into sentences; a "sentence" that is only a number ("0.") is model noise and is dropped.
-    const sentences = (tidy ? tidy.split(/(?<=[.!?])\s+(?=[A-Z\[(\d])/) : []).filter((s) => !/^\W*\d{1,3}\W*$/.test(s));
+    const sentences = (tidy ? tidy.split(/(?<=[.!?])\s+(?=[A-Z\[(\d])/) : []).filter((s) => !/^\W*\d{1,3}\W*$/.test(s) && !claimsFirst(s));
     const citesStudy = (s) => (s.match(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g) || []).some((m) => m.slice(1, -1).split(/\s*[,–-]\s*/)
       .some((n) => (byNumber.get(Number(n)) || {}).kind === "study"));
     const ayurveda = sentences.filter((s) => !citesStudy(s));
@@ -587,7 +595,15 @@
     if (ayurveda.length && verses.length && !ayurveda.some(citesVerse)) {
       // AyurParam wrote from the verses but put no number on them: say which verses it read, so every line has its source.
       const nums = verses.slice(0, 6).map((v, i) => numberOf("verse", i)).filter(Boolean);
-      ayurveda.push(`This is AyurParam's reading of the verses [${nums.join(", ")}].`);
+      ayurveda.push(`Passages found for this question: [${nums.join(", ")}].`);
+    }
+    // A chapter whose own summary was written from its verses is stated with its number.
+    verses.forEach((v, i) => {
+      if (v.chapter && /^Describes /.test(v.gist || "") && ayurveda.length) ayurveda.push(`${v.work} (${v.reference}) d${v.gist.slice(1).replace(/\.$/, "")} [${numberOf("verse", i)}].`);
+    });
+    if (asksFirst(question)) {
+      const own = verses.findIndex((v) => v.chapter);
+      ayurveda.push(`${own >= 0 ? `${verses[own].work} gives this disease a chapter of its own [${numberOf("verse", own)}]. ` : ""}Which text described it first is not confirmed by the sources found here; compare the older texts before you cite it.`);
     }
     if (!sides.ayurveda) { /* nothing on the Ayurveda side */ }
     else if (ayurveda.length) citedParagraph(ayurveda.join(" "));
