@@ -6,6 +6,7 @@ import { withoutInventedCitations } from "./citations.mjs";
 import { nidanaChapters } from "./nidana.mjs";
 import { mainTerms, termsIn, termsPubmed } from "./terms.mjs";
 import { IAST_MARK, chapterTopic, englishTokens, fromTopicChapter, keepOnTopicVerses, mergeLanes, numberedPassages, planPasses, termGlossary, gapLane } from "./lanes.mjs";
+import { FACTS_NOTE, harvestFacts } from "./harvest_lane.mjs";
 import {
   EXPLAIN_LABEL, GREETING_LINE, SUGGESTED_QUESTIONS, explainQuestion, suggestionsFor, extractProfile, greetingQuestion,
   fixTypos, keepOnTopicStudies, plainAnswer, verseSummary, verseTerms, wantedSides, wantsDepth, withProfile
@@ -1027,7 +1028,12 @@ export function createChatHandler({
           send(res, 200, { ...out, answer: GREETING_ANSWER, mode: "greeting", summary_pending: false, model_status: undefined, suggestions: suggestionsFor("") });
           return;
         }
-        const withIdeas = { ...out, suggestions: suggestionsFor(searchFor) };
+        // Reference data from the harvested databases. Offered beside the answer, never as support for it: the
+        // sentence check works on numbered passages and these are not passages. The note travels with them so the
+        // page cannot present them as evidence.
+        const facts = harvestFacts(searchFor || question, { max: 6 });
+        const withIdeas = { ...out, suggestions: suggestionsFor(searchFor),
+          ...(facts.length ? { facts, facts_note: FACTS_NOTE } : {}) };
         send(res, 200, greeted ? { ...withIdeas, answer: `${GREETING_LINE}\n\n${out.answer || ""}`.trim() } : withIdeas);
       } catch (error) {
         if (laterOk) {

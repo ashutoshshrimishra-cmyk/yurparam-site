@@ -1,0 +1,70 @@
+# Keeps the harvested research data current on its own.
+#
+# What it does each run: asks every integrated source for what is new since the last run, stores it, rebuilds the
+# facts file the answer lanes read (api/data/harvest_index.json) and the report (docs/SOURCE_HARVEST_REPORT.md),
+# and commits only if something changed.
+#
+# No secret is needed: every source here is a public API that takes no key. The database itself is not committed --
+# it is rebuilt from the sources, and .gitignore keeps data/ out -- so each run starts from the committed facts file
+# and the sources' own "what is new since" filters.
+#
+# It commits to main. That is the point of an automatic update, but it is also the one thing worth knowing before
+# merging this: a bot will push a data commit to main on this schedule. To have it open a pull request instead,
+# change the final step to create a branch and `gh pr create`.
+
+name: Harvest research sources
+
+on:
+  schedule:
+    # 02:17 UTC daily. Not on the hour: schedules on the hour are the most contended and are delayed most often.
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Records to ask each source for"
+        required: false
+        default: "100"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: harvest
+  cancel-in-progress: false
+
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Harvest, export and report
+        run: |
+          python3 tools/harvest_sources.py \
+            --limit "${{ github.event.inputs.limit || '100' }}" \
+            --export api/data/harvest_index.json \
+            --report docs/SOURCE_HARVEST_REPORT.md
+
+      - name: Check the export is still readable and every fact names a source
+        run: node --test tests/node/harvest_lane.test.mjs
+
+      - name: Commit only if something changed
+        run: |
+          if git diff --quiet -- api/data/harvest_index.json docs/SOURCE_HARVEST_REPORT.md; then
+            echo "Nothing new in any source today."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add api/data/harvest_index.json docs/SOURCE_HARVEST_REPORT.md
+          git commit -m "Harvest: refresh the research facts and the source report"
+          git push

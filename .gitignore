@@ -71,4 +71,6 @@ rag/lexicon-data/
 .env.local
 
 # Harvested records: a database is rebuilt by tools/harvest_sources.py, not committed.
-data/
+# The harvest database only. NOT api/data/, which carries the facts file the deployment serves:
+# a bare "data/" matched that too, so the export would never have been committed.
+/data/

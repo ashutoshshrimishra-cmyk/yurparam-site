@@ -1,0 +1,3290 @@
+{
+ "note": "Facts harvested by tools/harvest_sources.py and exported for the answer lanes. A name, an identifier, a licence and the sources that hold it -- never abstract text. Rebuilt by the harvest; do not edit by hand.",
+ "generated": "2026-12-26T10:05:12+00:00",
+ "source_licences": {
+  "europe_pmc": {
+   "name": "Europe PMC",
+   "licence": "Metadata free to use; each record's own licence governs its abstract",
+   "docs": "https://europepmc.org/RestfulWebService"
+  },
+  "pubmed": {
+   "name": "PubMed (NCBI E-utilities)",
+   "licence": "NLM: metadata may be used with attribution; abstract text not redistributed by this harvester",
+   "docs": "https://www.ncbi.nlm.nih.gov/books/NBK25501/"
+  },
+  "crossref": {
+   "name": "Crossref",
+   "licence": "Metadata open (CC0); abstracts only where the record names an open licence",
+   "docs": "https://api.crossref.org/swagger-ui/index.html"
+  },
+  "openalex": {
+   "name": "OpenAlex",
+   "licence": "Metadata CC0",
+   "docs": "https://docs.openalex.org/"
+  },
+  "classical_tei": {
+   "name": "Classical TEI editions (publishers' own repositories)",
+   "licence": "Per edition, from rag/classical_sources.json; only the cleared licences are fetched",
+   "docs": "rag/classical_sources.json"
+  },
+  "open_targets": {
+   "name": "Open Targets Platform",
+   "licence": "CC0 1.0",
+   "docs": "https://platform-docs.opentargets.org/data-access/graphql-api"
+  },
+  "mondo": {
+   "name": "MONDO disease ontology (via EBI OLS)",
+   "licence": "CC BY 4.0",
+   "docs": "https://www.ebi.ac.uk/ols4/help"
+  },
+  "chembl": {
+   "name": "ChEMBL",
+   "licence": "CC BY-SA 3.0",
+   "docs": "https://chembl.gitbook.io/chembl-interface-documentation/web-services"
+  },
+  "lotus": {
+   "name": "LOTUS natural products",
+   "licence": "CC0 1.0",
+   "docs": "https://lotus.naturalproducts.net/"
+  },
+  "pubchem": {
+   "name": "PubChem (via NCBI E-utilities, db=pccompound)",
+   "licence": "Public domain; depositor-supplied data may carry its own terms",
+   "docs": "https://www.ncbi.nlm.nih.gov/books/NBK25501/"
+  },
+  "clinicaltrials_gov": {
+   "name": "ClinicalTrials.gov",
+   "licence": "Free to use with attribution to the NLM",
+   "docs": "https://clinicaltrials.gov/data-api/api"
+  },
+  "ncbi_taxonomy": {
+   "name": "NCBI Taxonomy",
+   "licence": "Public domain, with attribution requested",
+   "docs": "https://www.ncbi.nlm.nih.gov/books/NBK25501/"
+  },
+  "sarit": {
+   "name": "SARIT (Search and Retrieval of Indic Texts)",
+   "licence": "Per edition, from licence_lane in rag/classical_sources.json",
+   "docs": "rag/classical_sources.json"
+  }
+ },
+ "terms": {
+  "11-keto boswellic acid": [
+   0
+  ],
+  "a prospective trial of ayurveda for coronary artery disease": [
+   169
+  ],
+  "acemannan": [
+   115
+  ],
+  "acorus calamus": [
+   143
+  ],
+  "acquired fructose intolerance": [
+   73
+  ],
+  "acute-on-chronic kidney disease, non-human animal": [
+   74
+  ],
+  "aloe": [
+   116
+  ],
+  "aloe vera": [
+   115,
+   116,
+   144
+  ],
+  "andrographolide": [
+   1,
+   34,
+   35,
+   36,
+   117
+  ],
+  "asiaticoside": [
+   2,
+   3,
+   37,
+   118,
+   119
+  ],
+  "asiaticoside a": [
+   119
+  ],
+  "asiaticoside f": [
+   3
+  ],
+  "asparagus racemosus": [
+   145
+  ],
+  "asthma": [
+   75
+  ],
+  "atopic ige-mediated allergic disorder": [
+   76
+  ],
+  "ayurveda as prophylaxis for suspected covid-19 patients": [
+   172
+  ],
+  "ayurveda for flu like illness during covid-19 outbreak": [
+   173
+  ],
+  "ayurvedic management of chronic kidney disease": [
+   174
+  ],
+  "azadirachta indica": [
+   146
+  ],
+  "azadirachtin": [
+   4,
+   5,
+   6,
+   38,
+   39,
+   40
+  ],
+  "azadirachtin a": [
+   4
+  ],
+  "azadirachtin b": [
+   5
+  ],
+  "azadirachtin h": [
+   6
+  ],
+  "azotemic chronic kidney disease, non-human animal": [
+   77
+  ],
+  "aṣṭāṅgahṛdayasaṃhitā (sarit)": [
+   167
+  ],
+  "bacopa monnieri": [
+   147
+  ],
+  "bacoside a": [
+   7,
+   8,
+   16,
+   41,
+   42
+  ],
+  "bacoside a3": [
+   7
+  ],
+  "bay-1093884": [
+   8
+  ],
+  "berberine": [
+   9,
+   10,
+   11,
+   43,
+   120,
+   121,
+   122
+  ],
+  "berberine chloride": [
+   10,
+   121
+  ],
+  "berberine sulfate": [
+   11
+  ],
+  "berberine ursodeoxycholate": [
+   122
+  ],
+  "bismuth subgallate": [
+   123
+  ],
+  "boerhavia diffusa": [
+   148
+  ],
+  "boswellic acid": [
+   0,
+   12,
+   44,
+   45,
+   46
+  ],
+  "bronchial asthma": [
+   69,
+   75,
+   76
+  ],
+  "carakasaṃhitā (sarit)": [
+   168
+  ],
+  "cardamom seed": [
+   124
+  ],
+  "centella asiatica": [
+   125,
+   149
+  ],
+  "centella asiatica extract": [
+   125
+  ],
+  "chronic kidney disease": [
+   74,
+   77,
+   78,
+   79,
+   97
+  ],
+  "chronic kidney disease, non-human animal": [
+   79
+  ],
+  "commiphora wightii": [
+   150
+  ],
+  "curcuma longa": [
+   126,
+   151
+  ],
+  "curcumin": [
+   13,
+   47,
+   48,
+   49,
+   126,
+   127
+  ],
+  "curcuminoids": [
+   127
+  ],
+  "cyperus rotundus": [
+   152
+  ],
+  "diabetes mellitus": [
+   66,
+   80,
+   111,
+   112,
+   113
+  ],
+  "diammonium glycyrrhizinate": [
+   128
+  ],
+  "digallic acid": [
+   14
+  ],
+  "dolomiaea costus": [
+   153
+  ],
+  "e-guggulsterone": [
+   15
+  ],
+  "effect of ayurveda treatment in allergic rhinitis": [
+   175
+  ],
+  "efmoroctocog alfa": [
+   16
+  ],
+  "ellagic acid": [
+   17,
+   18,
+   19,
+   50,
+   129
+  ],
+  "ellagic acid 4-o-xylopyranoside": [
+   18
+  ],
+  "emblica officinalis": [
+   154
+  ],
+  "eschweilenol c": [
+   19
+  ],
+  "felty syndrome": [
+   67
+  ],
+  "flatulence": [
+   81
+  ],
+  "functional colonic disease": [
+   82
+  ],
+  "gallic acid": [
+   14,
+   20,
+   51,
+   52,
+   53,
+   54,
+   81,
+   123,
+   137
+  ],
+  "generalized anxiety disorder": [
+   83,
+   88,
+   92
+  ],
+  "ginger": [
+   130
+  ],
+  "gingerol": [
+   21,
+   55,
+   56,
+   57,
+   131
+  ],
+  "glucuronide of piperine metabolite c17h21no3 (4) measurement": [
+   84
+  ],
+  "glucuronide of piperine metabolite c17h21no3 (5) measurement": [
+   85
+  ],
+  "glycyrrhiza glabra": [
+   135,
+   155
+  ],
+  "glycyrrhizin": [
+   22,
+   23,
+   58,
+   128,
+   132,
+   133
+  ],
+  "glycyrrhizinate dipotassium": [
+   23,
+   133
+  ],
+  "guggulsterone": [
+   15,
+   24,
+   59,
+   134
+  ],
+  "impaired intellectual development and psoriasis": [
+   87
+  ],
+  "irida syndrome": [
+   68
+  ],
+  "iron deficiency anemia": [
+   68,
+   71,
+   89,
+   90,
+   96
+  ],
+  "iron deficiency anemia, non-human animal": [
+   90
+  ],
+  "irritable bowel syndrome": [
+   73,
+   82,
+   91
+  ],
+  "isolated cerebellar vermis hypoplasia": [
+   92
+  ],
+  "juvenile idiopathic arthritis": [
+   93
+  ],
+  "kimura disease": [
+   69
+  ],
+  "laronidase": [
+   25
+  ],
+  "licorice": [
+   135
+  ],
+  "metabolic dysfunction-associated steatohepatitis": [
+   94
+  ],
+  "metabolic dysfunction-associated steatotic liver disease": [
+   95
+  ],
+  "nafld1": [
+   70
+  ],
+  "non-alcoholic fatty liver disease": [
+   70,
+   94,
+   95
+  ],
+  "non-azotemic chronic kidney disease, non-human animal": [
+   97
+  ],
+  "ocimum tenuiflorum": [
+   156
+  ],
+  "osteoarthritis": [
+   86,
+   98,
+   99,
+   100,
+   102
+  ],
+  "osteoarthritis susceptibility 1": [
+   99
+  ],
+  "osteoarthritis susceptibility 5": [
+   100
+  ],
+  "phyllanthus niruri": [
+   157
+  ],
+  "picrorhiza kurroa": [
+   158
+  ],
+  "picrorhiza kurrooa": [
+   158
+  ],
+  "picroside i": [
+   25,
+   26,
+   27,
+   60
+  ],
+  "picroside ii": [
+   27
+  ],
+  "piper longum": [
+   159
+  ],
+  "piperine": [
+   28,
+   32,
+   61,
+   84,
+   85,
+   109,
+   110,
+   136
+  ],
+  "pir": [
+   142
+  ],
+  "pirin measurement": [
+   101
+  ],
+  "plummer-vinson syndrome": [
+   71
+  ],
+  "primary hypertrophic osteoarthropathy": [
+   102
+  ],
+  "propyl gallate": [
+   137
+  ],
+  "psoriasis": [
+   87,
+   103,
+   104,
+   105,
+   106
+  ],
+  "psoriasis 14, pustular": [
+   104
+  ],
+  "psoriasis 15, pustular, susceptibility to": [
+   105
+  ],
+  "psoriasis-related juvenile idiopathic arthritis": [
+   106
+  ],
+  "quercetin": [
+   29,
+   30,
+   31,
+   62,
+   63,
+   101,
+   114,
+   138,
+   139,
+   142
+  ],
+  "quercetin dihydrate": [
+   30
+  ],
+  "quercetin-3'-o-phosphate": [
+   139
+  ],
+  "quercetin-3-o-rhamnoside": [
+   31
+  ],
+  "rheumatoid arthritis": [
+   67,
+   72,
+   93,
+   107,
+   108
+  ],
+  "rheumatoid arthritis-associated interstitial lung disease": [
+   108
+  ],
+  "rubia cordifolia": [
+   160
+  ],
+  "saussurea lappa": [
+   153
+  ],
+  "sulfate of piperine metabolite c18h21no3 (1) measurement": [
+   109
+  ],
+  "sulfate of piperine metabolite c18h21no3 (3) measurement": [
+   110
+  ],
+  "terminalia bellirica": [
+   161
+  ],
+  "terminalia chebula": [
+   162
+  ],
+  "tinospora cordifolia": [
+   163
+  ],
+  "transient neonatal diabetes mellitus": [
+   111
+  ],
+  "trichostachine": [
+   32
+  ],
+  "trigonella foenum-graecum": [
+   164
+  ],
+  "type 1 diabetes mellitus 1": [
+   112
+  ],
+  "type 2 diabetes mellitus": [
+   113
+  ],
+  "vascular endothelial growth factor d measurement": [
+   114
+  ],
+  "withaferin a": [
+   33,
+   64,
+   65,
+   140
+  ],
+  "withania somnifera": [
+   141,
+   165
+  ],
+  "withanolide d": [
+   141
+  ],
+  "zingiber officinale": [
+   124,
+   130,
+   166
+  ]
+ },
+ "about": {
+  "acorus calamus": [
+   143
+  ],
+  "acute pain": [
+   178
+  ],
+  "allergic rhinitis (ar)": [
+   175
+  ],
+  "aloe vera": [
+   144
+  ],
+  "anxiety": [
+   176
+  ],
+  "asparagus racemosus": [
+   145
+  ],
+  "azadirachta indica": [
+   146
+  ],
+  "bacopa monnieri": [
+   147
+  ],
+  "boerhavia diffusa": [
+   148
+  ],
+  "centella asiatica": [
+   149
+  ],
+  "commiphora wightii": [
+   150
+  ],
+  "coronary artery disease": [
+   169
+  ],
+  "covid-19": [
+   172
+  ],
+  "covid19": [
+   177
+  ],
+  "curcuma longa": [
+   151
+  ],
+  "cyperus rotundus": [
+   152
+  ],
+  "depression": [
+   176
+  ],
+  "diabetic nephropathy": [
+   174
+  ],
+  "dolomiaea costus": [
+   153
+  ],
+  "emblica officinalis": [
+   154
+  ],
+  "flu like illness": [
+   171,
+   173
+  ],
+  "flu like symptom": [
+   171
+  ],
+  "gastric ulcer": [
+   179
+  ],
+  "glycyrrhiza glabra": [
+   155
+  ],
+  "hypertensive nephropathy": [
+   174
+  ],
+  "neurodegenerative diseases": [
+   179
+  ],
+  "ocimum tenuiflorum": [
+   156
+  ],
+  "osteo arthritis knee": [
+   179
+  ],
+  "phyllanthus niruri": [
+   157
+  ],
+  "picrorhiza kurroa": [
+   158
+  ],
+  "picrorhiza kurrooa": [
+   158
+  ],
+  "piper longum": [
+   159
+  ],
+  "rheumatoid arthritis": [
+   179
+  ],
+  "rubia cordifolia": [
+   160
+  ],
+  "saussurea lappa": [
+   153
+  ],
+  "skin diseases": [
+   179
+  ],
+  "sports injury": [
+   178
+  ],
+  "terminalia bellirica": [
+   161
+  ],
+  "terminalia chebula": [
+   162
+  ],
+  "tinospora cordifolia": [
+   163
+  ],
+  "trigonella foenum-graecum": [
+   164
+  ],
+  "type 2 diabetes mellitus (t2dm)": [
+   170
+  ],
+  "type2diabetes": [
+   179
+  ],
+  "withania somnifera": [
+   165
+  ],
+  "zingiber officinale": [
+   166
+  ]
+ },
+ "facts": [
+  {
+   "kind": "compound",
+   "id": "CHEMBL437964",
+   "name": "11-KETO BOSWELLIC ACID",
+   "formula": "C30H46O4",
+   "inchikey": "YIMHGPSYDOGBPI-YZCVQEKWSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL437964"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL186141",
+   "name": "ANDROGRAPHOLIDE",
+   "detail": "Max phase 3.0",
+   "formula": "C20H30O5",
+   "inchikey": "BOJKULTULYSRAS-OTESTREVSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL186141"
+    },
+    {
+     "source": "lotus",
+     "record": "BOJKULTULYSRAS-OTESTREVSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "5318517"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL1789965",
+   "name": "ASIATICOSIDE",
+   "formula": "C48H78O19",
+   "inchikey": "WYQVAPGDARQUBT-JVGKFWCXSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1789965"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL1684591",
+   "name": "ASIATICOSIDE F",
+   "formula": "C48H78O18",
+   "inchikey": "KJNOFQIXRNJCSC-MYKCRJTGSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1684591"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL506084",
+   "name": "AZADIRACHTIN A",
+   "formula": "C35H44O16",
+   "inchikey": "FTNJWQUOZFUQQJ-GEPYADMXSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL506084"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL451665",
+   "name": "AZADIRACHTIN B",
+   "formula": "C33H42O14",
+   "inchikey": "USRBWQQLHKQWAV-ZGKQVQOISA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL451665"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL2272994",
+   "name": "AZADIRACHTIN H",
+   "formula": "C33H42O14",
+   "inchikey": "ILMJTWSQVCYIKY-FAYCBZKRSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL2272994"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL447375",
+   "name": "BACOSIDE A3",
+   "formula": "C47H76O18",
+   "inchikey": "CDEVGTJBRPBOPH-CYGCIDRFSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL447375"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL4297904",
+   "name": "BAY-1093884",
+   "detail": "Max phase 2.0",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL4297904"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL295124",
+   "name": "BERBERINE",
+   "detail": "Max phase 4.0",
+   "formula": "C20H18NO4+",
+   "inchikey": "YBHILYKTIRIUTE-UHFFFAOYSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL295124"
+    },
+    {
+     "source": "lotus",
+     "record": "YBHILYKTIRIUTE-UHFFFAOYSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "2353"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL12089",
+   "name": "BERBERINE CHLORIDE",
+   "detail": "Max phase 1.0",
+   "formula": "C20H18ClNO4",
+   "inchikey": "VKJGBAJNNALVAV-UHFFFAOYSA-M",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL12089"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL492613",
+   "name": "BERBERINE SULFATE",
+   "detail": "Max phase -1.0",
+   "formula": "C20H19NO8S",
+   "inchikey": "JISRTQBQFQMSLG-UHFFFAOYSA-M",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL492613"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL267225",
+   "name": "BOSWELLIC ACID",
+   "detail": "Max phase 2.0",
+   "formula": "C30H48O3",
+   "inchikey": "NBGQZFQREPIKMG-PONOSELZSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL267225"
+    },
+    {
+     "source": "lotus",
+     "record": "NBGQZFQREPIKMG-PONOSELZSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "168928"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL140",
+   "name": "CURCUMIN",
+   "detail": "Max phase 3.0",
+   "formula": "C21H20O6",
+   "inchikey": "VFLDPWHFBUODDF-FCXRPNKRSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL140"
+    },
+    {
+     "source": "lotus",
+     "record": "VFLDPWHFBUODDF-FCXRPNKRSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "969516"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL366356",
+   "name": "DIGALLIC ACID",
+   "formula": "C14H10O9",
+   "inchikey": "COVFEVWNJUOYRL-UHFFFAOYSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL366356"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL402063",
+   "name": "E-GUGGULSTERONE",
+   "formula": "C21H28O2",
+   "inchikey": "WDXRGPWQVHZTQJ-AUKWTSKRSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL402063"
+    },
+    {
+     "source": "lotus",
+     "record": "WDXRGPWQVHZTQJ-AUKWTSKRSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL4297945",
+   "name": "EFMOROCTOCOG ALFA",
+   "detail": "Max phase 4.0",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL4297945"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL6246",
+   "name": "ELLAGIC ACID",
+   "detail": "Max phase 2.0",
+   "formula": "C14H6O8",
+   "inchikey": "AFSDNFLWKVMVRB-UHFFFAOYSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL6246"
+    },
+    {
+     "source": "lotus",
+     "record": "AFSDNFLWKVMVRB-UHFFFAOYSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "5281855"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL1939391",
+   "name": "ELLAGIC ACID 4-O-XYLOPYRANOSIDE",
+   "formula": "C19H14O12",
+   "inchikey": "KNURQRIPZJJYQO-PJIMMEPBSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1939391"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL516559",
+   "name": "ESCHWEILENOL C",
+   "formula": "C20H16O12",
+   "inchikey": "NLOYJHDXNPMFKW-RGYXEVLJSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL516559"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL288114",
+   "name": "GALLIC ACID",
+   "detail": "Max phase 2.0",
+   "formula": "C7H6O5",
+   "inchikey": "LNTHITQWFMADLM-UHFFFAOYSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL288114"
+    },
+    {
+     "source": "pubchem",
+     "record": "370"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL402978",
+   "name": "GINGEROL",
+   "detail": "Max phase -1.0",
+   "formula": "C17H26O4",
+   "inchikey": "NLDDIKRKFXEWBK-AWEZNQCLSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL402978"
+    },
+    {
+     "source": "lotus",
+     "record": "NLDDIKRKFXEWBK-AWEZNQCLSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "442793"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL441687",
+   "name": "GLYCYRRHIZIN",
+   "detail": "Max phase 2.0",
+   "formula": "C42H62O16",
+   "inchikey": "LPLVUJXQOOQHMX-QWBHMCJMSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL441687"
+    },
+    {
+     "source": "lotus",
+     "record": "LPLVUJXQOOQHMX-QWBHMCJMSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "14982"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL1923952",
+   "name": "GLYCYRRHIZINATE DIPOTASSIUM",
+   "detail": "Max phase -1.0",
+   "formula": "C42H60K2O16",
+   "inchikey": "BIVBRWYINDPWKA-VLQRKCJKSA-L",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1923952"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL410683",
+   "name": "GUGGULSTERONE",
+   "detail": "Molecular weight 312.400",
+   "formula": "C21H28O2",
+   "inchikey": "WDXRGPWQVHZTQJ-OSJVMJFVSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL410683"
+    },
+    {
+     "source": "lotus",
+     "record": "WDXRGPWQVHZTQJ-OSJVMJFVSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "6450278"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL1201595",
+   "name": "LARONIDASE",
+   "detail": "Max phase 4.0",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1201595"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL454577",
+   "name": "PICROSIDE I",
+   "detail": "Molecular weight 492.500",
+   "formula": "C24H28O11",
+   "inchikey": "XZGPUOQGERGURE-LUVHZPKESA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL454577"
+    },
+    {
+     "source": "pubchem",
+     "record": "6440892"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL510404",
+   "name": "PICROSIDE II",
+   "formula": "C23H28O13",
+   "inchikey": "AKNILCMFRRDTEY-NUGKWEEESA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL510404"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL43185",
+   "name": "PIPERINE",
+   "detail": "Max phase 2.0",
+   "formula": "C17H19NO3",
+   "inchikey": "MXXWOMGUGJBKIW-YPCIICBESA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL43185"
+    },
+    {
+     "source": "lotus",
+     "record": "MXXWOMGUGJBKIW-YPCIICBESA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "638024"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL50",
+   "name": "QUERCETIN",
+   "detail": "Max phase 3.0",
+   "formula": "C15H10O7",
+   "inchikey": "REFJWTPEDVJJIY-UHFFFAOYSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL50"
+    },
+    {
+     "source": "lotus",
+     "record": "REFJWTPEDVJJIY-UHFFFAOYSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "5280343"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL1173475",
+   "name": "QUERCETIN DIHYDRATE",
+   "formula": "C15H12O8",
+   "inchikey": "OKXFBEYCJRMINR-UHFFFAOYSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1173475"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL2262641",
+   "name": "QUERCETIN-3-O-RHAMNOSIDE",
+   "formula": "C21H20O11",
+   "inchikey": "OXGUCUVFOIWWQJ-JHPRLSDPSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL2262641"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL1087296",
+   "name": "TRICHOSTACHINE",
+   "formula": "C16H17NO3",
+   "inchikey": "GQIJYUMTOUBHSH-IJIVKGSJSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1087296"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL517080",
+   "name": "WITHAFERIN A",
+   "detail": "Max phase 1.0",
+   "formula": "C28H38O6",
+   "inchikey": "DBRXOUCRJQVYJQ-CKNDUULBSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL517080"
+    },
+    {
+     "source": "lotus",
+     "record": "DBRXOUCRJQVYJQ-CKNDUULBSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "265237"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL185285",
+   "name": "andrographolide",
+   "formula": "C27H41NO9",
+   "inchikey": "ZZIUQYUBUOBKRL-QVTDAQMVSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL185285"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL360827",
+   "name": "andrographolide",
+   "formula": "C31H45NO11",
+   "inchikey": "IPCGFCYEAKGXRV-DSYYHZETSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL360827"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "BOJKULTULYSRAS-UHFFFAOYSA-N",
+   "name": "andrographolide",
+   "formula": "C20H30O5",
+   "inchikey": "BOJKULTULYSRAS-UHFFFAOYSA-N",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "lotus",
+     "record": "BOJKULTULYSRAS-UHFFFAOYSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL1684590",
+   "name": "asiaticoside",
+   "detail": "Molecular weight 959.100",
+   "formula": "C48H78O19",
+   "inchikey": "WYQVAPGDARQUBT-FGWHUCSPSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1684590"
+    },
+    {
+     "source": "lotus",
+     "record": "WYQVAPGDARQUBT-FGWHUCSPSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "11954171"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "FTNJWQUOZFUQQJ-NDAWSKJSSA-N",
+   "name": "azadirachtin",
+   "detail": "Molecular weight 720.700",
+   "formula": "C35H44O16",
+   "inchikey": "FTNJWQUOZFUQQJ-NDAWSKJSSA-N",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "lotus",
+     "record": "FTNJWQUOZFUQQJ-NDAWSKJSSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "5281303"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "DTVGLMFEPSBEIA-GSWRAVRCSA-N",
+   "name": "azadirachtin",
+   "formula": "C32H42O12",
+   "inchikey": "DTVGLMFEPSBEIA-GSWRAVRCSA-N",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "lotus",
+     "record": "DTVGLMFEPSBEIA-GSWRAVRCSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "ILMJTWSQVCYIKY-YAYGENDCSA-N",
+   "name": "azadirachtin",
+   "formula": "C33H42O14",
+   "inchikey": "ILMJTWSQVCYIKY-YAYGENDCSA-N",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "lotus",
+     "record": "ILMJTWSQVCYIKY-YAYGENDCSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CDEVGTJBRPBOPH-INTDMYAHSA-N",
+   "name": "bacoside A",
+   "formula": "C47H76O18",
+   "inchikey": "CDEVGTJBRPBOPH-INTDMYAHSA-N",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "lotus",
+     "record": "CDEVGTJBRPBOPH-INTDMYAHSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CID92043183",
+   "name": "bacoside A",
+   "detail": "Molecular weight 769.000",
+   "formula": "C41H68O13",
+   "inchikey": "LKCTWIIDXXXXAR-CYGHALRTSA-N",
+   "licence": "PubChem data is in the public domain; depositor-supplied data may differ",
+   "sources": [
+    {
+     "source": "pubchem",
+     "record": "92043183"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "RMQDOUJEWBRXRA-UHFFFAOYSA-N",
+   "name": "berberine",
+   "formula": "[C40H36N2O8]2+",
+   "inchikey": "RMQDOUJEWBRXRA-UHFFFAOYSA-N",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "lotus",
+     "record": "RMQDOUJEWBRXRA-UHFFFAOYSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL4303252",
+   "name": "boswellic acid",
+   "formula": "C32H48O5",
+   "inchikey": "HMMGKOVEOFBCAU-MFIYSICPSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL4303252"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "YJBVHJIKNLBFDX-UHFFFAOYSA-N",
+   "name": "boswellic acid",
+   "formula": "C32H50O4",
+   "inchikey": "YJBVHJIKNLBFDX-UHFFFAOYSA-N",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "lotus",
+     "record": "YJBVHJIKNLBFDX-UHFFFAOYSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "YJBVHJIKNLBFDX-MQURJEHKSA-N",
+   "name": "boswellic acid",
+   "formula": "C32H50O4",
+   "inchikey": "YJBVHJIKNLBFDX-MQURJEHKSA-N",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "lotus",
+     "record": "YJBVHJIKNLBFDX-MQURJEHKSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL3892642",
+   "name": "curcumin",
+   "formula": "C21H20O6",
+   "inchikey": "UAVJPMNEDOIHEI-YPCIICBESA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL3892642"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL1916041",
+   "name": "curcumin",
+   "formula": "C21H20O6",
+   "inchikey": "VFLDPWHFBUODDF-PGQWOOLSSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1916041"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "SHKKKJAZAXOQJJ-LVCGPBKYSA-N",
+   "name": "curcumin",
+   "formula": "C27H30O11",
+   "inchikey": "SHKKKJAZAXOQJJ-LVCGPBKYSA-N",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "lotus",
+     "record": "SHKKKJAZAXOQJJ-LVCGPBKYSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "RZRQAINJLWHLSC-UHFFFAOYSA-N",
+   "name": "ellagic acid",
+   "formula": "C14H6O8",
+   "inchikey": "RZRQAINJLWHLSC-UHFFFAOYSA-N",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "lotus",
+     "record": "RZRQAINJLWHLSC-UHFFFAOYSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL3634562",
+   "name": "gallic acid",
+   "formula": "C7H8O6",
+   "inchikey": "IUTKPPDDLYYMBE-UHFFFAOYSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL3634562"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "JMSVCTWVEWCHDZ-UHFFFAOYSA-N",
+   "name": "gallic acid",
+   "formula": "C9H10O5",
+   "inchikey": "JMSVCTWVEWCHDZ-UHFFFAOYSA-N",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "lotus",
+     "record": "JMSVCTWVEWCHDZ-UHFFFAOYSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "XGSMBLOVTFFBMG-UHFFFAOYSA-N",
+   "name": "gallic acid",
+   "formula": "C11H12O10",
+   "inchikey": "XGSMBLOVTFFBMG-UHFFFAOYSA-N",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "lotus",
+     "record": "XGSMBLOVTFFBMG-UHFFFAOYSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "UBXDWYFLYYJQFR-UHFFFAOYSA-N",
+   "name": "gallic acid",
+   "formula": "C8H8O5",
+   "inchikey": "UBXDWYFLYYJQFR-UHFFFAOYSA-N",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "lotus",
+     "record": "UBXDWYFLYYJQFR-UHFFFAOYSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL549472",
+   "name": "gingerol",
+   "formula": "C21H34O4",
+   "inchikey": "AIULWNKTYPZYAN-SFHVURJKSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL549472"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL1095671",
+   "name": "gingerol",
+   "formula": "C19H30O4",
+   "inchikey": "BCIWKKMTBRYQJU-INIZCTEOSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1095671"
+    },
+    {
+     "source": "lotus",
+     "record": "BCIWKKMTBRYQJU-INIZCTEOSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "NLDDIKRKFXEWBK-UHFFFAOYSA-N",
+   "name": "gingerol",
+   "formula": "C17H26O4",
+   "inchikey": "NLDDIKRKFXEWBK-UHFFFAOYSA-N",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "lotus",
+     "record": "NLDDIKRKFXEWBK-UHFFFAOYSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL4280362",
+   "name": "glycyrrhizin",
+   "formula": "C42H62O16",
+   "inchikey": "LPLVUJXQOOQHMX-IOHDZAKGSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL4280362"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL372106",
+   "name": "guggulsterone",
+   "formula": "C21H28O2",
+   "inchikey": "WDXRGPWQVHZTQJ-XCTJHIRPSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL372106"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "AKNILCMFRRDTEY-UHFFFAOYSA-N",
+   "name": "picroside I",
+   "formula": "C23H28O13",
+   "inchikey": "AKNILCMFRRDTEY-UHFFFAOYSA-N",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "lotus",
+     "record": "AKNILCMFRRDTEY-UHFFFAOYSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL3889591",
+   "name": "piperine",
+   "formula": "C17H21NO3",
+   "inchikey": "DDBOJLPOXHBCQG-KQQUZDAGSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL3889591"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "IQBMWEYFKNVACH-MEBVLIOMSA-N",
+   "name": "quercetin",
+   "formula": "C33H40O22",
+   "inchikey": "IQBMWEYFKNVACH-MEBVLIOMSA-N",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "lotus",
+     "record": "IQBMWEYFKNVACH-MEBVLIOMSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "OUQZCILJSVDJFB-JENRNSKYSA-N",
+   "name": "quercetin",
+   "formula": "C21H18O13",
+   "inchikey": "OUQZCILJSVDJFB-JENRNSKYSA-N",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "lotus",
+     "record": "OUQZCILJSVDJFB-JENRNSKYSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL2047418",
+   "name": "withaferin A",
+   "formula": "C34H52O6Si",
+   "inchikey": "XCXYVTYOGSYQQL-ZKIGBFCOSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL2047418"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL4847060",
+   "name": "withaferin A",
+   "formula": "C29H40O6",
+   "inchikey": "UYPBWBVIEKACNK-YTIQCVDKSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL4847060"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "HP:0000819",
+   "name": "Diabetes mellitus",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "HP:0000819"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0007603",
+   "name": "Felty syndrome",
+   "detail": "This term's classification was reviewed in the context of the Strategic Refinement project (2023) and was determined to be excluded from the 'hematologic disorder' (MONDO:0005570) ontology branch (https://orcid.org/0000-0001-9310-0163); Felty syndrome (FS), also known as ''super rheumatoid'' disease",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0007603"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0008788",
+   "name": "IRIDA syndrome",
+   "detail": "IRIDA (Iron-refractory iron deficiency anemia) syndrome is a rare autosomal recessive iron metabolism disorder characterized by iron deficiency anemia (hypochromic, microcytic) that is often unresponsive to oral iron intake and partially responsive to parenteral iron treatment.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0008788"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0018830",
+   "name": "Kimura disease",
+   "detail": "Kimura disease is a benign and chronic inflammatory disorder of unknown etiology, occurring mainly in Asian countries (very rarely in Western countries) and predominantly affecting young men, that usually presents with a solitary or multiple non-tender subcutaneous masses in the head and neck region",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0018830"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0021105",
+   "name": "NAFLD1",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0021105"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0018895",
+   "name": "Plummer-Vinson syndrome",
+   "detail": "Plummer-Vinson or Paterson-Kelly syndrome presents as a classical triad of dysphagia, iron-deficiency anemia and esophageal webs.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0018895"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "HP:0001370",
+   "name": "Rheumatoid arthritis",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "HP:0001370"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0021759",
+   "name": "acquired fructose intolerance",
+   "detail": "Acquired fructose intolerance is a condition in which the body can not properly absorb the sugar, fructose. As a result, affected people may experience gastrointestinal symptoms, such as gas, abdominal pain, bloating and/or diarrhea, depending on the quantity of fructose consumed and the presence of",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0021759"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:1017840",
+   "name": "acute-on-chronic kidney disease, non-human animal",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:1017840"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0004979",
+   "name": "asthma",
+   "detail": "A bronchial disease that is characterized by chronic inflammation and narrowing of the airways, which is caused by a combination of environmental and genetic factors resulting in recurring periods of wheezing (a whistling sound while breathing), chest tightness, shortness of breath, mucus production",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0004979"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0005202",
+   "name": "atopic IgE-mediated allergic disorder",
+   "detail": "Editor notes: this is a finding in NCIT; A genetic predisposition to form IgE antibodies in response to exposure to allergens and therefore, for the development of immediate (type I) hypersensitivity and atopic conditions, such as allergic rhinitis; bronchial asthma, atopic dermatitis, and food alle",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0005202"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:1017838",
+   "name": "azotemic chronic kidney disease, non-human animal",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:1017838"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0005300",
+   "name": "chronic kidney disease",
+   "detail": "Impairment of the renal function secondary to chronic kidney damage persisting for three or more months.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0005300"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:1013261",
+   "name": "chronic kidney disease, non-human animal",
+   "detail": "Chronic kidney disease that occurs in non-human animals.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:1013261"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0005015",
+   "name": "diabetes mellitus",
+   "detail": "A metabolic disorder characterized by abnormally high blood sugar levels due to diminished production of insulin or insulin resistance/desensitization.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0005015"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "EFO_0009669",
+   "name": "flatulence",
+   "detail": "A state of excessive gas in the alimentary canal. [ NCI ]",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "EFO_0009669"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0002802",
+   "name": "functional colonic disease",
+   "detail": "Chronic or recurrent colonic disorders without an identifiable structural or biochemical explanation. The widely recognized irritable bowel syndrome falls into this category.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0002802"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0001942",
+   "name": "generalized anxiety disorder",
+   "detail": "An anxiety disorder characterized by excessive and difficult-to-control worry about a number of life situations. The worry is accompanied by restlessness, fatigue, inability to concentrate, irritability, muscle tension, and/or sleep disturbance and lasts for at least 6 months.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0001942"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "EFO_0801032",
+   "name": "glucuronide of piperine metabolite C17H21NO3 (4) measurement",
+   "detail": "Quantification of the amount of glucuronide of piperine metabolite C17H21NO3 (4) in a sample.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "EFO_0801032"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "EFO_0801033",
+   "name": "glucuronide of piperine metabolite C17H21NO3 (5) measurement",
+   "detail": "Quantification of the amount of glucuronide of piperine metabolite C17H21NO3 (5) in a sample.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "EFO_0801033"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0013756",
+   "name": "hypertrophic osteoarthropathy, primary, autosomal recessive, 2",
+   "detail": "Any primary hypertrophic osteoarthropathy in which the cause of the disease is a mutation in the SLCO2A1 gene.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0013756"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0010652",
+   "name": "impaired intellectual development and psoriasis",
+   "detail": "X-linked intellectual disability-seizures-psoriasis syndrome has been described in four male cousins. The mode of inheritance is thought to be X-linked recessive.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0010652"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0859257",
+   "name": "intellectual developmental disorder with language impairment and early-onset DOPA-responsive dystonia-parkinsonism",
+   "detail": "A rare genetic neurological disorder characterized by early-onset global developmental delay, intellectual disability, speech and language impairment, early-onset hypotonia and movement abnormalities (including dystonia and parkinsonism) that are usually L-dopa responsive. Various types of seizures ",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0859257"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0001356",
+   "name": "iron deficiency anemia",
+   "detail": "Anemia caused by low iron intake, inefficient iron absorption in the gastrointestinal tract, or chronic blood loss.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0001356"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:1013084",
+   "name": "iron deficiency anemia, non-human animal",
+   "detail": "Iron deficiency anemia that occurs in non-human animals.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:1013084"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0005052",
+   "name": "irritable bowel syndrome",
+   "detail": "Irritable bowel syndrome (IBS) is a chronic functional condition of the lower gastrointestinal (GI) tract characterized by abdominal pain or discomfort and disordered bowel habit (diarrhea, constipation, or fluctuation between the two).",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0005052"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0016053",
+   "name": "isolated cerebellar vermis hypoplasia",
+   "detail": "Isolated cerebellar vermis hypoplasia is a rare, non-syndromic cerebellar malformation characterized by an underdeveloped cerebellar vermis. Patients may present a variable phenotype ranging from normal neurodevelopment to motor and/or language delay, variable degrees of cognitive impairment, hypoto",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0016053"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0011429",
+   "name": "juvenile idiopathic arthritis",
+   "detail": "Juvenile idiopathic arthritis (JIA) is the term used to describe a group of inflammatory articular disorders of unknown cause that begin before the age of 16 and last over 6 weeks. The term juvenile idiopathic arthritis was chosen to signify the absence of any known mechanism underlying the disorder",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0011429"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0007027",
+   "name": "metabolic dysfunction-associated steatohepatitis",
+   "detail": "Metabolic dysfunction-associated steatohepatitis (MASH, formerly known as nonalcoholic steatohepatitis or NASH) is a type of fatty liver disease. It often develops due to a metabolic disorder, such as obesity or diabetes, resulting in a toxic buildup of fat in the liver. It is the most severe form o",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0007027"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0013209",
+   "name": "metabolic dysfunction-associated steatotic liver disease",
+   "detail": "Metabolic dysfunction-associated steatotic liver disease (MASLD, formerly known as nonalcoholic fatty liver disease or NAFLD) is a type of liver disease that is not caused by alcohol. It typically does not cause symptoms in the early stages, but it can cause health problems due to fat accumulation, ",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0013209"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0014460",
+   "name": "nail and teeth abnormalities-marginal palmoplantar keratoderma-oral hyperpigmentation syndrome",
+   "detail": "Nail and teeth abnormalities-marginal palmoplantar keratoderma-oral hyperpigmentation syndrome is a rare genetic ectodermal dysplasia syndrome characterized by short stature, nail dystrophy and/or nail loss, oral mucosa and/or tongue hyperpigmentation, dentition abnormalities (delayed teeth eruption",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0014460"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:1017839",
+   "name": "non-azotemic chronic kidney disease, non-human animal",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:1017839"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0005178",
+   "name": "osteoarthritis",
+   "detail": "A noninflammatory degenerative joint disease occurring chiefly in older persons, characterized by degeneration of the articular cartilage, hypertrophy of bone at the margins and changes in the synovial membrane. It is accompanied by pain and stiffness, particularly after prolonged activity.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0005178"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0008143",
+   "name": "osteoarthritis susceptibility 1",
+   "detail": "Any osteoarthritis in which the cause of the disease is a mutation in the FRZB gene.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0008143"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0012893",
+   "name": "osteoarthritis susceptibility 5",
+   "detail": "Any osteoarthritis in which the cause of the disease is a mutation in the GDF5 gene.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0012893"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "EFO_0801884",
+   "name": "pirin measurement",
+   "detail": "Quantification of pirin in a sample.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "EFO_0801884"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0016620",
+   "name": "primary hypertrophic osteoarthropathy",
+   "detail": "A genetically and clinically heterogeneous inherited disorder characterized by digital clubbing and osteoarthropathy, with variable features of pachydermia, delayed closure of the fontanels, and congenital heart disease. There are two types of PHO: pachydermoperiostosis and cranio-osteoarthropathy.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0016620"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0005083",
+   "name": "psoriasis",
+   "detail": "An autoimmune condition characterized by red, well-delineated plaques with silvery scales that are usually on the extensor surfaces and scalp. They can occasionally present with these manifestations: pustules; erythema and scaling in intertriginous areas, and erythroderma, that are often distributed",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0005083"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0013626",
+   "name": "psoriasis 14, pustular",
+   "detail": "Any psoriasis in which the cause of the disease is a mutation in the IL36RN gene.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0013626"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0014494",
+   "name": "psoriasis 15, pustular, susceptibility to",
+   "detail": "Any generalized pustular psoriasis in which the cause of the disease is a mutation in the AP1S3 gene.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0014494"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0019436",
+   "name": "psoriasis-related juvenile idiopathic arthritis",
+   "detail": "Childhood arthritis typically associated with psoriasis.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0019436"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0008383",
+   "name": "rheumatoid arthritis",
+   "detail": "A chronic, systemic autoimmune disorder characterized by inflammation in the synovial membranes and articular surfaces. It manifests primarily as a symmetric, erosive polyarthritis that spares the axial skeleton and is typically associated with the presence in the serum of rheumatoid factor.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0008383"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0004586",
+   "name": "rheumatoid arthritis-associated interstitial lung disease",
+   "detail": "A group of lung problems related to rheumatoid arthritis.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0004586"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "EFO_0801036",
+   "name": "sulfate of piperine metabolite C18H21NO3 (1) measurement",
+   "detail": "Quantification of the amount of sulfate of piperine metabolite C18H21NO3 (1) in a sample.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "EFO_0801036"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "EFO_0801037",
+   "name": "sulfate of piperine metabolite C18H21NO3 (3) measurement",
+   "detail": "Quantification of the amount of sulfate of piperine metabolite C18H21NO3 (3) in a sample.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "EFO_0801037"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0020525",
+   "name": "transient neonatal diabetes mellitus",
+   "detail": "Transient neonatal diabetes mellitus (TNDM) is a genetically heterogeneous form of neonatal diabetes (NDM) characterized by hyperglycemia presenting in the neonatal period that remits during infancy but recurs in later life in most patients.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0020525"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0009100",
+   "name": "type 1 diabetes mellitus 1",
+   "detail": "An inherited susceptibility or predisposition to developing 1 diabetes mellitus that is caused by variation in genes located in the MHC complex on chromosome 6p21.3.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0009100"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "MONDO:0005148",
+   "name": "type 2 diabetes mellitus",
+   "detail": "A type of diabetes mellitus that is characterized by insulin resistance or desensitization and increased blood glucose levels. This is a chronic disease that can develop gradually over the life of a patient and can be linked to both environmental factors and heredity.",
+   "licence": "CC BY 4.0",
+   "sources": [
+    {
+     "source": "mondo",
+     "record": "MONDO:0005148"
+    }
+   ]
+  },
+  {
+   "kind": "disease",
+   "id": "EFO_0010575",
+   "name": "vascular endothelial growth factor D measurement",
+   "detail": "Quantification of the amount of Vascular Endothelial Growth Factor D in the sample.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "EFO_0010575"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL3989763",
+   "name": "ACEMANNAN",
+   "detail": "Oligosaccharide drug with a maximum clinical stage of Approval (across all indications), with an approval for hiv infectious disease and 1 investigational indication.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL3989763"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL2108221",
+   "name": "ALOE",
+   "detail": "Unknown drug with a maximum clinical stage of Approval (across all indications), with 7 approved and 12 investigational indications.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL2108221"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL186141",
+   "name": "ANDROGRAPHOLIDE",
+   "detail": "Small molecule drug with a maximum clinical stage of Approval (across all indications), with an approval for shigellosis and 8 investigational indications.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL186141"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL1789965",
+   "name": "ASIATICOSIDE",
+   "detail": "Small molecule drug with a maximum clinical stage of Approval (across all indications), with 2 investigational indications.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL1789965"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL501327",
+   "name": "ASIATICOSIDE A",
+   "detail": "Small molecule drug with a maximum clinical stage of Phase 1, with 1 investigational indication.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL501327"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL295124",
+   "name": "BERBERINE",
+   "detail": "Small molecule drug with a maximum clinical stage of Approval (across all indications), with 16 approved and 14 investigational indications.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL295124"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL12089",
+   "name": "BERBERINE CHLORIDE",
+   "detail": "Small molecule drug with a maximum clinical stage of Approval (across all indications), with an approval for helicobacter pylori infectious disease and hypertensive disorder and 6 investigational indications.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL12089"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL5314422",
+   "name": "BERBERINE URSODEOXYCHOLATE",
+   "detail": "Small molecule drug with a maximum clinical stage of Phase 3 (across all indications), with 10 investigational indications.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL5314422"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL1592101",
+   "name": "BISMUTH SUBGALLATE",
+   "detail": "Small molecule drug with a maximum clinical stage of Approval, with an approval for flatulence.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL1592101"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL2109002",
+   "name": "CARDAMOM SEED",
+   "detail": "Unknown drug with a maximum clinical stage of Unknown, with 1 investigational indication.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL2109002"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL5095437",
+   "name": "CENTELLA ASIATICA EXTRACT",
+   "detail": "Unknown drug with a maximum clinical stage of Approval (across all indications), with 4 approved and 4 investigational indications.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL5095437"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL140",
+   "name": "CURCUMIN",
+   "detail": "Small molecule drug with a maximum clinical stage of Approval (across all indications), with 12 approved and 89 investigational indications.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL140"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL4298036",
+   "name": "CURCUMINOIDS",
+   "detail": "Unknown drug with a maximum clinical stage of Approval (across all indications), with 3 investigational indications.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL4298036"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL4297742",
+   "name": "DIAMMONIUM GLYCYRRHIZINATE",
+   "detail": "Unknown drug with a maximum clinical stage of Approval (across all indications), with an approval for chronic hepatitis b virus infection and 1 investigational indication.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL4297742"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL6246",
+   "name": "ELLAGIC ACID",
+   "detail": "Small molecule drug with a maximum clinical stage of Phase 2 (across all indications), with 3 investigational indications.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL6246"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL2108465",
+   "name": "GINGER",
+   "detail": "Unknown drug with a maximum clinical stage of Approval (across all indications), with 5 approved and 21 investigational indications.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL2108465"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL402978",
+   "name": "GINGEROL",
+   "detail": "Small molecule drug with a maximum clinical stage of Approval, with an approval for oral lichen planus.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL402978"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL441687",
+   "name": "GLYCYRRHIZIN",
+   "detail": "Oligosaccharide drug with a maximum clinical stage of Approval (across all indications), with 6 investigational indications.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL441687"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL1923952",
+   "name": "GLYCYRRHIZINATE DIPOTASSIUM",
+   "detail": "Small molecule drug with a maximum clinical stage of Unknown, with 1 investigational indication.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL1923952"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL410683",
+   "name": "GUGGULSTERONE",
+   "detail": "Small molecule drug with a maximum clinical stage of Approval, with an approval for osteoarthritis.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL410683"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL2109060",
+   "name": "LICORICE",
+   "detail": "Unknown drug with a maximum clinical stage of Approval (across all indications), with 3 investigational indications.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL2109060"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL43185",
+   "name": "PIPERINE",
+   "detail": "Small molecule drug with a maximum clinical stage of Approval (across all indications), with an approval for prediabetes syndrome and 9 investigational indications.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL43185"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL7983",
+   "name": "PROPYL GALLATE",
+   "detail": "Small molecule drug.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL7983"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL50",
+   "name": "QUERCETIN",
+   "detail": "Small molecule drug with a maximum clinical stage of Approval (across all indications), with 6 approved and 43 investigational indications.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL50"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL4297397",
+   "name": "QUERCETIN-3'-O-PHOSPHATE",
+   "detail": "Small molecule drug with a maximum clinical stage of Phase 2, with 1 investigational indication.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL4297397"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL517080",
+   "name": "WITHAFERIN A",
+   "detail": "Small molecule drug with a maximum clinical stage of Phase 1 2 (across all indications), with 2 investigational indications.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL517080"
+    }
+   ]
+  },
+  {
+   "kind": "drug",
+   "id": "CHEMBL4288984",
+   "name": "WITHANOLIDE D",
+   "detail": "Small molecule drug with a maximum clinical stage of Approval (across all indications), with an approval for hot flashes and 7 investigational indications.",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "CHEMBL4288984"
+    }
+   ]
+  },
+  {
+   "kind": "target",
+   "id": "ENSG00000087842",
+   "name": "PIR",
+   "detail": "pirin",
+   "licence": "CC0 1.0",
+   "sources": [
+    {
+     "source": "open_targets",
+     "record": "ENSG00000087842"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid4465",
+   "name": "Acorus calamus",
+   "detail": "Eurasian sweet-flag",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "4465"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid34199",
+   "name": "Aloe vera",
+   "detail": "aloe-vera",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "34199"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid272846",
+   "name": "Asparagus racemosus",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "272846"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid124943",
+   "name": "Azadirachta indica",
+   "detail": "neem",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "124943"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid263974",
+   "name": "Bacopa monnieri",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "263974"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid930814",
+   "name": "Boerhavia diffusa",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "930814"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid48106",
+   "name": "Centella asiatica",
+   "detail": "Asiatic pennywort",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "48106"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid246360",
+   "name": "Commiphora wightii",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "246360"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid136217",
+   "name": "Curcuma longa",
+   "detail": "turmeric",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "136217"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid512623",
+   "name": "Cyperus rotundus",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "512623"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid324593",
+   "name": "Dolomiaea costus",
+   "detail": "kuth",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "324593"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid296036",
+   "name": "Emblica officinalis",
+   "detail": "emblic",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "296036"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid49827",
+   "name": "Glycyrrhiza glabra",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "49827"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid204149",
+   "name": "Ocimum tenuiflorum",
+   "detail": "holy basil",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "204149"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid296034",
+   "name": "Phyllanthus niruri",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "296034"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid195120",
+   "name": "Picrorhiza kurrooa",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "195120"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid49511",
+   "name": "Piper longum",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "49511"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid339321",
+   "name": "Rubia cordifolia",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "339321"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid155021",
+   "name": "Terminalia bellirica",
+   "detail": "bibhitaki",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "155021"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid155022",
+   "name": "Terminalia chebula",
+   "detail": "chebulic myrobalan",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "155022"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid285590",
+   "name": "Tinospora cordifolia",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "285590"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid78534",
+   "name": "Trigonella foenum-graecum",
+   "detail": "fenugreek",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "78534"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid126910",
+   "name": "Withania somnifera",
+   "detail": "ashwagandha",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "126910"
+    }
+   ]
+  },
+  {
+   "kind": "taxon",
+   "id": "txid94328",
+   "name": "Zingiber officinale",
+   "detail": "ginger",
+   "rank": "species",
+   "licence": "NCBI: public domain, with attribution requested",
+   "sources": [
+    {
+     "source": "ncbi_taxonomy",
+     "record": "94328"
+    }
+   ]
+  },
+  {
+   "kind": "text",
+   "id": "sarit_astangahrdayasamhita",
+   "name": "Aṣṭāṅgahṛdayasaṃhitā (SARIT)",
+   "detail": "23165 verse lines; 2784282 bytes of TEI",
+   "licence": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
+   "sources": [
+    {
+     "source": "sarit",
+     "record": "sarit_astangahrdayasamhita"
+    }
+   ]
+  },
+  {
+   "kind": "text",
+   "id": "sarit_carakasamhita",
+   "name": "Carakasaṃhitā (SARIT)",
+   "detail": "25013 verse lines; 3202965 bytes of TEI",
+   "licence": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
+   "sources": [
+    {
+     "source": "sarit",
+     "record": "sarit_carakasamhita"
+    }
+   ]
+  },
+  {
+   "kind": "trial",
+   "id": "NCT02228343",
+   "name": "A Prospective Trial of Ayurveda for Coronary Artery Disease",
+   "detail": "Coronary Artery Disease",
+   "status": "COMPLETED",
+   "phase": "NA",
+   "licence": "ClinicalTrials.gov: free to use with attribution to the NLM",
+   "sources": [
+    {
+     "source": "clinicaltrials_gov",
+     "record": "NCT02228343"
+    }
+   ]
+  },
+  {
+   "kind": "trial",
+   "id": "NCT07400276",
+   "name": "Ayurveda Diet & Lifestyle Protocol for Type 2 Diabetes: A Feasibility Study",
+   "detail": "Type 2 Diabetes Mellitus (T2DM)",
+   "status": "COMPLETED",
+   "phase": "NA",
+   "licence": "ClinicalTrials.gov: free to use with attribution to the NLM",
+   "sources": [
+    {
+     "source": "clinicaltrials_gov",
+     "record": "NCT07400276"
+    }
+   ]
+  },
+  {
+   "kind": "trial",
+   "id": "NCT04345549",
+   "name": "Ayurveda Self-Management for Flu Like Symptoms During the Covid-19 Outbreak",
+   "detail": "Flu Like Symptom; Flu Like Illness",
+   "status": "COMPLETED",
+   "phase": "NA",
+   "licence": "ClinicalTrials.gov: free to use with attribution to the NLM",
+   "sources": [
+    {
+     "source": "clinicaltrials_gov",
+     "record": "NCT04345549"
+    }
+   ]
+  },
+  {
+   "kind": "trial",
+   "id": "NCT04395976",
+   "name": "Ayurveda as Prophylaxis for Suspected COVID-19 Patients",
+   "detail": "Covid-19",
+   "status": "WITHDRAWN",
+   "phase": "NA",
+   "licence": "ClinicalTrials.gov: free to use with attribution to the NLM",
+   "sources": [
+    {
+     "source": "clinicaltrials_gov",
+     "record": "NCT04395976"
+    }
+   ]
+  },
+  {
+   "kind": "trial",
+   "id": "NCT04351542",
+   "name": "Ayurveda for Flu Like Illness During Covid-19 Outbreak",
+   "detail": "Flu Like Illness",
+   "status": "COMPLETED",
+   "phase": "NA",
+   "licence": "ClinicalTrials.gov: free to use with attribution to the NLM",
+   "sources": [
+    {
+     "source": "clinicaltrials_gov",
+     "record": "NCT04351542"
+    }
+   ]
+  },
+  {
+   "kind": "trial",
+   "id": "NCT02477163",
+   "name": "Ayurvedic Management of Chronic Kidney Disease",
+   "detail": "Diabetic Nephropathy; Hypertensive Nephropathy",
+   "status": "COMPLETED",
+   "phase": "NA",
+   "licence": "ClinicalTrials.gov: free to use with attribution to the NLM",
+   "sources": [
+    {
+     "source": "clinicaltrials_gov",
+     "record": "NCT02477163"
+    }
+   ]
+  },
+  {
+   "kind": "trial",
+   "id": "NCT07626099",
+   "name": "EFFECT OF AYURVEDA TREATMENT IN ALLERGIC RHINITIS",
+   "detail": "Allergic Rhinitis (AR)",
+   "status": "NOT_YET_RECRUITING",
+   "phase": "NA",
+   "licence": "ClinicalTrials.gov: free to use with attribution to the NLM",
+   "sources": [
+    {
+     "source": "clinicaltrials_gov",
+     "record": "NCT07626099"
+    }
+   ]
+  },
+  {
+   "kind": "trial",
+   "id": "NCT06551467",
+   "name": "Effect of an Innovative Online Ayurveda Program on the Mental and Physical Health of Home-Based Adults",
+   "detail": "Anxiety; Depression",
+   "status": "COMPLETED",
+   "phase": "NA",
+   "licence": "ClinicalTrials.gov: free to use with attribution to the NLM",
+   "sources": [
+    {
+     "source": "clinicaltrials_gov",
+     "record": "NCT06551467"
+    }
+   ]
+  },
+  {
+   "kind": "trial",
+   "id": "NCT04716647",
+   "name": "Feasibility of Ayurveda in Patients With Mild-to-Moderate COVID-19: A Community-Based Participatory Research",
+   "detail": "Covid19",
+   "status": "COMPLETED",
+   "phase": "NA",
+   "licence": "ClinicalTrials.gov: free to use with attribution to the NLM",
+   "sources": [
+    {
+     "source": "clinicaltrials_gov",
+     "record": "NCT04716647"
+    }
+   ]
+  },
+  {
+   "kind": "trial",
+   "id": "NCT02380989",
+   "name": "Integrative Ayurveda Healing Relieves Minor Sports Injury Pain",
+   "detail": "Acute Pain; Sports Injury",
+   "status": "COMPLETED",
+   "phase": "PHASE2",
+   "licence": "ClinicalTrials.gov: free to use with attribution to the NLM",
+   "sources": [
+    {
+     "source": "clinicaltrials_gov",
+     "record": "NCT02380989"
+    }
+   ]
+  },
+  {
+   "kind": "trial",
+   "id": "NCT06167226",
+   "name": "Understanding Ayurveda Disease Conditions and Treatment Responses",
+   "detail": "Type2diabetes; Rheumatoid Arthritis; Osteo Arthritis Knee; Skin Diseases; Gastric Ulcer; Neurodegenerative Diseases",
+   "status": "COMPLETED",
+   "phase": "OBSERVATIONAL",
+   "licence": "ClinicalTrials.gov: free to use with attribution to the NLM",
+   "sources": [
+    {
+     "source": "clinicaltrials_gov",
+     "record": "NCT06167226"
+    }
+   ]
+  }
+ ]
+}

@@ -1,5 +1,5 @@
 {
-  "note": "A sample of what tools/harvest_sources.py actually fetched and stored, exported so the result can be read without the database. Not the whole store; the database itself is rebuilt by the tool and is not committed (see .gitignore).",
+  "note": "A sample of what tools/harvest_sources.py actually fetched and stored, exported so the result can be read without the database. Not the whole store; the database is rebuilt by the tool and is not committed (see .gitignore).",
   "exported_from": "data/anvesha_sources.db",
   "sample_per_source": 3,
   "records": [
@@ -13,8 +13,7 @@
       "licence": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
       "abstract_withheld": 0,
       "source_id": "classical_tei",
-      "source_record_id": "sushruta_saktumiva2_sutrasthana_01_31",
-      "fetched_from": "https://raw.githubusercontent.com/sarit/SARIT-corpus/master/carakasamhita.xml"
+      "source_record_id": "sushruta_saktumiva2_sutrasthana_01_31"
     },
     {
       "title": "Suśrutasaṃhitā — Sūtrasthāna (01-su.su-32-end/provisional-edition_sutrasthana-32-end_new.xml)",
@@ -26,8 +25,7 @@
       "licence": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
       "abstract_withheld": 0,
       "source_id": "classical_tei",
-      "source_record_id": "sushruta_saktumiva2_sutrasthana_32_end",
-      "fetched_from": "https://raw.githubusercontent.com/sarit/SARIT-corpus/master/carakasamhita.xml"
+      "source_record_id": "sushruta_saktumiva2_sutrasthana_32_end"
     },
     {
       "title": "Suśrutasaṃhitā — Nidānasthāna (02-su.ni/provisional-edition_nidanasthana.xml)",
@@ -39,47 +37,43 @@
       "licence": "public educational prototype; attribution and CC BY-SA 3.0 notice shown with every passage",
       "abstract_withheld": 0,
       "source_id": "classical_tei",
-      "source_record_id": "sushruta_saktumiva2_nidanasthana",
-      "fetched_from": "https://raw.githubusercontent.com/sarit/SARIT-corpus/master/carakasamhita.xml"
+      "source_record_id": "sushruta_saktumiva2_nidanasthana"
     },
     {
-      "title": "Picrorhiza kurroa, Royle ex Benth:Traditional uses, phytopharmacology, and translational potential in therapy of fatty liver disease",
+      "title": "Antidiabetic potential of methanolic and flavonoid-rich leaf extracts of Synsepalum dulcificum in type 2 diabetic rats",
       "journal": "Journal of Ayurveda and Integrative Medicine",
-      "year": 2023,
-      "doi": "10.1016/j.jaim.2022.100558",
+      "year": 2017,
+      "doi": "10.1016/j.jaim.2017.01.008",
       "pmid": null,
-      "url": "https://doi.org/10.1016/j.jaim.2022.100558",
-      "licence": "https://www.elsevier.com/tdm/userlicense/1.0/; https://www.elsevier.com/legal/tdmrep-license; http://creativecommons.org/licenses/by/4.0/",
+      "url": "https://doi.org/10.1016/j.jaim.2017.01.008",
+      "licence": "https://www.elsevier.com/tdm/userlicense/1.0/; http://creativecommons.org/licenses/by-nc-nd/4.0/",
       "abstract_withheld": 0,
       "source_id": "crossref",
-      "source_record_id": "10.1016/j.jaim.2022.100558",
-      "fetched_from": "https://api.crossref.org/works?query=ayurveda&rows=15&sort=indexed&order=desc&select=DOI%2Ctitle%2Ccontainer-title%2Cauthor%2Cissued%2CURL%2Clicense%2Cabstract"
+      "source_record_id": "10.1016/j.jaim.2017.01.008"
     },
     {
-      "title": "Anticholinesterase activity and antioxidant properties of Heinsia crinita and Pterocarpus soyauxii in Drosophila melanogaster model",
-      "journal": "Journal of Ayurveda and Integrative Medicine",
-      "year": 2021,
-      "doi": "10.1016/j.jaim.2020.10.004",
+      "title": "An Overview on Ashwagandha: A Rasayana (Rejuvenator) of Ayurveda",
+      "journal": "African Journal of Traditional, Complementary and Alternative Medicines",
+      "year": 2011,
+      "doi": "10.4314/ajtcam.v8i5s.9",
       "pmid": null,
-      "url": "https://doi.org/10.1016/j.jaim.2020.10.004",
-      "licence": "https://www.elsevier.com/tdm/userlicense/1.0/; https://www.elsevier.com/legal/tdmrep-license; http://creativecommons.org/licenses/by-nc-nd/4.0/",
+      "url": "https://doi.org/10.4314/ajtcam.v8i5s.9",
+      "licence": "",
       "abstract_withheld": 0,
       "source_id": "crossref",
-      "source_record_id": "10.1016/j.jaim.2020.10.004",
-      "fetched_from": "https://api.crossref.org/works?query=ayurveda&rows=15&sort=indexed&order=desc&select=DOI%2Ctitle%2Ccontainer-title%2Cauthor%2Cissued%2CURL%2Clicense%2Cabstract"
+      "source_record_id": "10.4314/ajtcam.v8i5s.9"
     },
     {
-      "title": "A comprehensive review on technological advancements for sensor-based Nadi Pariksha: An ancient Indian science for human health diagnosis",
-      "journal": "Journal of Ayurveda and Integrative Medicine",
-      "year": 2024,
-      "doi": "10.1016/j.jaim.2024.100958",
+      "title": "Efficacy of Ashwagandha (Withania somnifera [L.] Dunal) in improving cardiorespiratory endurance in healthy athletic adults",
+      "journal": "AYU (An international quarterly journal of research in Ayurveda)",
+      "year": 2015,
+      "doi": "10.4103/0974-8520.169002",
       "pmid": null,
-      "url": "https://doi.org/10.1016/j.jaim.2024.100958",
-      "licence": "https://www.elsevier.com/tdm/userlicense/1.0/; https://www.elsevier.com/legal/tdmrep-license; http://creativecommons.org/licenses/by-nc-nd/4.0/",
+      "url": "https://doi.org/10.4103/0974-8520.169002",
+      "licence": "",
       "abstract_withheld": 0,
       "source_id": "crossref",
-      "source_record_id": "10.1016/j.jaim.2024.100958",
-      "fetched_from": "https://api.crossref.org/works?query=ayurveda&rows=15&sort=indexed&order=desc&select=DOI%2Ctitle%2Ccontainer-title%2Cauthor%2Cissued%2CURL%2Clicense%2Cabstract"
+      "source_record_id": "10.4103/0974-8520.169002"
     },
     {
       "title": "Natural bioactive compounds as antivirals against chikungunya virus: global research trends and current insights (2006-2025).",
@@ -91,8 +85,7 @@
       "licence": "cc by-nc",
       "abstract_withheld": 0,
       "source_id": "europe_pmc",
-      "source_record_id": "43204522",
-      "fetched_from": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%28ayurveda%29+AND+%28SRC%3AMED+OR+SRC%3APMC%29&format=json&pageSize=15&resultType=core&sort=P_PDATE_D+desc"
+      "source_record_id": "43204522"
     },
     {
       "title": "N-propargylated 1-C-(4-phenylbutyl)-deoxynojirimycin: Synthesis and antiviral activity against dengue virus.",
@@ -104,8 +97,7 @@
       "licence": "",
       "abstract_withheld": 1,
       "source_id": "europe_pmc",
-      "source_record_id": "43138978",
-      "fetched_from": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%28ayurveda%29+AND+%28SRC%3AMED+OR+SRC%3APMC%29&format=json&pageSize=15&resultType=core&sort=P_PDATE_D+desc"
+      "source_record_id": "43138978"
     },
     {
       "title": "Anthraquinone-enriched fraction of Rheum australe D. Don by Bioassay-guided fractionation and synergistic interaction with tetracycline against Bacterial pathogens.",
@@ -117,47 +109,43 @@
       "licence": "",
       "abstract_withheld": 1,
       "source_id": "europe_pmc",
-      "source_record_id": "42994577",
-      "fetched_from": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=%28ayurveda%29+AND+%28SRC%3AMED+OR+SRC%3APMC%29&format=json&pageSize=15&resultType=core&sort=P_PDATE_D+desc"
+      "source_record_id": "42994577"
     },
     {
-      "title": "Evolution of Food Science: Bridging Tradition and Innovation",
-      "journal": "International Journal of Research and Review",
-      "year": 2027,
-      "doi": "10.52403/ijrr.20260755",
+      "title": "FLAVONOIDS AND PROCYANIDINS FROM THE STEMS OF EMBELIA PARVIFLORA WALL.",
+      "journal": "Tạp chí Dược liệu",
+      "year": 2026,
+      "doi": "10.63240/jmm-nimm.2026.6.490",
       "pmid": null,
-      "url": "https://doi.org/10.52403/ijrr.20260755",
+      "url": "https://doi.org/10.63240/jmm-nimm.2026.6.490",
       "licence": "",
       "abstract_withheld": 0,
       "source_id": "openalex",
-      "source_record_id": "https://openalex.org/W7171822607",
-      "fetched_from": "https://api.openalex.org/works?search=ayurveda&per-page=15&sort=publication_date%3Adesc"
+      "source_record_id": "https://openalex.org/W7254423382"
     },
     {
-      "title": "A bibliometric and visual analysis of research trends on medicinal plants of the Zingiberaceae Family",
-      "journal": "Boletin Latinoamericano y del Caribe de plantas Medicinales y Aromaticas",
-      "year": 2027,
-      "doi": "10.37360/blacpma.27.26.2.11",
+      "title": "Alternative Medicine in Modern Lifestyle: Exploring Traditional Practices, Therapeutic Potential and Emerging Scientific Perspectives",
+      "journal": "Zenodo (CERN European Organization for Nuclear Research)",
+      "year": 2026,
+      "doi": "10.5281/zenodo.25627884",
       "pmid": null,
-      "url": "https://doi.org/10.37360/blacpma.27.26.2.11",
-      "licence": "",
+      "url": "https://doi.org/10.5281/zenodo.25627884",
+      "licence": "cc-by",
       "abstract_withheld": 0,
       "source_id": "openalex",
-      "source_record_id": "https://openalex.org/W7240084502",
-      "fetched_from": "https://api.openalex.org/works?search=ayurveda&per-page=15&sort=publication_date%3Adesc"
+      "source_record_id": "https://openalex.org/W7254498494"
     },
     {
-      "title": "Shelf-Life Assessment and Stability Testing Methods for Herbal Medicinal Products: A Systematic Review",
-      "journal": "Pharmacognosy Research",
-      "year": 2027,
-      "doi": "10.5530/pres.20270250",
+      "title": "Investigation of Antioxidant Activity of Leaf and Bark Methanolic Extract Acacia leucophloea (Roxb.) Willd",
+      "journal": "International Journal of Innovative Science and Research Technology (IJISRT)",
+      "year": 2026,
+      "doi": "10.38124/ijisrt/26dec1125",
       "pmid": null,
-      "url": "https://doi.org/10.5530/pres.20270250",
-      "licence": "cc-by-nc-sa",
+      "url": "https://doi.org/10.38124/ijisrt/26dec1125",
+      "licence": "cc-by-nc",
       "abstract_withheld": 0,
       "source_id": "openalex",
-      "source_record_id": "https://openalex.org/W7252405742",
-      "fetched_from": "https://api.openalex.org/works?search=ayurveda&per-page=15&sort=publication_date%3Adesc"
+      "source_record_id": "https://openalex.org/W7254499843"
     },
     {
       "title": "Ksheerapaka kalpana (milk decoction) in ayurveda: a critical review of classical rationale, pharmaceutical evidence and hypothesised milk lipid- and protein-mediated delivery mechanisms.",
@@ -169,8 +157,7 @@
       "licence": "",
       "abstract_withheld": 0,
       "source_id": "pubmed",
-      "source_record_id": "43236256",
-      "fetched_from": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=43236256%2C43227332%2C43202346%2C43201218%2C43180224%2C43179155%2C43178735%2C43171538%2C43171528%2C43156791%2C43153621%2C43151342%2C43150730%2C43137210%2C43129062&retmode=json"
+      "source_record_id": "43236256"
     },
     {
       "title": "Efficacy and Safety of Punarnavadi Mandura Alone and in Combination With Drakshavaleha Compared to Iron Folic Acid in the Treatment of Moderate Iron Deficiency Anemia Among Nonpregnant Women of Reproductive Age Group: Protocol for a Community-Based, Three-Arm, Multicenter, Randomized Controlled Trial.",
@@ -178,12 +165,11 @@
       "year": 2026,
       "doi": "10.2196/95406",
       "pmid": "43227332",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/43227332/",
-      "licence": "",
+      "url": "https://europepmc.org/abstract/MED/43227332",
+      "licence": "cc by",
       "abstract_withheld": 0,
       "source_id": "pubmed",
-      "source_record_id": "43227332",
-      "fetched_from": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=43236256%2C43227332%2C43202346%2C43201218%2C43180224%2C43179155%2C43178735%2C43171538%2C43171528%2C43156791%2C43153621%2C43151342%2C43150730%2C43137210%2C43129062&retmode=json"
+      "source_record_id": "43227332"
     },
     {
       "title": "Three Bodies and Many Tests: Somatic Classification in Indian Holistic Fertility Centres.",
@@ -191,12 +177,11 @@
       "year": 2026,
       "doi": "10.1111/maq.70108",
       "pmid": "43202346",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/43202346/",
+      "url": "https://europepmc.org/abstract/MED/43202346",
       "licence": "",
-      "abstract_withheld": 0,
+      "abstract_withheld": 1,
       "source_id": "pubmed",
-      "source_record_id": "43202346",
-      "fetched_from": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=43236256%2C43227332%2C43202346%2C43201218%2C43180224%2C43179155%2C43178735%2C43171538%2C43171528%2C43156791%2C43153621%2C43151342%2C43150730%2C43137210%2C43129062&retmode=json"
+      "source_record_id": "43202346"
     }
   ],
   "things": [
@@ -210,7 +195,7 @@
       "trial_status": null,
       "licence": "CC BY-SA 3.0",
       "source_id": "chembl",
-      "fetched_from": "https://www.ebi.ac.uk/chembl/api/data/molecule/search.json?q=piperine&limit=3"
+      "fetched_from": "https://www.ebi.ac.uk/chembl/api/data/molecule/search.json?q=quercetin&limit=3"
     },
     {
       "kind": "compound",
@@ -222,7 +207,7 @@
       "trial_status": null,
       "licence": "CC BY-SA 3.0",
       "source_id": "chembl",
-      "fetched_from": "https://www.ebi.ac.uk/chembl/api/data/molecule/search.json?q=piperine&limit=3"
+      "fetched_from": "https://www.ebi.ac.uk/chembl/api/data/molecule/search.json?q=quercetin&limit=3"
     },
     {
       "kind": "compound",
@@ -234,7 +219,7 @@
       "trial_status": null,
       "licence": "CC BY-SA 3.0",
       "source_id": "chembl",
-      "fetched_from": "https://www.ebi.ac.uk/chembl/api/data/molecule/search.json?q=piperine&limit=3"
+      "fetched_from": "https://www.ebi.ac.uk/chembl/api/data/molecule/search.json?q=quercetin&limit=3"
     },
     {
       "kind": "trial",
@@ -246,7 +231,7 @@
       "trial_status": "COMPLETED",
       "licence": "ClinicalTrials.gov: free to use with attribution to the NLM",
       "source_id": "clinicaltrials_gov",
-      "fetched_from": "https://clinicaltrials.gov/api/v2/studies?query.term=AREA%5BInterventionName%5Dayurveda&pageSize=15&fields=NCTId%2CBriefTitle%2COverallStatus%2CPhase%2CStudyType%2CCondition%2CInterventionName%2CStartDate"
+      "fetched_from": "https://clinicaltrials.gov/api/v2/studies?query.term=AREA%5BInterventionName%5Dayurveda&pageSize=50&fields=NCTId%2CBriefTitle%2COverallStatus%2CPhase%2CStudyType%2CCondition%2CInterventionName%2CStartDate"
     },
     {
       "kind": "trial",
@@ -258,7 +243,7 @@
       "trial_status": "COMPLETED",
       "licence": "ClinicalTrials.gov: free to use with attribution to the NLM",
       "source_id": "clinicaltrials_gov",
-      "fetched_from": "https://clinicaltrials.gov/api/v2/studies?query.term=AREA%5BInterventionName%5Dayurveda&pageSize=15&fields=NCTId%2CBriefTitle%2COverallStatus%2CPhase%2CStudyType%2CCondition%2CInterventionName%2CStartDate"
+      "fetched_from": "https://clinicaltrials.gov/api/v2/studies?query.term=AREA%5BInterventionName%5Dayurveda&pageSize=50&fields=NCTId%2CBriefTitle%2COverallStatus%2CPhase%2CStudyType%2CCondition%2CInterventionName%2CStartDate"
     },
     {
       "kind": "trial",
@@ -270,7 +255,7 @@
       "trial_status": "NOT_YET_RECRUITING",
       "licence": "ClinicalTrials.gov: free to use with attribution to the NLM",
       "source_id": "clinicaltrials_gov",
-      "fetched_from": "https://clinicaltrials.gov/api/v2/studies?query.term=AREA%5BInterventionName%5Dayurveda&pageSize=15&fields=NCTId%2CBriefTitle%2COverallStatus%2CPhase%2CStudyType%2CCondition%2CInterventionName%2CStartDate"
+      "fetched_from": "https://clinicaltrials.gov/api/v2/studies?query.term=AREA%5BInterventionName%5Dayurveda&pageSize=50&fields=NCTId%2CBriefTitle%2COverallStatus%2CPhase%2CStudyType%2CCondition%2CInterventionName%2CStartDate"
     },
     {
       "kind": "compound",
@@ -282,7 +267,7 @@
       "trial_status": null,
       "licence": "CC BY-SA 3.0",
       "source_id": "lotus",
-      "fetched_from": "https://lotus.naturalproducts.net/api/search/simple?query=guggulsterone"
+      "fetched_from": "https://lotus.naturalproducts.net/api/search/simple?query=quercetin"
     },
     {
       "kind": "compound",
@@ -294,7 +279,7 @@
       "trial_status": null,
       "licence": "CC BY-SA 3.0",
       "source_id": "lotus",
-      "fetched_from": "https://lotus.naturalproducts.net/api/search/simple?query=guggulsterone"
+      "fetched_from": "https://lotus.naturalproducts.net/api/search/simple?query=quercetin"
     },
     {
       "kind": "compound",
@@ -306,7 +291,7 @@
       "trial_status": null,
       "licence": "CC0 1.0",
       "source_id": "lotus",
-      "fetched_from": "https://lotus.naturalproducts.net/api/search/simple?query=guggulsterone"
+      "fetched_from": "https://lotus.naturalproducts.net/api/search/simple?query=quercetin"
     },
     {
       "kind": "disease",
@@ -318,7 +303,7 @@
       "trial_status": null,
       "licence": "CC BY 4.0",
       "source_id": "mondo",
-      "fetched_from": "https://www.ebi.ac.uk/ols4/api/search?q=psoriasis&ontology=mondo&rows=5&exact=false"
+      "fetched_from": "https://www.ebi.ac.uk/ols4/api/search?q=chronic+kidney+disease&ontology=mondo&rows=5&exact=false"
     },
     {
       "kind": "disease",
@@ -330,7 +315,7 @@
       "trial_status": null,
       "licence": "CC BY 4.0",
       "source_id": "mondo",
-      "fetched_from": "https://www.ebi.ac.uk/ols4/api/search?q=psoriasis&ontology=mondo&rows=5&exact=false"
+      "fetched_from": "https://www.ebi.ac.uk/ols4/api/search?q=chronic+kidney+disease&ontology=mondo&rows=5&exact=false"
     },
     {
       "kind": "disease",
@@ -342,7 +327,7 @@
       "trial_status": null,
       "licence": "CC BY 4.0",
       "source_id": "mondo",
-      "fetched_from": "https://www.ebi.ac.uk/ols4/api/search?q=psoriasis&ontology=mondo&rows=5&exact=false"
+      "fetched_from": "https://www.ebi.ac.uk/ols4/api/search?q=chronic+kidney+disease&ontology=mondo&rows=5&exact=false"
     },
     {
       "kind": "taxon",
@@ -354,7 +339,7 @@
       "trial_status": null,
       "licence": "NCBI: public domain, with attribution requested",
       "source_id": "ncbi_taxonomy",
-      "fetched_from": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=taxonomy&id=155022&retmode=json"
+      "fetched_from": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=taxonomy&id=78534&retmode=json"
     },
     {
       "kind": "taxon",
@@ -366,7 +351,7 @@
       "trial_status": null,
       "licence": "NCBI: public domain, with attribution requested",
       "source_id": "ncbi_taxonomy",
-      "fetched_from": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=taxonomy&id=155022&retmode=json"
+      "fetched_from": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=taxonomy&id=78534&retmode=json"
     },
     {
       "kind": "taxon",
@@ -378,7 +363,7 @@
       "trial_status": null,
       "licence": "NCBI: public domain, with attribution requested",
       "source_id": "ncbi_taxonomy",
-      "fetched_from": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=taxonomy&id=155022&retmode=json"
+      "fetched_from": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=taxonomy&id=78534&retmode=json"
     },
     {
       "kind": "drug",
@@ -426,7 +411,7 @@
       "trial_status": null,
       "licence": "CC BY-SA 3.0",
       "source_id": "pubchem",
-      "fetched_from": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pccompound&id=6450278&retmode=json"
+      "fetched_from": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pccompound&id=5280343&retmode=json"
     },
     {
       "kind": "compound",
@@ -438,19 +423,19 @@
       "trial_status": null,
       "licence": "CC BY-SA 3.0",
       "source_id": "pubchem",
-      "fetched_from": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pccompound&id=6450278&retmode=json"
+      "fetched_from": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pccompound&id=5280343&retmode=json"
     },
     {
       "kind": "compound",
       "external_id": "CID92043183",
-      "name": "(5R,8R,9S,10S,13R,14R,17S)-3-[(2R,3R,4R,5S,6R)-3,4-dihydroxy-6-(hydroxymethyl)-5-[(2S,3R,4S,5S)-3,4,5-trihydroxyoxan-2-yl]oxyoxan-2-yl]oxy-10-(hydroxymethyl)-17-[(2S)-2-hydroxy-6-methylhept-5-en-2-yl]-4,4,8,14-tetramethyl-1,2,3,5,6,7,9,11,12,13,15,17-dodecahydrocyclopenta[a]phenanthren-16-one",
+      "name": "bacoside A",
       "formula": "C41H68O13",
       "inchikey": "LKCTWIIDXXXXAR-CYGHALRTSA-N",
       "taxon_rank": null,
       "trial_status": null,
       "licence": "PubChem data is in the public domain; depositor-supplied data may differ",
       "source_id": "pubchem",
-      "fetched_from": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pccompound&id=6450278&retmode=json"
+      "fetched_from": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pccompound&id=5280343&retmode=json"
     },
     {
       "kind": "text",

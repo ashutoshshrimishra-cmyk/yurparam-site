@@ -211,6 +211,18 @@ def save_entity(db, source_id, kind, item, fetched_from):
             (stamp, item.get("external_id"), item.get("name"), item.get("description"), item.get("formula"),
              item.get("smiles"), item.get("inchikey"), item.get("taxon_rank"), item.get("lineage"),
              item.get("trial_status"), item.get("trial_phase"), item.get("licence"), key))
+        # The stored fields are identity and are never overwritten. The data blob is different: it is what this
+        # source sent on this run, and a later run may send more -- a trial's conditions, say, which the first run
+        # did not carry. So its keys are merged over the stored ones. Without this an update can never add anything,
+        # which is how a run that fetched richer records changed nothing at all.
+        held = db.execute("SELECT data FROM entities WHERE entity_key = ?", (key,)).fetchone()[0]
+        try:
+            blob = json.loads(held or "{}")
+        except ValueError:
+            blob = {}
+        blob.update(item.get("data") or {})
+        db.execute("UPDATE entities SET data = ? WHERE entity_key = ?",
+                   (json.dumps(blob, ensure_ascii=False)[:4000], key))
         outcome = "merged"
     db.execute(
         "INSERT OR REPLACE INTO entity_sources (entity_key, source_id, source_record_id, fetched_from, fetched_at)"
@@ -383,10 +395,26 @@ def fetch_classical(limit, since):
 # The eight sources below are asked about Ayurveda's own materia medica, not about "ayurveda" as a word: a chemical
 # database has no such field. These are the plants and the compounds the classical texts name, so the question put to
 # each source is one it can actually answer.
+# The plants are the dravyas the classical texts name, by the binomial each source indexes them under. The list is
+# what decides how large this harvest is: these sources are asked per name, so adding a name adds records.
 PLANTS = ["Withania somnifera", "Curcuma longa", "Tinospora cordifolia", "Bacopa monnieri",
-          "Azadirachta indica", "Ocimum tenuiflorum", "Asparagus racemosus", "Terminalia chebula"]
-COMPOUNDS = ["withaferin A", "curcumin", "bacoside A", "azadirachtin", "piperine", "guggulsterone"]
-DISEASES = ["rheumatoid arthritis", "diabetes mellitus", "psoriasis", "bronchial asthma"]
+          "Azadirachta indica", "Ocimum tenuiflorum", "Asparagus racemosus", "Terminalia chebula",
+          "Emblica officinalis", "Terminalia bellirica", "Commiphora wightii", "Boerhavia diffusa",
+          "Phyllanthus niruri", "Glycyrrhiza glabra", "Piper longum", "Zingiber officinale",
+          "Acorus calamus", "Saussurea lappa", "Aloe vera", "Centella asiatica",
+          "Cyperus rotundus", "Picrorhiza kurroa", "Rubia cordifolia", "Trigonella foenum-graecum"]
+# Two of those names are not what NCBI files the plant under, and the harvest found it: asked by scientific name,
+# "Saussurea lappa" and "Picrorhiza kurroa" matched nothing while 22 of 24 did. NCBI holds the first as Dolomiaea
+# costus (txid324593) and spells the second with two o's (txid195120). The classical name is kept as the name a
+# question would use; the taxonomy source is asked under the name it actually files.
+PLANT_SYNONYMS = {"Saussurea lappa": "Dolomiaea costus", "Picrorhiza kurroa": "Picrorhiza kurrooa"}
+
+COMPOUNDS = ["withaferin A", "curcumin", "bacoside A", "azadirachtin", "piperine", "guggulsterone",
+             "asiaticoside", "glycyrrhizin", "gingerol", "berberine", "andrographolide", "boswellic acid",
+             "picroside I", "gallic acid", "ellagic acid", "quercetin"]
+DISEASES = ["rheumatoid arthritis", "diabetes mellitus", "psoriasis", "bronchial asthma",
+            "osteoarthritis", "irritable bowel syndrome", "non-alcoholic fatty liver disease",
+            "generalized anxiety disorder", "iron deficiency anemia", "chronic kidney disease"]
 
 
 def fetch_opentargets(limit, since):
@@ -499,12 +527,13 @@ def fetch_pubchem(limit, since):
             if not hit:
                 continue
             items.append({"kind": "compound", "external_id": f"CID{cid}", "cid": cid,
-                          "name": hit.get("iupacname") or name, "inchikey": hit.get("inchikey"),
+                          "name": name, "inchikey": hit.get("inchikey"),
                           "smiles": hit.get("canonicalsmiles"), "formula": hit.get("molecularformula"),
                           "description": f"Molecular weight {hit.get('molecularweight')}" if hit.get("molecularweight") else None,
                           "source_record_id": cid,
                           "licence": "PubChem data is in the public domain; depositor-supplied data may differ",
-                          "data": {"asked_for": name, "molecular_weight": hit.get("molecularweight")}})
+                          "data": {"asked_for": name, "molecular_weight": hit.get("molecularweight"),
+                                   "iupac_name": hit.get("iupacname")}})
     note = "" if items else "no compound matched an exact synonym"
     if missing:
         note = (note + "; " if note else "") + f"{len(missing)} not found by exact synonym ({', '.join(missing[:4])})"
@@ -556,7 +585,10 @@ def fetch_clinicaltrials(limit, since):
             "trial_phase": ", ".join(design.get("phases") or []) or design.get("studyType"),
             "source_record_id": ident.get("nctId"),
             "licence": "ClinicalTrials.gov: free to use with attribution to the NLM",
-            "data": {"study_type": design.get("studyType")}})
+            "data": {"study_type": design.get("studyType"),
+                     # A reader asks "any trial for psoriasis?", not the trial's own title, so the conditions it
+                     # studies are what must reach it.
+                     "terms": (section.get("conditionsModule") or {}).get("conditions") or []}})
     return items, url, "" if items else "nothing matched"
 
 
@@ -564,16 +596,20 @@ def fetch_ncbi_taxonomy(limit, since):
     """NCBI Taxonomy, through the same E-utilities used for PubMed: esearch for the taxid, esummary for the record."""
     items = []
     last = ""
+    unmatched = []
     for plant in PLANTS:
         if len(items) >= limit:
             break
+        filed_as = PLANT_SYNONYMS.get(plant, plant)
         search = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?"
-                  + urllib.parse.urlencode({"db": "taxonomy", "term": f'"{plant}"[Scientific Name]', "retmode": "json"}))
+                  + urllib.parse.urlencode({"db": "taxonomy", "term": f'"{filed_as}"[Scientific Name]', "retmode": "json"}))
         status, body, error = get(search)
         if status != 200:
             return items, search, error or f"HTTP {status}"
         ids = json.loads(body).get("esearchresult", {}).get("idlist", [])
         if not ids:
+            # Not a failure of the source: the name this project uses is not the name NCBI files. Say which.
+            unmatched.append(plant)
             continue
         last = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?"
                 + urllib.parse.urlencode({"db": "taxonomy", "id": ",".join(ids[:3]), "retmode": "json"}))
@@ -587,8 +623,15 @@ def fetch_ncbi_taxonomy(limit, since):
                           "description": hit.get("commonname") or None, "taxon_rank": hit.get("rank"),
                           "lineage": hit.get("division"), "source_record_id": taxid,
                           "licence": "NCBI: public domain, with attribution requested",
-                          "data": {"asked_for": plant, "genus": hit.get("genus"), "species": hit.get("species")}})
-    return items[:limit], last, "" if items else "no plant matched a scientific name"
+                          "data": {"asked_for": plant, "genus": hit.get("genus"), "species": hit.get("species"),
+                                   "terms": [plant, filed_as] if filed_as != plant else [plant],
+                                   "filed_as": filed_as if filed_as != plant else None}})
+    note = "" if items else "no plant matched a scientific name"
+    if unmatched:
+        note = ((note + "; ") if note else "") + (
+            f"{len(unmatched)} name(s) matched no scientific name at NCBI ({', '.join(unmatched)}); "
+            "that is a naming difference, not a dead source")
+    return items[:limit], last, note
 
 
 def fetch_sarit(limit, since):
@@ -850,6 +893,75 @@ def write_report(db, path, results, probes):
     return rows, links, shared
 
 
+# ---------------------------------------------------------------------------- the deployable export
+# A serverless function cannot read the database: it is not deployed, and the filesystem it would sit on is read-only.
+# So the harvest is exported to one bounded JSON file that ships with the deployment and that api/harvest_lane.mjs
+# reads. Only what a page may show goes in: a name, an identifier, a licence and a link. No abstract text.
+
+EXPORT_MAX = 2000
+
+
+def export_for_site(db, path, limit=EXPORT_MAX):
+    """Write the facts the answer lanes may cite. Returns how many went in."""
+    terms = {}
+    about = {}
+    facts = []
+    rows = db.execute(
+        "SELECT e.entity_key, e.kind, e.external_id, e.name, e.description, e.formula, e.inchikey, e.taxon_rank,"
+        " e.trial_status, e.trial_phase, e.licence, e.data FROM entities e ORDER BY e.kind, e.name LIMIT ?",
+        (limit,)).fetchall()
+    for (key, kind, external_id, name, description, formula, inchikey, rank, status, phase, licence, data) in rows:
+        try:
+            payload = json.loads(data or "{}")
+        except ValueError:
+            payload = {}
+        sources = db.execute(
+            "SELECT source_id, source_record_id FROM entity_sources WHERE entity_key = ? ORDER BY source_id", (key,)
+        ).fetchall()
+        fact = {
+            "kind": kind, "id": external_id, "name": name,
+            "detail": (description or "")[:300] or None,
+            "formula": formula, "inchikey": inchikey, "rank": rank,
+            "status": status, "phase": phase, "licence": licence,
+            "sources": [{"source": source_id, "record": record} for source_id, record in sources],
+        }
+        at = len(facts)
+        facts.append({k: v for k, v in fact.items() if v})
+        # The words a question would have to use to reach this fact: what the source was asked for, and the name.
+        # Two maps, kept apart on purpose. "terms" is what the thing IS -- the name, and the word the source was
+        # asked for; a question has to contain it. "about" is what a record is ABOUT -- a trial's conditions as the
+        # registry writes them, "type 2 diabetes mellitus (t2dm)", which a question asking about "type 2 diabetes"
+        # does not contain, so there a phrase of the question is looked for inside the term instead.
+        # They must not be merged: a trial's TITLE contains "trial of ayurveda", and matching a phrase inside titles
+        # made a question about psoriasis return a coronary artery disease trial.
+        for word in {str(payload.get("asked_for") or ""), str(name or "")}:
+            word = word.strip().lower()
+            # A 300-character IUPAC name is not a word any question uses, and it would bloat the file for nothing.
+            if 2 < len(word) <= 60:
+                terms.setdefault(word, []).append(at)
+        for word in (payload.get("terms") or [])[:12]:
+            word = str(word).strip().lower()
+            if 2 < len(word) <= 80:
+                about.setdefault(word, []).append(at)
+    body = {
+        "note": "Facts harvested by tools/harvest_sources.py and exported for the answer lanes. A name, an identifier, "
+                "a licence and the sources that hold it -- never abstract text. Rebuilt by the harvest; do not edit by hand.",
+        "generated": now(),
+        "source_licences": {
+            source["source_id"]: {"name": source["name"], "licence": source["licence"], "docs": source["api_docs"]}
+            for source in SOURCES
+        },
+        "terms": {word: sorted(set(at)) for word, at in sorted(terms.items())},
+        "about": {word: sorted(set(at)) for word, at in sorted(about.items())},
+        "facts": facts,
+    }
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(body, handle, ensure_ascii=False, indent=1, sort_keys=False)
+        handle.write("\n")
+    return len(facts)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--db", default=DB_DEFAULT)
@@ -858,6 +970,7 @@ def main(argv=None):
     parser.add_argument("--since", help="YYYY-MM-DD; overrides the stored watermark")
     parser.add_argument("--probe-only", action="store_true", help="probe the sources that are not harvested, fetch nothing")
     parser.add_argument("--report", help="write a Markdown report here")
+    parser.add_argument("--export", help="write the deployable facts file here, e.g. api/data/harvest_index.json")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
 
@@ -890,6 +1003,9 @@ def main(argv=None):
                 continue
             results[source["source_id"]] = harvest(db, source, args.limit, args.since, log)
 
+    if args.export:
+        count = export_for_site(db, args.export)
+        log(f"Exported {count} fact(s) for the answer lanes: {args.export}")
     if args.report:
         rows, links, shared = write_report(db, args.report, results, probes)
         log(f"Report written: {args.report} ({rows} records, {links} links, {shared} merged)")
