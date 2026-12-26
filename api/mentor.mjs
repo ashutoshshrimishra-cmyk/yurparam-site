@@ -31,7 +31,7 @@ export function studyKind(item) {
   if (/systematic review|meta-analys|scoping review/.test(title) || /systematic|meta/.test(type)) return "systematic review";
   if (/review|roadmap|overview/.test(title) || type === "review") return "review";
   if (/randomi[sz]ed|controlled trial|\brct\b/.test(title) || /rct|randomized/.test(type)) return "randomised trial";
-  if (/trial|clinical study|pilot|feasibility/.test(title) || /trial|clinical/.test(type)) return "clinical study";
+  if (/trial|clinical (?:study|evaluation|efficacy)|pilot|feasibility/.test(title) || /trial|clinical/.test(type)) return "clinical study";
   if (/case report|case series/.test(title) || /case/.test(type)) return "case report";
   if (/\brats?\b|\bmice\b|in vitro|in vivo|animal/.test(title)) return "laboratory study";
   return "study";
