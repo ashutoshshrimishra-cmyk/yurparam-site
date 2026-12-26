@@ -1,0 +1,4 @@
+{
+  "note": "English renderings of classical verses, made once by a model and kept for ever. Keyed by work and reference. Each is a MACHINE RENDERING, not a translation of record: the IAST is always shown beside it, and a scholar's correction replaces it. The model is given one verse and nothing else -- never the question, never a request for a chapter or verse number -- so it cannot invent a reference. Filled by tools/render_verses.mjs; see docs for how.",
+  "renderings": {}
+}
