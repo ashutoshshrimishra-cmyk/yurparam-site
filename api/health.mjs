@@ -1,6 +1,7 @@
 // GET /api/health: whether this deploy's research search and model are set up and answer. Shows no address or secret:
 // only yes/no, the HTTP status, how long it took and how many results a test search found.
 import { readChatConfig, readRagConfig } from "./chat.mjs";
+import { readGeminiModel } from "./upload.mjs";
 
 const on = (env, name, byDefault) => {
   const value = String(env[name] || "").trim();
@@ -71,6 +72,7 @@ export function createHealthHandler({ fetchImpl = globalThis.fetch, env = proces
     } catch (error) {
       out.model = { problem: error.message };
     }
+    out.pdf_reading = { key_set: Boolean(String(env.GEMINI_API_KEY || "").trim()), model: readGeminiModel(env) };
     out.switches = {
       model_writes_answer: on(env, "AYURPARAM_MODEL_WRITES_ANSWER", false),
       second_search: on(env, "AYURPARAM_CLASSICAL_SECOND_PASS", true),

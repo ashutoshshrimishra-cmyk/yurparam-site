@@ -1120,7 +1120,7 @@ export function summaryInput(body) {
   const classical = (Array.isArray(research.classical_refs) ? research.classical_refs : []).slice(0, 8)
     .filter((item) => item && typeof item === "object" && (typeof item.text === "string" || item.chapter))
     .map((item) => ({ work: text(item.work, 120), reference: text(item.reference, 120), text: String(item.text || "").slice(0, 1200),
-      ...(item.chapter ? { chapter: true, gist: text(item.gist, 300) } : {}) }));
+      ...(item.chapter ? { chapter: true, gist: text(item.gist, 600) } : {}), ...(item.pdf === true ? { pdf: true } : {}) }));
   return { question, greeted: isGreeting(question), result: { sources, findings, classical_refs: classical, gaps: [] } };
 }
 

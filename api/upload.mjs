@@ -116,7 +116,7 @@ export async function callGemini({ pdf, prompt, apiKey, fetchImpl, model = readG
   const local = await runLocalOcr(pdf, logger);
   if (local) return local;
   logger.info?.(`OCR Gemini model used: ${model}`);
-  const timeoutMs = Number(process.env.GEMINI_TIMEOUT_MS) || 90000;
+  const timeoutMs = Math.min(Number(process.env.GEMINI_TIMEOUT_MS) || 52000, 55000)   /* the function itself ends at 60 s */;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response;

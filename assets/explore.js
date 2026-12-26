@@ -15,14 +15,6 @@
   const drawerSendButton = document.querySelector("#drawerSendButton");
   const chatThread = document.querySelector("#chatThread");
   const drawerSuggestions = document.querySelector("#drawerSuggestions");
-  const signInOverlay = document.querySelector("#signInOverlay");
-  const signInModal = document.querySelector("#signInModal");
-  const signInClose = document.querySelector("#signInClose");
-  const signInForm = document.querySelector("#signInForm");
-  const signInEmail = document.querySelector("#signInEmail");
-  const signInPassword = document.querySelector("#signInPassword");
-  const passwordToggle = document.querySelector("#passwordToggle");
-  const continueAsGuest = document.querySelector("#continueAsGuest");
   const askTrigger = document.querySelector("#askTrigger");
   const askStrip = document.querySelector("#askStrip");
   const askInput = document.querySelector("#askInput");
@@ -43,13 +35,11 @@
   let askBaseWidth = 0;
   let askClosingTimer;
   let askOpenedByKeyboard = false;
-  let signInHideTimer;
   let chatBackdropTimer;
   let chatPending = false;
   let askPending = false;
   let lastChatTrigger = chatLauncher;
   const chatTransitionDuration = 1500;
-  const signInTransitionDuration = 460;
 
   function showToast(message) {
     window.clearTimeout(toastTimer);
@@ -83,8 +73,7 @@
   function syncBodyScroll() {
     const sidebarOpen = sidebar?.classList.contains("is-open");
     const chatOpen = document.body.classList.contains("chat-is-open");
-    const signInOpen = document.body.classList.contains("signin-is-open");
-    document.body.style.overflow = sidebarOpen || chatOpen || signInOpen ? "hidden" : "";
+    document.body.style.overflow = sidebarOpen || chatOpen ? "hidden" : "";
   }
 
   function setSidebar(open) {
@@ -181,29 +170,6 @@
       if (askOpenedByKeyboard) askTrigger?.focus({ preventScroll: true });
       else if (askStrip.contains(document.activeElement)) document.activeElement.blur();
     }
-  }
-
-  function setSignInModal(open) {
-    window.clearTimeout(signInHideTimer);
-
-    if (open) {
-      setSidebar(false);
-      signInOverlay.hidden = false;
-      void signInOverlay.offsetWidth;
-    }
-
-    document.body.classList.toggle("signin-is-open", open);
-    signInOverlay?.setAttribute("aria-hidden", String(!open));
-    syncBodyScroll();
-
-    if (open) {
-      window.setTimeout(() => signInEmail?.focus(), signInTransitionDuration);
-      return;
-    }
-
-    signInHideTimer = window.setTimeout(() => {
-      if (!document.body.classList.contains("signin-is-open")) signInOverlay.hidden = true;
-    }, signInTransitionDuration);
   }
 
   function setChatDrawer(open, trigger = chatLauncher) {
@@ -598,7 +564,7 @@
       sides.ayurveda = false;
       sides.modern = false;
     }
-    if (sides.ayurveda) label("According to Ayurveda:", "drawer-ref-head drawer-ref-head--first");
+    if (sides.ayurveda) label(payload?.pdf ? "From your PDF and the classical texts:" : "According to Ayurveda:", "drawer-ref-head drawer-ref-head--first");
     const citesVerse = (s) => (s.match(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g) || []).some((m) => m.slice(1, -1).split(/\s*[,–-]\s*/)
       .some((n) => (byNumber.get(Number(n)) || {}).kind === "verse"));
     if (ayurveda.length && verses.length && !ayurveda.some(citesVerse)) {
@@ -616,6 +582,7 @@
     }
     if (!sides.ayurveda) { /* nothing on the Ayurveda side */ }
     else if (ayurveda.length) citedParagraph(ayurveda.join(" "));
+    else if (payload?.pdf) label("The answer did not arrive this time. The text read from your PDF is listed below; press Send again to retry.", "drawer-ref-lead");
     else if (verses.length) verses.slice(0, 3).forEach((v, i) => citedParagraph(`${[v.work, v.reference].filter(Boolean).join(", ")}${v.gist ? ` ${v.gist.charAt(0).toLowerCase()}${v.gist.slice(1)}`.replace(/\.$/, "") : " is the classical passage found for this question"} [${numberOf("verse", i)}].`));
     else label(searchDown ? SEARCH_DOWN : "No classical verse for this question was found in the sources that were searched.", "drawer-ref-lead");
 
@@ -628,7 +595,7 @@
     if (verses.length || studies.length) {
       label("References", "drawer-answer-label");
       if (verses.length) {
-        label("Ayurveda References", "drawer-ref-head");
+        label(payload?.pdf ? "Your PDF and Ayurveda References" : "Ayurveda References", "drawer-ref-head");
         verses.slice(0, 6).forEach((item, index) => {
           const details = document.createElement("details");
           details.className = "drawer-ref";
@@ -666,14 +633,38 @@
     // A side with no source: the answer stays, and the reader is told where to look for the proof.
     if (question && !payload.emergency) {
       const wanted = wantedSides(question);
-      const missing = { classical: wanted.ayurveda && !verses.length, modern: wanted.modern && !studies.length };
+      const missing = { classical: wanted.ayurveda && !verses.some((v) => !v.pdf), modern: wanted.modern && !studies.length };
       if (missing.classical || missing.modern) lookNext(bubble, projectTitle(question), missing);
+    }
+    // Keep this answer, or its topic: both go to this reader's own space.
+    if (question && window.anvPersonal && (ayurveda.length || modern.length)) {
+      const tools = document.createElement("div");
+      tools.className = "drawer-tools";
+      const keep = document.createElement("button");
+      keep.type = "button";
+      keep.textContent = "Save to My Notes";
+      const copy = [...bubble.children].map((node) => node.textContent.trim()).filter(Boolean).join("\n");
+      keep.addEventListener("click", () => {
+        const done = window.anvPersonal.save(question, copy);
+        keep.textContent = done ? "Saved in My Notes" : "Browser storage is full or off";
+        keep.disabled = done;
+      });
+      tools.append(keep);
+      if (window.anvPersonal.topic(question)) {
+        const star = document.createElement("button");
+        star.type = "button";
+        const paint = () => { const t = window.anvPersonal.topic(question); star.textContent = `${t.on ? "★" : "☆"} ${t.label}`; star.setAttribute("aria-pressed", String(t.on)); star.title = t.on ? "Remove from favourites" : "Add to favourites"; };
+        star.addEventListener("click", () => { window.anvPersonal.toggle(question); paint(); });
+        paint();
+        tools.append(star);
+      }
+      bubble.append(tools);
     }
     message.append(bubble);
     chatThread.append(message);
     const written = writeOut(...bubble.children);
     // Chips for the key terms: a tap asks about that term, as the next question in this chat.
-    const terms = keyTerms(tidy, verses);
+    const terms = payload?.pdf ? [] : keyTerms(tidy, verses);
     written.then(() => {
       if (chatPending) return;
       // With no term of its own the chips used to be left as they were, so the last answer's terms sat under this one:
@@ -1755,9 +1746,29 @@
     return String(value || "").replace(/`{3,}[a-z]*/gi, " ").replace(/^\s*(\d+[.)]|[-*•])\s+/, "").replace(/\s+/g, " ").trim();
   }
 
+  // The PDF's own text comes first among the passages; verses and studies on the terms read in it are added to it.
+  async function answerFromPdf(question, pdf, typing) {
+    typing.say(`Reading ${pdf.name} for your question…`);
+    let found = {};
+    try { await getChatAnswer(window.anvPdf.searchText(question)); found = window.__lastResearch || {}; }
+    catch (error) { console.warn("No sources beside the PDF", error); }
+    const sources = (found.sources || []).slice(0, 4);
+    const numbers = new Set(sources.map((s, i) => (Number.isInteger(s.number) ? s.number : i + 1)));
+    const payload = { ...found, pdf: pdf.name, answer: "", sources: sources.map((s, i) => ({ ...s, number: Number.isInteger(s.number) ? s.number : i + 1 })),
+      findings: (found.findings || []).filter((f) => numbers.has(f.source)),
+      classical_refs: [...window.anvPdf.passages(question), ...(found.classical_refs || []).slice(0, 2)] };
+    const reply = await fetchSummary(question, payload, { onStoppable: (cancel) => typing.stoppable(cancel) });
+    typing.remove();
+    clearSuggestions();
+    await appendAnswer(summaryText(reply) || "", { ...payload, ...(reply ? { model_status: reply.model_status } : {}) }, question);
+    scrollChatToEnd();
+  }
+
   async function submitChatQuestion(rawQuestion) {
     const question = cleanQuestion(rawQuestion);
     if (!question || chatPending) return;
+    if (window.anvPdf?.busy()) { showToast("The PDF is still being read."); return; }
+    const pdf = window.anvPdf?.current();
 
     chatPending = true;
     drawerSendButton.disabled = true;
@@ -1767,13 +1778,28 @@
     drawerChatInput.value = "";
     drawerChatInput.style.height = "";
     const typingMessage = appendTypingIndicator();
-    const mentorMode = wantsMentor(question);
+    const mentorMode = pdf ? "" : wantsMentor(question);
     askedForTopic = false;
 
     if (mentorMode === "follow-up") {
       typingMessage.remove();
       try { await runMentorFollowUp(question); }
       finally {
+        chatPending = false;
+        drawerSendButton.disabled = false;
+        drawerChatInput.disabled = false;
+        drawerChatInput.focus();
+      }
+      return;
+    }
+
+    if (pdf) {
+      try { await answerFromPdf(question, pdf, typingMessage); }
+      catch (error) {
+        console.error("PDF answer failed", error);
+        typingMessage.remove();
+        appendChatMessage("The answer from the PDF did not arrive. The PDF is still attached: please send the question again.", "assistant");
+      } finally {
         chatPending = false;
         drawerSendButton.disabled = false;
         drawerChatInput.disabled = false;
@@ -1915,32 +1941,6 @@
   });
 
   sidebarScrim?.addEventListener("click", () => setSidebar(false));
-  signInClose?.addEventListener("click", () => setSignInModal(false));
-  continueAsGuest?.addEventListener("click", () => {
-    signInForm?.reset();
-    setSignInModal(false);
-  });
-  signInOverlay?.addEventListener("click", (event) => {
-    if (event.target === signInOverlay) setSignInModal(false);
-  });
-  signInForm?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (!signInForm.checkValidity()) {
-      signInForm.reportValidity();
-      return;
-    }
-
-    signInForm.reset();
-    setSignInModal(false);
-    showToast("Sign-in interface is ready. Connect an authentication backend to enable accounts.");
-  });
-  passwordToggle?.addEventListener("click", () => {
-    const showPassword = signInPassword.type === "password";
-    signInPassword.type = showPassword ? "text" : "password";
-    passwordToggle.textContent = showPassword ? "Hide" : "Show";
-    passwordToggle.setAttribute("aria-label", showPassword ? "Hide password" : "Show password");
-  });
-
   chatLauncher?.addEventListener("click", () => {
     const isOpen = document.body.classList.contains("chat-is-open");
     setChatDrawer(!isOpen, chatLauncher);
@@ -2014,14 +2014,30 @@
   document.querySelectorAll("[data-chat-prompt]").forEach((button) => {
     button.addEventListener("click", () => submitChatQuestion(button.dataset.chatPrompt));
   });
+  // A returning reader sees their own topics first; a new one keeps the three starting questions.
+  showSuggestions(window.anvPersonal?.ideas());
+
+  // For the PDF and personal files: ask in this chat, or say something in it.
+  window.anvChat = {
+    ask(question) { setChatDrawer(true); submitChatQuestion(question); },
+    note(text) { appendChatMessage(text, "assistant"); scrollChatToEnd(); },
+    pdfRead(name, text) {
+      const message = appendChatMessage(`I have read ${name}. Choose a prompt below, press Next prompt to see another, or type your own question.`, "assistant");
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = "Text read from the PDF";
+      const body = document.createElement("div");
+      body.className = "drawer-pdftext";
+      body.textContent = text;
+      details.append(summary, body);
+      message.querySelector("p").after(details);
+      clearSuggestions();
+      scrollChatToEnd();
+    }
+  };
 
   window.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
-
-    if (document.body.classList.contains("signin-is-open")) {
-      setSignInModal(false);
-      return;
-    }
 
     if (document.body.classList.contains("chat-is-open")) {
       setChatDrawer(false);
@@ -2050,15 +2066,7 @@
     }
   });
 
-  document.querySelectorAll("[data-topic]").forEach((button) => {
-    button.addEventListener("click", () => {
-      document.querySelectorAll("[data-topic]").forEach((item) => item.classList.remove("is-active"));
-      button.classList.add("is-active");
-      setSidebar(false);
-      const areaName = button.querySelector("span")?.textContent.trim();
-      showToast(areaName ? `Focus area: ${areaName}` : "Focus area selected.");
-    });
-  });
+  document.querySelectorAll("[data-topic], [data-personal]").forEach((button) => button.addEventListener("click", () => setSidebar(false)));
 
   document.querySelectorAll("[data-open-tab]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -2068,26 +2076,8 @@
     });
   });
 
-  document.querySelectorAll("[data-scroll-to]").forEach((button) => {
-    button.addEventListener("click", () => {
-      activateTab("integrated");
-      const targetId = button.dataset.scrollTo;
-      window.setTimeout(() => {
-        document.querySelector(`#${targetId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 20);
-      setSidebar(false);
-    });
-  });
-
-  document.querySelectorAll("[data-toast]").forEach((button) => {
-    button.addEventListener("click", () => showToast(button.dataset.toast));
-  });
-
   activateTab("integrated");
   window.setTimeout(() => {
     window.requestAnimationFrame(() => document.body.classList.add("chat-launcher-ready"));
   }, 180);
-  window.setTimeout(() => {
-    if (!document.body.classList.contains("chat-is-open")) setSignInModal(true);
-  }, 900);
 })();
