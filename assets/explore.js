@@ -15,14 +15,6 @@
   const drawerSendButton = document.querySelector("#drawerSendButton");
   const chatThread = document.querySelector("#chatThread");
   const drawerSuggestions = document.querySelector("#drawerSuggestions");
-  const signInOverlay = document.querySelector("#signInOverlay");
-  const signInModal = document.querySelector("#signInModal");
-  const signInClose = document.querySelector("#signInClose");
-  const signInForm = document.querySelector("#signInForm");
-  const signInEmail = document.querySelector("#signInEmail");
-  const signInPassword = document.querySelector("#signInPassword");
-  const passwordToggle = document.querySelector("#passwordToggle");
-  const continueAsGuest = document.querySelector("#continueAsGuest");
   const askTrigger = document.querySelector("#askTrigger");
   const askStrip = document.querySelector("#askStrip");
   const askInput = document.querySelector("#askInput");
@@ -43,13 +35,11 @@
   let askBaseWidth = 0;
   let askClosingTimer;
   let askOpenedByKeyboard = false;
-  let signInHideTimer;
   let chatBackdropTimer;
   let chatPending = false;
   let askPending = false;
   let lastChatTrigger = chatLauncher;
   const chatTransitionDuration = 1500;
-  const signInTransitionDuration = 460;
 
   function showToast(message) {
     window.clearTimeout(toastTimer);
@@ -83,8 +73,7 @@
   function syncBodyScroll() {
     const sidebarOpen = sidebar?.classList.contains("is-open");
     const chatOpen = document.body.classList.contains("chat-is-open");
-    const signInOpen = document.body.classList.contains("signin-is-open");
-    document.body.style.overflow = sidebarOpen || chatOpen || signInOpen ? "hidden" : "";
+    document.body.style.overflow = sidebarOpen || chatOpen ? "hidden" : "";
   }
 
   function setSidebar(open) {
@@ -181,29 +170,6 @@
       if (askOpenedByKeyboard) askTrigger?.focus({ preventScroll: true });
       else if (askStrip.contains(document.activeElement)) document.activeElement.blur();
     }
-  }
-
-  function setSignInModal(open) {
-    window.clearTimeout(signInHideTimer);
-
-    if (open) {
-      setSidebar(false);
-      signInOverlay.hidden = false;
-      void signInOverlay.offsetWidth;
-    }
-
-    document.body.classList.toggle("signin-is-open", open);
-    signInOverlay?.setAttribute("aria-hidden", String(!open));
-    syncBodyScroll();
-
-    if (open) {
-      window.setTimeout(() => signInEmail?.focus(), signInTransitionDuration);
-      return;
-    }
-
-    signInHideTimer = window.setTimeout(() => {
-      if (!document.body.classList.contains("signin-is-open")) signInOverlay.hidden = true;
-    }, signInTransitionDuration);
   }
 
   function setChatDrawer(open, trigger = chatLauncher) {
@@ -341,6 +307,11 @@
   // api/chat.mjs runs AyurParam's answer past the sentence check and, when no sentence matches the retrieved passages,
   // it withholds the text into model_text and writes MODEL_UNCHECKED_LINE into answer. This panel showed model_text and
   // dropped that warning, so an answer the check had rejected was read as though the verses below supported it.
+  const WRITING_NOTE = "Being written now, and not checked yet. Sentences the check cannot support are removed, and any "
+    + "classical reference the search did not retrieve is taken out, so what settles here may be shorter than this.";
+  const STOPPED_ANSWER_NOTE = "You stopped the answer before it could be checked, so it is not shown. The verses and "
+    + "studies that were found are below.";
+
   const UNCHECKED_ANSWER_NOTE =
     "AyurParam wrote this answer, and it could not be checked against the verses and studies listed below. "
     + "Those references may not support what it says.";
@@ -426,6 +397,82 @@
     return noModern && noAyurveda ? { ayurveda: true, modern: true } : { ayurveda: !noAyurveda, modern: !noModern };
   }
 
+  // Where to look next, when this page has no direct proof for a side of the question. These are searches on the public
+  // sites, already filled in with the topic; they are directions, not references, and are never numbered like one.
+  function placesToLook(topic, { classical = true, modern = true } = {}) {
+    const q = encodeURIComponent(String(topic).slice(0, 80));
+    const places = [];
+    if (classical) {
+      places.push(["https://sushrutaproject.github.io/eTexts/search/", "eTexts search", `Seven classical texts with commentaries. Search the Sanskrit word for "${topic}" and note the chapter and verse.`]);
+      places.push(["https://niimh.res.in/ebooks/madhavanidana/", "Mādhavanidāna, e-Samhita (NIIMH)", "The government edition of the classical text on diagnosis. Useful when the topic is a disease."]);
+    }
+    if (modern) {
+      places.push([`https://pubmed.ncbi.nlm.nih.gov/?term=${q}%20ayurveda`, "PubMed", "Published papers. Try the Sanskrit name first, then the plain English word."]);
+      places.push([`https://europepmc.org/search?query=${q}%20ayurveda`, "Europe PMC", "Papers with free full text, and preprints."]);
+      places.push(["https://ctri.nic.in/Clinicaltrials/advancesearchmain.php", "CTRI", `Trials registered in India, also the unpublished ones. Write "${topic}" under Keyword and choose Ayurveda as the type of study.`]);
+      places.push([`https://clinicaltrials.gov/search?term=${q}`, "ClinicalTrials.gov", "Trials registered in other countries."]);
+    }
+    return places;
+  }
+
+  function lookNext(body, topic, sides) {
+    const places = placesToLook(topic, sides);
+    if (!places.length) return;
+    const head = document.createElement("p");
+    head.className = "drawer-answer-label";
+    head.textContent = "Where to look next";
+    const list = document.createElement("ul");
+    list.className = "drawer-ref-list drawer-look";
+    places.forEach(([href, name, why]) => {
+      const li = document.createElement("li");
+      li.append(anchorTo(href, name), document.createTextNode(`: ${why}`));
+      list.append(li);
+    });
+    body.append(head, list);
+  }
+
+  // Which text or person came first is a point of history that the passages found cannot prove, so such a claim is not shown.
+  function claimsFirst(sentence) {
+    return /\b(first|earliest|oldest|originally)\b/i.test(sentence) && /\b(texts?|treatises?|samhitas?|books?|classics?|authors?|nidanam?|caraka|charaka|sushruta|suśruta|vagbhata|madhava)\b/i.test(sentence.normalize("NFD").replace(/\p{M}/gu, ""));
+  }
+  // "This has not been studied" with no source is not a finding either: the directions say it from what a search returned.
+  function claimsGap(sentence) {
+    return !/\[\d/.test(sentence) && /\b(?:not|never|yet to|hardly|scarcely) (?:yet )?(?:been |be )?(?:fully |well |adequately |extensively )?(?:studied|explored|investigated|researched)\b|\b(?:area|areas|subject) of (?:ongoing|further|future|current) (?:research|study|investigation)\b|\b(?:further|more) (?:research|studies) (?:is|are) (?:needed|required)\b/i.test(sentence);
+  }
+  function asksFirst(question) {
+    return /\b(which|what|who|kis|kaun)\b/i.test(question || "") && claimsFirst(question || "");
+  }
+
+  // "What is Kunapajala?" with no source at all, for a word none of our lists knows: a meaning written from general
+  // knowledge is too often wrong, so the reader gets the way to find it instead.
+  function unknownWord(question, payload) {
+    if ((payload.sources || []).length || (payload.classical_refs || []).length || payload.topic_words) return false;
+    if (!/^\s*(what (is|are|does)|meaning of|define|explain)\b|\bkya (hai|hota|hoti)\b|\bmeaning\b/i.test(question)) return false;
+    const topic = projectTitle(question);
+    if (DISEASES.test(topic) || CONCEPTS.test(topic)) return false;
+    const words = topic.toLowerCase().split(/\s+/);
+    return words.length <= 2 && !Object.keys(TOPIC_FAMILY).some((key) => words.some((w) => namesTopic(w, key)));
+  }
+
+  // No verse, no study and no written answer: the reader still gets a way to research the question.
+  function appendDirection(question) {
+    const topic = projectTitle(question);
+    const message = document.createElement("article");
+    message.className = "drawer-message drawer-message--assistant";
+    message.append(createAssistantAvatar());
+    const bubble = document.createElement("div");
+    bubble.className = "drawer-answer";
+    const say = (words) => { const p = document.createElement("p"); p.className = "drawer-answer-text"; p.textContent = words; bubble.append(p); };
+    say(`I do not have a verse or a paper on "${topic}" yet, so I will not guess. Here is how to research it.`);
+    say("1. Find the classical term: write down its Sanskrit name and the chapter where it is described.");
+    say("2. Find the papers: for each one, note who was studied, what was given and what was measured.");
+    say("3. Compare the two. What the text describes and no paper has measured is a possible research gap.");
+    lookNext(bubble, topic);
+    message.append(bubble);
+    chatThread.append(message);
+    return writeOut(...bubble.children);
+  }
+
   function appendAnswer(text, payload, question) {
     payload = payload || {};
     // One side only when the reader asked for it: the other side's sources are left out before numbering.
@@ -498,7 +545,7 @@
       .replace(/\s*\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g, (all, inner) => (inner.split(/\s*[,–-]\s*/).some((n) => byNumber.has(Number(n))) ? all : ""))
       .replace(/\s+([.,;:!?])/g, "$1");
     // Split into sentences; a "sentence" that is only a number ("0.") is model noise and is dropped.
-    const sentences = (tidy ? tidy.split(/(?<=[.!?])\s+(?=[A-Z\[(\d])/) : []).filter((s) => !/^\W*\d{1,3}\W*$/.test(s));
+    const sentences = (tidy ? tidy.split(/(?<=[.!?])\s+(?=[A-Z\[(\d])/) : []).filter((s) => !/^\W*\d{1,3}\W*$/.test(s) && !claimsFirst(s) && !claimsGap(s));
     const citesStudy = (s) => (s.match(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g) || []).some((m) => m.slice(1, -1).split(/\s*[,–-]\s*/)
       .some((n) => (byNumber.get(Number(n)) || {}).kind === "study"));
     const ayurveda = sentences.filter((s) => !citesStudy(s));
@@ -508,18 +555,42 @@
     // A chat answer: no "Question:" or "Answer:" labels (the question is already in the user's own bubble).
     // The caution goes first, so it is read before the answer it is about rather than after it.
     if (payload && payload.model_status === "unchecked") label(UNCHECKED_ANSWER_NOTE, "drawer-unchecked");
+    // Stopped while it was being written: nothing was checked, so nothing written is shown and the reason is given.
+    else if (payload && payload.model_status === "stopped") label(STOPPED_ANSWER_NOTE, "drawer-unchecked");
+    // A classical reference the search did not retrieve was taken out of the answer: say so where the answer is.
+    if (payload && payload.citation_note) label(payload.citation_note, "drawer-unchecked");
 
-    if (sides.ayurveda) label("According to Ayurveda:", "drawer-ref-head drawer-ref-head--first");
+    // With no verse and no study nothing may be called "according to Ayurveda": the caution comes first.
+    const unsourced = !verses.length && !studies.length && !searchDown && question;
+    if (unsourced) {
+      label("General explanation, not taken from a source. Check it before you use it.", "drawer-ref-head drawer-ref-head--first");
+      citedParagraph(sentences.join(" "));
+      sides.ayurveda = false;
+      sides.modern = false;
+    }
+    // Only the reader's own PDF behind the answer: it is named as that, not as Ayurveda or Modern Science.
+    const onlyPdf = Boolean(payload?.pdf) && !studies.length && verses.every((v) => v.pdf);
+    if (onlyPdf) sides.modern = false;
+    if (sides.ayurveda) label(onlyPdf ? "From your PDF:" : "According to Ayurveda:", "drawer-ref-head drawer-ref-head--first");
     const citesVerse = (s) => (s.match(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g) || []).some((m) => m.slice(1, -1).split(/\s*[,–-]\s*/)
       .some((n) => (byNumber.get(Number(n)) || {}).kind === "verse"));
     if (ayurveda.length && verses.length && !ayurveda.some(citesVerse)) {
       // AyurParam wrote from the verses but put no number on them: say which verses it read, so every line has its source.
       const nums = verses.slice(0, 6).map((v, i) => numberOf("verse", i)).filter(Boolean);
-      ayurveda.push(`This is AyurParam's reading of the verses [${nums.join(", ")}].`);
+      ayurveda.push(`Passages found for this question: [${nums.join(", ")}].`);
+    }
+    // A chapter whose own summary was written from its verses is stated with its number.
+    verses.forEach((v, i) => {
+      if (v.chapter && /^Describes /.test(v.gist || "") && ayurveda.length) ayurveda.push(`${v.work} (${v.reference}) d${v.gist.slice(1).replace(/\.$/, "")} [${numberOf("verse", i)}].`);
+    });
+    if (asksFirst(question)) {
+      const own = verses.findIndex((v) => v.chapter);
+      ayurveda.push(`${own >= 0 ? `${verses[own].work} gives this disease a chapter of its own [${numberOf("verse", own)}]. ` : ""}Which text described it first is not confirmed by the sources found here; compare the older texts before you cite it.`);
     }
     if (!sides.ayurveda) { /* nothing on the Ayurveda side */ }
     else if (ayurveda.length) citedParagraph(ayurveda.join(" "));
-    else if (verses.length) verses.slice(0, 3).forEach((v, i) => citedParagraph(`${[v.work, v.reference].filter(Boolean).join(", ")}${v.gist ? ` ${v.gist.charAt(0).toLowerCase()}${v.gist.slice(1)}`.replace(/\.$/, "") : " is the classical passage found for this question"} [${numberOf("verse", i)}].`));
+    else if (payload?.pdf && !verses.some((v) => !v.pdf)) label("The written answer did not arrive this time. Press Send again to retry.", "drawer-ref-lead");
+    else if (verses.length) verses.filter((v) => !v.pdf).slice(0, 3).forEach((v, i) => citedParagraph(`${[v.work, v.reference].filter(Boolean).join(", ")}${v.gist ? ` ${v.gist.charAt(0).toLowerCase()}${v.gist.slice(1)}`.replace(/\.$/, "") : " is the classical passage found for this question"} [${numberOf("verse", i)}].`));
     else label(searchDown ? SEARCH_DOWN : "No classical verse for this question was found in the sources that were searched.", "drawer-ref-lead");
 
     if (sides.modern) label("According to Modern Science:", `drawer-ref-head${sides.ayurveda ? "" : " drawer-ref-head--first"}`);
@@ -531,7 +602,7 @@
     if (verses.length || studies.length) {
       label("References", "drawer-answer-label");
       if (verses.length) {
-        label("Ayurveda References", "drawer-ref-head");
+        label(onlyPdf ? "Your PDF" : payload?.pdf ? "Ayurveda References and your PDF" : "Ayurveda References", "drawer-ref-head");
         verses.slice(0, 6).forEach((item, index) => {
           const details = document.createElement("details");
           details.className = "drawer-ref";
@@ -580,11 +651,60 @@
       }
     }
 
+    // A side with no source: the answer stays, and the reader is told where to look for the proof.
+    if (question && !payload.emergency && !(onlyPdf && !payload.directions?.length)) {
+      const wanted = wantedSides(question);
+      const missing = { classical: wanted.ayurveda && !verses.some((v) => !v.pdf), modern: wanted.modern && !studies.length };
+      const about = payload.directions?.[0]?.term.plain || projectTitle(question);
+      if (missing.classical || missing.modern) lookNext(bubble, about, missing);
+    }
+    // Different ways to go on from the PDF: each button runs its own new search in this chat.
+    if (payload?.directions?.length) {
+      label("Research directions from this text", "drawer-answer-label");
+      payload.directions.forEach(({ term, text: why }) => {
+        const card = document.createElement("div");
+        card.className = "drawer-direction";
+        const name = document.createElement("strong");
+        name.textContent = term.iast;
+        const line = document.createElement("p");
+        line.textContent = why;
+        const go = document.createElement("button");
+        go.type = "button";
+        go.textContent = "Explore this direction";
+        go.addEventListener("click", () => submitChatQuestion(`What do the classical texts and studies say about ${term.plain}?`));
+        card.append(name, line, go);
+        bubble.append(card);
+      });
+    }
+    // Keep this answer, or its topic: both go to this reader's own space.
+    if (question && window.anvPersonal && (ayurveda.length || modern.length)) {
+      const tools = document.createElement("div");
+      tools.className = "drawer-tools";
+      const keep = document.createElement("button");
+      keep.type = "button";
+      keep.textContent = "Save to My Notes";
+      const copy = [...bubble.children].map((node) => node.textContent.trim()).filter(Boolean).join("\n");
+      keep.addEventListener("click", () => {
+        const done = window.anvPersonal.save(question, copy);
+        keep.textContent = done ? "Saved in My Notes" : "Browser storage is full or off";
+        keep.disabled = done;
+      });
+      tools.append(keep);
+      if (window.anvPersonal.topic(question)) {
+        const star = document.createElement("button");
+        star.type = "button";
+        const paint = () => { const t = window.anvPersonal.topic(question); star.textContent = `${t.on ? "★" : "☆"} ${t.label}`; star.setAttribute("aria-pressed", String(t.on)); star.title = t.on ? "Remove from favourites" : "Add to favourites"; };
+        star.addEventListener("click", () => { window.anvPersonal.toggle(question); paint(); });
+        paint();
+        tools.append(star);
+      }
+      bubble.append(tools);
+    }
     message.append(bubble);
     chatThread.append(message);
     const written = writeOut(...bubble.children);
     // Chips for the key terms: a tap asks about that term, as the next question in this chat.
-    const terms = keyTerms(tidy, verses);
+    const terms = payload?.pdf ? [] : keyTerms(tidy, verses);
     written.then(() => {
       if (chatPending) return;
       // With no term of its own the chips used to be left as they were, so the last answer's terms sat under this one:
@@ -625,6 +745,11 @@
     prakriti: ["prakriti", "prakṛti", "constitution"], ojas: ["ojas", "immun"], dinacharya: ["dinacharya", "dinacarya", "daily routine", "circadian"],
     "brahma muhurta": ["brahma muhurta", "brahmamuhurta", "brāhme", "early rising", "early waking", "morning awakening", "wake time"]
   };
+  // A disease is treated, a concept is measured, and a practice or herb is given: each needs its own gap and study.
+  const DISEASES = /\b(?:amavata|vatarakta|sandhi(?:gata)?vata|gridhrasi|arsha?s?|swasa|sh[wv]asa|kasa|prameha|madhumeha|kush(?:th?|t)a|amlapitta|anidra|nidranasha|jwara|jvara|atisara|grahani|pandu|kamala|sthaulya|hridroga|unmada|apasmara|vandhyatva|ajirna|mandagni|agnimandya|vibandha|udara|shotha|visarpa|shitra|switra|yakshma|pratishyaya|shirashoola|shirahshula|ardhavabhedaka|pakshaghata|vatavyadhi|ashmari|mutrakrichra|arbuda|granthi|khalitya|palitya|timira|\w*itis|\w*emia|\w*osis|diabetes|asthma|obesity|insomnia|migraine|sciatica|psoriasis|eczema|cancer|hypertension|anxiety|depression|pcos|piles|gout|disease|disorder|syndrome|infertility|alopecia|cataract)\b/i;
+  const CONCEPTS = /\b(?:agni|ama|ojas|tejas|prana|prakriti|vikriti|tri?dosha|dosha|vata|pitta|kapha|dhatus?|srotas|samprapti|shatkriyakala|kriyakala|virya|vipaka|prabhava|guna|rasa|nadi|mala)\b/i;
+  const topicKind = (title) => (DISEASES.test(title) ? "disease" : CONCEPTS.test(title) ? "concept" : "practice");
+
   // Science words a researcher may name; the ones in their question join the study search and count for relevance.
   const SCIENCE = ["circadian", "melatonin", "cortisol", "chronotype", "sleep", "sunrise", "seasonal", "light exposure", "insomnia", "microbiome",
     "gut", "inflammation", "immun", "metabol", "glucose", "insulin", "cognit", "memory", "stress", "anxiety", "depress", "hormon", "ageing", "aging",
@@ -770,6 +895,9 @@
     const words = text.match(/[\p{L}\p{M}]+/gu) || [];
     const key = Object.keys(TOPIC_FAMILY).find((k) => (k.includes(" ") ? text.includes(k) || text.includes(k.replace(" ", "")) : words.some((w) => namesTopic(w, k))));
     const science = scienceTerms(text).filter((t) => t.length > 3).slice(0, 2);
+    // "amavata with its agni and srotas" is about the disease, not about agni.
+    const disease = (text.match(DISEASES) || [])[0];
+    if (disease && key && CONCEPTS.test(key)) return `${disease.charAt(0).toUpperCase()}${disease.slice(1)}`;
     if (key) return `${key.charAt(0).toUpperCase()}${key.slice(1)}${science.length ? ` and ${science.join(", ")}` : ""}`;
     const kept = words.filter((w) => w.length > 3 && !STOP.has(w) && !/^(investigat|evaluat|propos|provid|distinguish|recommend|explor|identif|res[ae]*r?ch|topi|gaps?$|unexplor|compar|please|give|tell|want|need|know|paper|link|citation|reference|some|latest)/.test(w)).slice(0, 6);
     const short = kept.join(" ");
@@ -1058,11 +1186,6 @@
     }
   }
 
-  // A disease is treated, a concept is measured, and a practice or herb is given: each needs its own gap and study.
-  const DISEASES = /\b(?:amavata|vatarakta|sandhi(?:gata)?vata|gridhrasi|arsha?s?|swasa|sh[wv]asa|kasa|prameha|madhumeha|kush(?:th?|t)a|amlapitta|anidra|nidranasha|jwara|jvara|atisara|grahani|pandu|kamala|sthaulya|hridroga|unmada|apasmara|vandhyatva|ajirna|mandagni|agnimandya|vibandha|udara|shotha|visarpa|shitra|switra|yakshma|pratishyaya|shirashoola|shirahshula|ardhavabhedaka|pakshaghata|vatavyadhi|ashmari|mutrakrichra|arbuda|granthi|khalitya|palitya|timira|\w*itis|\w*emia|\w*osis|diabetes|asthma|obesity|insomnia|migraine|sciatica|psoriasis|eczema|cancer|hypertension|anxiety|depression|pcos|piles|gout|disease|disorder|syndrome|infertility|alopecia|cataract)\b/i;
-  const CONCEPTS = /\b(?:agni|ama|ojas|tejas|prana|prakriti|vikriti|tri?dosha|dosha|vata|pitta|kapha|dhatus?|srotas|samprapti|shatkriyakala|kriyakala|virya|vipaka|prabhava|guna|rasa|nadi|mala)\b/i;
-  const topicKind = (title) => (DISEASES.test(title) ? "disease" : CONCEPTS.test(title) ? "concept" : "practice");
-
   // Steps 3 and 5 are built from the records found: the kind of each paper and whether it is on the topic itself. Every
   // reader gets them complete, at once, and each line points to the papers it rests on.
   function builtStep(step) {
@@ -1236,6 +1359,8 @@
       ? `Our searches found ${evidence === 0 ? "no study" : evidence === 1 ? "only 1 study" : "only 2 studies"} that can count as evidence. That does not prove the topic is unexplored; check PubMed, CTRI and ClinicalTrials.gov before deciding.`
       : `These ${studies.length} records come from several searches, not the whole literature.`);
     mentor.stages.literature = "First pass done";
+    const missing = { classical: !research.classical_refs.length, modern: evidence <= 2 };
+    if (missing.classical || missing.modern) lookNext(step2, mentor.title, missing);
 
     if (studies.length) {
       const compared = mentorSection(bubble, "The papers side by side");
@@ -1316,7 +1441,10 @@
       const p = citedParagraph(text, mentor.research, []);
       body.append(p);
       await writeOut(p);
-    } else lead(body, "This answer did not finish. Please ask again below.");
+    } else {
+      lead(body, "I do not have a direct source for this question yet. Start from the papers and verses already listed for this topic, and use these searches for the rest.");
+      lookNext(body, projectTitle(question));
+    }
     rememberFrom("answer", text);
     if (added.length) {
       const more = mentorSection(bubble, "New studies found for this question");
@@ -1405,6 +1533,38 @@
     message.append(bubble);
     chatThread.append(message);
     message.say = (words) => { status.textContent = words; followWriting(); };
+    // The answer as it is written. It is NOT a checked answer, and the note above it says so: the check may drop
+    // sentences it cannot support, and PR-27's reader takes out any reference the search did not retrieve. Whatever
+    // is shown here is replaced by the checked answer when the check has run.
+    let draft;
+    message.writing = (text) => {
+      if (!draft) {
+        const note = document.createElement("p");
+        note.className = "drawer-writing-note";
+        note.textContent = WRITING_NOTE;
+        draft = document.createElement("p");
+        draft.className = "drawer-writing";
+        bubble.append(note, draft);
+        status.textContent = "AyurParam is writing…";
+      }
+      draft.textContent = text;
+      followWriting();
+    };
+    message.checking = () => {
+      status.textContent = "Checking what it wrote against the verses and studies…";
+      followWriting();
+    };
+    // A Stop while it is being written. Stopping leaves no checked answer, so the page falls back to the retrieved
+    // verses and studies and says why.
+    message.stoppable = (cancel) => {
+      if (message.querySelector(".drawer-stop")) return;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "drawer-stop";
+      button.textContent = "Stop";
+      button.addEventListener("click", () => { button.disabled = true; button.textContent = "Stopping…"; cancel(); });
+      bubble.append(button);
+    };
     scrollChatToEnd();
     return message;
   }
@@ -1467,7 +1627,7 @@
     }
   }
 
-  async function getChatAnswer(question) {
+  async function fetchChat(question) {
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1485,7 +1645,11 @@
     if (!response.ok) {
       throw new Error(payload.error || `Request failed (${response.status})`);
     }
+    return payload;
+  }
 
+  async function getChatAnswer(question) {
+    const payload = await fetchChat(question);
     window.__lastResearch = payload;
     // Question ideas only where they help: after a greeting or when nothing was found (not under every answer).
     const foundSomething = (payload.sources || []).length || (payload.classical_refs || []).length;
@@ -1501,27 +1665,62 @@
 
   // AyurParam writes the answer in a second request, so the model has a whole request's time. Asked once more after a
   // short wait if it was busy (a cold start). Resolves to the reply, or null when there is no usable answer.
-  async function fetchSummary(question, payload) {
+  // Reads the answer as the server writes it: one JSON object per server-sent event. "writing" carries the text so far
+  // (not checked), "checking" says the check has started, "done" carries the reply the page keeps. A server that does
+  // not stream answers with plain JSON instead, and this is never reached.
+  async function readStream(response, hooks) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let done = null;
+    for (;;) {
+      const { value, done: finished } = await reader.read();
+      if (finished) break;
+      buffer += decoder.decode(value, { stream: true });
+      let at;
+      while ((at = buffer.indexOf("\n\n")) !== -1) {
+        const frame = buffer.slice(0, at);
+        buffer = buffer.slice(at + 2);
+        const name = (frame.match(/^event: (.*)$/m) || [])[1];
+        const line = (frame.match(/^data: (.*)$/m) || [])[1];
+        if (!line) continue;
+        let data;
+        try { data = JSON.parse(line); } catch { continue; }
+        if (name === "writing" && typeof data.text === "string") hooks.onWriting?.(data.text);
+        else if (name === "checking") hooks.onChecking?.();
+        else if (name === "done") done = data;
+      }
+    }
+    return done;
+  }
+
+  async function fetchSummary(question, payload, hooks = {}) {
     const research = { sources: payload.sources || [], findings: payload.findings || [], classical_refs: payload.classical_refs || [] };
+    let stopped = false;
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       const started = Date.now();
       const stop = new AbortController();
       const timer = window.setTimeout(() => stop.abort(), 58000);
+      // The reader can stop it while it is being written; a stop is not retried.
+      hooks.onStoppable?.(() => { stopped = true; stop.abort(); });
       try {
         const response = await fetch("/api/summary", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question, research }),
+          body: JSON.stringify({ question, research, stream: hooks.onWriting ? true : undefined }),
           signal: stop.signal
         });
-        const reply = response.ok ? await response.json() : null;
+        const streamed = response.ok && /text\/event-stream/i.test(response.headers.get("content-type") || "");
+        const reply = response.ok ? (streamed ? await readStream(response, hooks) : await response.json()) : null;
         if (reply && (reply.model_status === "working" || (reply.model_status === "unchecked" && reply.model_text))) return reply;
         if (reply && reply.model_status === "off") return null;
       } catch (error) {
+        if (stopped) return { model_status: "stopped" };
         console.warn("AyurParam summary request failed", error);
       } finally {
         window.clearTimeout(timer);
       }
+      if (stopped) return { model_status: "stopped" };
       // Asked once more only after a quick failure (a model that was just starting); a long wait is not repeated.
       if (attempt === 1 && Date.now() - started < 20000) await new Promise((resolve) => window.setTimeout(resolve, 5000));
       else break;
@@ -1542,6 +1741,7 @@
     // The chat's own footer already says it is not for medical decisions, so no disclaimer line per answer. Source numbers
     // like [1] stay: the chat turns them into links to the same verse or study listed under the answer.
     const clean = (t) => String(t || "").replace(/\s*Not medical advice\.?/gi, "").replace(/\s*General background[^.]*\.?/gi, "").trim();
+    if (reply.model_status === "stopped") return "";          // stopped before the check: nothing written is shown
     if (reply.model_status === "working" && reply.answer) {
       return clean(reply.answer);
     }
@@ -1590,25 +1790,118 @@
     return String(value || "").replace(/`{3,}[a-z]*/gi, " ").replace(/^\s*(\d+[.)]|[-*•])\s+/, "").replace(/\s+/g, " ").trim();
   }
 
+  // The PDF is where the search starts. Its terms are searched as the prompt asks, the verses and studies found are put
+  // together, and the answer is written from them; the PDF's own text goes along only as the passage being asked about.
+  async function answerFromPdf(question, pdf, typing) {
+    const plan = window.anvPdf.searches(question);
+    const results = [];
+    // Two at a time: the search server is small, and PubMed allows three requests a second.
+    for (let i = 0; i < plan.length; i += 2) {
+      const pair = plan.slice(i, i + 2);
+      typing.say(`Searching for ${pair.map((s) => (s.term ? s.term.iast : "your question")).join(" and ")}…`);
+      results.push(...await Promise.all(pair.map(async (search) => {
+        try { return { ...search, found: await fetchChat(search.q) }; }
+        catch (error) { console.warn("A search did not answer", error); return { ...search, found: null }; }
+      })));
+    }
+    const payload = joinFound(results);
+    payload.classical_refs.push(...window.anvPdf.passages(question));
+    payload.pdf = pdf.name;
+    payload.directions = directionsFrom(results);
+    window.__lastResearch = payload;
+    typing.say(plan.length ? foundLine({ ...payload, classical_refs: payload.classical_refs.filter((v) => !v.pdf) }) : `Reading ${pdf.name} for your question…`);
+    const reply = await fetchSummary(question, payload, { onStoppable: (cancel) => typing.stoppable(cancel) });
+    typing.remove();
+    clearSuggestions();
+    await appendAnswer(summaryText(reply) || "", { ...payload, ...(reply ? { model_status: reply.model_status } : {}) }, question);
+    scrollChatToEnd();
+  }
+
+  // Several searches as one list: the same verse or study is kept once, and every study gets a new number that its
+  // finding follows. The searches take turns, so one term cannot fill the list.
+  function joinFound(results, { studies = 6, verses = 5 } = {}) {
+    const out = { sources: [], findings: [], classical_refs: [], research_status: results.length && results.every((r) => !r.found) ? "unavailable" : undefined };
+    const seen = new Set();
+    const lists = results.map((r) => ({ studies: [...(r.found?.sources || [])], verses: [...(r.found?.classical_refs || [])], findings: r.found?.findings || [] }));
+    for (let round = 0; round < 12; round += 1) {
+      for (const list of lists) {
+        const at = round, study = list.studies[at], verse = list.verses[at];
+        const studyKey = study && String(study.pmid || study.doi || study.title || "").toLowerCase();
+        if (studyKey && out.sources.length < studies && !seen.has(studyKey)) {
+          seen.add(studyKey);
+          const number = out.sources.length + 1, old = Number.isInteger(study.number) ? study.number : at + 1;
+          out.sources.push({ ...study, number });
+          list.findings.filter((f) => f.source === old).forEach((f) => out.findings.push({ ...f, source: number }));
+        }
+        const verseKey = verse && `${verse.work} ${verse.reference}`;
+        if (verseKey && out.classical_refs.length < verses && !seen.has(verseKey)) { seen.add(verseKey); out.classical_refs.push(verse); }
+      }
+    }
+    return out;
+  }
+
+  // Directions for research, one per term searched, each stated from what its own search returned. "Not found" is said of
+  // this search only: it is a place to look, never a claim that no study exists.
+  function directionsFrom(results) {
+    return results.filter((r) => r.term && r.found).map(({ term, found }) => {
+      const studies = found.sources || [], verses = found.classical_refs || [];
+      const strong = studies.find((s) => /^(rct|meta_analysis|systematic_review)$/.test(s.study_type || "") || /randomi[sz]ed|systematic review|meta-analys/i.test(s.title || ""));
+      const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+      const basis = `${count(verses.length, "classical passage", "classical passages")} and ${count(studies.length, "study", "studies")} found, by this name or a near modern word.`;
+      const aside = found.search_stats?.studies_off_topic || 0;
+      let ask;
+      if (strong) ask = `A stronger study is already there (${strong.year || "year not given"}). Open question: does its result hold in another group or centre?`;
+      else if (studies.length) ask = "None of these is a randomised trial or a pooled review. Open question: would a controlled study show the same?";
+      else if (aside) ask = `${count(aside, "paper mentions", "papers mention")} it without being about it. Open question: what would a study on ${term.iast} itself measure?`;
+      else if (verses.length) ask = `The texts speak of it, and no study turned up here. Open question: how could ${term.iast} be defined and measured in people?`;
+      else ask = "Nothing turned up here. Try its other spellings before calling it a gap.";
+      return { term, text: `${basis} ${ask}` };
+    });
+  }
+
   async function submitChatQuestion(rawQuestion) {
+    const pdf = window.anvPdf?.attached();
     const question = cleanQuestion(rawQuestion);
     if (!question || chatPending) return;
+    const shown = pdf ? window.anvPdf.label(rawQuestion) || question : question;
 
     chatPending = true;
     drawerSendButton.disabled = true;
     drawerChatInput.disabled = true;
     drawerSuggestions.hidden = true;
-    appendChatMessage(question, "user");
+    appendChatMessage(shown, "user");
     drawerChatInput.value = "";
     drawerChatInput.style.height = "";
     const typingMessage = appendTypingIndicator();
-    const mentorMode = wantsMentor(question);
+    const mentorMode = pdf ? "" : wantsMentor(question);
     askedForTopic = false;
 
     if (mentorMode === "follow-up") {
       typingMessage.remove();
       try { await runMentorFollowUp(question); }
       finally {
+        chatPending = false;
+        drawerSendButton.disabled = false;
+        drawerChatInput.disabled = false;
+        drawerChatInput.focus();
+      }
+      return;
+    }
+
+    if (pdf) {
+      typingMessage.say("Reading the PDF…");
+      try {
+        const asked = await window.anvPdf.prepare(rawQuestion);
+        // What was read is shown first; the waiting message stays the last one.
+        chatThread.append(typingMessage);
+        if (asked) await answerFromPdf(asked, window.anvPdf.current(), typingMessage);
+        else typingMessage.remove();
+      }
+      catch (error) {
+        console.error("PDF answer failed", error);
+        typingMessage.remove();
+        appendChatMessage("The answer from the PDF did not arrive. The PDF is still attached: please send the question again.", "assistant");
+      } finally {
         chatPending = false;
         drawerSendButton.disabled = false;
         drawerChatInput.disabled = false;
@@ -1630,13 +1923,16 @@
         // One message for the whole answer: the moving dots stay until AyurParam answers (or gives up), then one
         // bubble shows AyurParam's answer on top and the verses and studies under it.
         typingMessage.say(foundLine(payload));
-        const reply = await fetchSummary(question, payload);
+        const reply = await fetchSummary(question, payload, {
+          // The unchecked draft is not shown: a wrong reference read for a few seconds is still read.
+          onStoppable: (cancel) => typingMessage.stoppable(cancel)
+        });
         const text = summaryText(reply);
         const found = (payload.sources || []).length || (payload.classical_refs || []).length;
         typingMessage.remove();
-        if (text || found) await appendAnswer(text || "", payload, question);
+        if ((text && !unknownWord(question, payload)) || found) await appendAnswer(text || "", payload, question);
         else {
-          appendChatMessage("Nothing was found for this. Try a simpler word or one of the questions below.", "assistant");
+          await appendDirection(question);
           showSuggestions(payload.suggestions);
         }
         scrollChatToEnd();
@@ -1656,8 +1952,8 @@
       const reply = await fetchSummary(question, { sources: [], findings: [], classical_refs: [] }).catch(() => null);
       const text = summaryText(reply);
       typingMessage.remove();
-      if (text) appendAnswer(text, { sources: [], classical_refs: [], research_status: "unavailable" }, question);
-      else appendChatMessage("I could not get a response right now. Please try again in a little while.", "error");
+      if (text) await appendAnswer(text, { sources: [], classical_refs: [], research_status: "unavailable" }, question);
+      else await appendDirection(question);
     } finally {
       chatPending = false;
       drawerSendButton.disabled = false;
@@ -1710,7 +2006,8 @@
       askAnswerDialog.close();
     } catch (error) {
       console.error("AyurParam search request failed", error);
-      askAnswerContent.textContent = "I could not get a response right now. Please try again in a little while.";
+      askAnswerContent.textContent = "The search did not answer this time. You can ask again in a minute, or use these searches now.";
+      lookNext(askAnswerContent, projectTitle(question));
       askAnswerDialog.classList.remove("is-loading");
     } finally {
       window.clearInterval(progressTimer);
@@ -1746,32 +2043,6 @@
   });
 
   sidebarScrim?.addEventListener("click", () => setSidebar(false));
-  signInClose?.addEventListener("click", () => setSignInModal(false));
-  continueAsGuest?.addEventListener("click", () => {
-    signInForm?.reset();
-    setSignInModal(false);
-  });
-  signInOverlay?.addEventListener("click", (event) => {
-    if (event.target === signInOverlay) setSignInModal(false);
-  });
-  signInForm?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (!signInForm.checkValidity()) {
-      signInForm.reportValidity();
-      return;
-    }
-
-    signInForm.reset();
-    setSignInModal(false);
-    showToast("Sign-in interface is ready. Connect an authentication backend to enable accounts.");
-  });
-  passwordToggle?.addEventListener("click", () => {
-    const showPassword = signInPassword.type === "password";
-    signInPassword.type = showPassword ? "text" : "password";
-    passwordToggle.textContent = showPassword ? "Hide" : "Show";
-    passwordToggle.setAttribute("aria-label", showPassword ? "Hide password" : "Show password");
-  });
-
   chatLauncher?.addEventListener("click", () => {
     const isOpen = document.body.classList.contains("chat-is-open");
     setChatDrawer(!isOpen, chatLauncher);
@@ -1845,14 +2116,40 @@
   document.querySelectorAll("[data-chat-prompt]").forEach((button) => {
     button.addEventListener("click", () => submitChatQuestion(button.dataset.chatPrompt));
   });
+  // A returning reader sees their own topics first; a new one keeps the three starting questions.
+  showSuggestions(window.anvPersonal?.ideas());
+
+  // For the PDF and personal files: ask in this chat, or say something in it.
+  window.anvChat = {
+    ask(question) { setChatDrawer(true); submitChatQuestion(question); },
+    note(text) { appendChatMessage(text, "assistant"); scrollChatToEnd(); },
+    pdfRead({ name, text, terms, refs, device, title }) {
+      const message = appendChatMessage(`Read from ${name}${title ? ` (${title.replace(/^T\d\s*/, "")})` : ""}.${device ? " This came from a scan, so some letters may be wrong: check the text below." : ""}`, "assistant");
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = "Text read from the PDF";
+      const body = document.createElement("div");
+      body.className = "drawer-pdftext";
+      body.textContent = text;
+      details.append(summary, body);
+      const lines = [];
+      if (terms.length) lines.push(["Will be searched: ", terms.map((t) => ({ label: t.iast }))]);
+      if (refs.length) lines.push(["References printed in it: ", refs]);
+      message.querySelector("p").after(...lines.map(([head, items]) => {
+        const p = document.createElement("p");
+        const strong = document.createElement("strong");
+        strong.textContent = head;
+        p.append(strong);
+        items.forEach((item, i) => p.append(i ? ", " : "", item.url ? anchorTo(item.url, item.label) : item.label));
+        return p;
+      }), details);
+      clearSuggestions();
+      scrollChatToEnd();
+    }
+  };
 
   window.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
-
-    if (document.body.classList.contains("signin-is-open")) {
-      setSignInModal(false);
-      return;
-    }
 
     if (document.body.classList.contains("chat-is-open")) {
       setChatDrawer(false);
@@ -1881,15 +2178,7 @@
     }
   });
 
-  document.querySelectorAll("[data-topic]").forEach((button) => {
-    button.addEventListener("click", () => {
-      document.querySelectorAll("[data-topic]").forEach((item) => item.classList.remove("is-active"));
-      button.classList.add("is-active");
-      setSidebar(false);
-      const areaName = button.querySelector("span")?.textContent.trim();
-      showToast(areaName ? `Focus area: ${areaName}` : "Focus area selected.");
-    });
-  });
+  document.querySelectorAll("[data-topic], [data-personal]").forEach((button) => button.addEventListener("click", () => setSidebar(false)));
 
   document.querySelectorAll("[data-open-tab]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -1899,26 +2188,8 @@
     });
   });
 
-  document.querySelectorAll("[data-scroll-to]").forEach((button) => {
-    button.addEventListener("click", () => {
-      activateTab("integrated");
-      const targetId = button.dataset.scrollTo;
-      window.setTimeout(() => {
-        document.querySelector(`#${targetId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 20);
-      setSidebar(false);
-    });
-  });
-
-  document.querySelectorAll("[data-toast]").forEach((button) => {
-    button.addEventListener("click", () => showToast(button.dataset.toast));
-  });
-
   activateTab("integrated");
   window.setTimeout(() => {
     window.requestAnimationFrame(() => document.body.classList.add("chat-launcher-ready"));
   }, 180);
-  window.setTimeout(() => {
-    if (!document.body.classList.contains("chat-is-open")) setSignInModal(true);
-  }, 900);
 })();

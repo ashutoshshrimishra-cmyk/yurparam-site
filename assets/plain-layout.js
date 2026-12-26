@@ -22,7 +22,7 @@
   var WRITING_NOTE = "AyurParam is writing a simple explanation…";
   // "Not medical advice" alone did not say the thing that matters: the sentence check rejected this text, so the
   // verses and studies on the page may not support it.
-  var UNCHECKED_NOTE = "(AyurParam wrote this. It could not be checked against the sources shown here, which may not "
+  var UNCHECKED_NOTE = "(General explanation. It could not be checked against the sources shown here, which may not "
     + "support what it says. Not medical advice.)";
   var MAX_REFS = 5, MAX_FINDINGS = 5, MAX_STUDIES = 8, MAX_GAPS = 3, MAX_LIMITS = 4;
 
@@ -222,6 +222,10 @@
   function gapRows(d) {
     var hasStudies = retrievedCount(d, "sources") > 0, hasVerses = retrievedCount(d, "classical_refs") > 0;
     if (!hasStudies && !hasVerses) return [];
+    var whole = W.__lastResearch || {};
+    var hasStrong = arr(d.sources).concat(arr(whole.sources)).some(function (s) {
+      return s && (/^(rct|meta_analysis|systematic_review)$/.test(str(s.study_type)) || /randomi[sz]ed|meta-analys|systematic review/i.test(str(s.title)));
+    });
     var raw = arr(d.gaps).map(function (g) { return { text: str(g), rule: null }; })
       .concat(arr(d.gap_candidates).map(function (c) { return { text: str(c && c.statement), rule: c || null }; }));
     var out = [];
@@ -234,6 +238,8 @@
           var about = GAP_WORDS[i][2];
           if (about === "classical" && hasVerses) return;
           if (about === "studies" && !hasStudies) return;
+          // Never "no randomised trial" above a list that holds one.
+          if (i === 0 && hasStrong) return;
           keep(GAP_WORDS[i][1], item.rule);
           return;
         }

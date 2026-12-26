@@ -1,6 +1,7 @@
 // GET /api/health: whether this deploy's research search and model are set up and answer. Shows no address or secret:
 // only yes/no, the HTTP status, how long it took and how many results a test search found.
 import { readChatConfig, readRagConfig } from "./chat.mjs";
+import { readGeminiModel } from "./upload.mjs";
 
 const on = (env, name, byDefault) => {
   const value = String(env[name] || "").trim();
@@ -70,6 +71,15 @@ export function createHealthHandler({ fetchImpl = globalThis.fetch, env = proces
       out.model.ms = Date.now() - started;
     } catch (error) {
       out.model = { problem: error.message };
+    }
+    out.pdf_reading = { key_set: Boolean(String(env.GEMINI_API_KEY || "").trim()), model: readGeminiModel(env) };
+    // Asks about the model only, which uses none of the reading quota: tells a wrong key or model name from a working one.
+    if (out.pdf_reading.key_set) {
+      try {
+        const reply = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${out.pdf_reading.model}`,
+          { headers: { "x-goog-api-key": String(env.GEMINI_API_KEY).trim() }, signal: AbortSignal.timeout(8000) });
+        out.pdf_reading.status = reply.status;
+      } catch { out.pdf_reading.status = "could not connect"; }
     }
     out.switches = {
       model_writes_answer: on(env, "AYURPARAM_MODEL_WRITES_ANSWER", false),

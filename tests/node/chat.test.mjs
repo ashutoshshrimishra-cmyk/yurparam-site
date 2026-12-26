@@ -5,6 +5,7 @@ import {
   DEFAULT_CHAT_API_URL,
   MAX_BODY_BYTES,
   createChatHandler,
+  createSummaryHandler,
   extractQuestion,
   parseGradioEvents,
   readChatConfig,
@@ -28,7 +29,12 @@ function fakeResponse() {
     },
     json(payload) {
       res.payload = payload;
-    }
+    },
+    body: "",
+    ended: false,
+    flushHeaders() {},
+    write(chunk) { res.body += String(chunk); },
+    end() { res.ended = true; }
   };
   return res;
 }
@@ -654,6 +660,98 @@ describe("chat handler, a PubMed study about another topic", () => {
     assert.equal(res.payload.sources.length, 0);
     assert.ok(gaps.some((g) => /study\(ies\) matched a word of the question/.test(g)),
       "the reader is told studies were found and set aside");
+  });
+});
+
+// Reads back what the handler wrote as server-sent events.
+const streamEvents = (body) => String(body).split("\n\n").filter(Boolean).map((frame) => ({
+  name: (frame.match(/^event: (.*)$/m) || [])[1],
+  data: JSON.parse((frame.match(/^data: (.*)$/m) || [])[1] || "null")
+}));
+
+describe("the answer can be read as it is written", () => {
+  const RESEARCH = { sources: [], findings: [], classical_refs: [{ work: "Carakasaṃhitā", reference: "Ca. Sū. 21.61", text: "yebhyo yadā hitā nidrā" }] };
+  const SUMMARY_ENV = { ...RAG_ENV, AYURPARAM_MODEL_WRITES_ANSWER: "1" };
+
+  // A Gradio function that yields sends its partial text as it goes. One that returns sends only the finished text.
+  const yielding = (parts) => async (origin) => ({
+    submit: (endpoint, payload) => (async function* () {
+      for (const text of parts) yield { type: "data", data: [text], endpoint, payload, origin };
+    })(),
+    // The same app asked without a stream answers in one piece, as every app does today.
+    predict: async () => ({ data: [parts[parts.length - 1]] })
+  });
+
+  const askSummary = async ({ gradio, body = {}, verified = true }) => {
+    const fetchImpl = async (url) => {
+      if (String(url).endsWith("/verify")) {
+        return { ok: true, status: 200, json: async () => (verified
+          ? { claims: [{ text: "Sleep is praised in the classical texts [1].", sources: [1] }], answer_label: "Checked against the retrieved passages" }
+          : { claims: [] }) };
+      }
+      throw new Error(`unexpected fetch: ${url}`);
+    };
+    return call(createSummaryHandler({ fetchImpl, connectGradio: gradio, env: SUMMARY_ENV, logger: silentLogger }),
+      { method: "POST", body: { question: "What does Ayurveda say about good sleep?", research: RESEARCH, ...body } });
+  };
+
+  it("sends the text as it grows, then says it is checking, then the checked answer", async () => {
+    const res = await askSummary({ gradio: yielding(["Sleep", "Sleep is praised", "Sleep is praised in the classical texts [1]."]), body: { stream: true } });
+    const events = streamEvents(res.body);
+    assert.deepEqual(events.map((e) => e.name), ["writing", "writing", "writing", "checking", "done"]);
+    assert.deepEqual(events.slice(0, 3).map((e) => e.data.text), ["Sleep", "Sleep is praised", "Sleep is praised in the classical texts [1]."]);
+    assert.equal(res.ended, true, "the stream is closed");
+  });
+
+  it("says of every streamed piece that it is not checked", async () => {
+    const res = await askSummary({ gradio: yielding(["Sleep", "Sleep is praised"]), body: { stream: true } });
+    for (const event of streamEvents(res.body).filter((e) => e.name === "writing")) {
+      assert.equal(event.data.unchecked, true, "nothing streamed may be taken for a checked answer");
+    }
+  });
+
+  it("the done event carries the answer the page keeps", async () => {
+    const res = await askSummary({ gradio: yielding(["Sleep is praised in the classical texts [1]."]), body: { stream: true } });
+    const done = streamEvents(res.body).find((e) => e.name === "done");
+    assert.ok(done, "a done event is always sent");
+    assert.equal(done.data.model_status, "working");
+    assert.match(done.data.answer, /Sleep is praised/);
+  });
+
+  it("the check can still drop what was streamed, and the done event says so", async () => {
+    const res = await askSummary({ gradio: yielding(["Sleep cures every disease."]), body: { stream: true }, verified: false });
+    const events = streamEvents(res.body);
+    assert.ok(events.some((e) => e.name === "writing"), "it was streamed");
+    const done = events.find((e) => e.name === "done");
+    assert.equal(done.data.model_status, "unchecked", "and then not kept");
+  });
+
+  it("is sent as one JSON reply when the stream was not asked for", async () => {
+    const res = await askSummary({ gradio: yielding(["Sleep is praised in the classical texts [1]."]) });
+    assert.equal(res.body, "", "nothing is streamed");
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.payload.model_status, "working");
+  });
+
+  it("works with a model that cannot stream, by sending the finished text once", async () => {
+    // A Gradio app that returns instead of yielding has no submit for us to iterate; predict still answers.
+    const res = await askSummary({ gradio: fakeGradio({ answer: "Sleep is praised in the classical texts [1]." }), body: { stream: true } });
+    const events = streamEvents(res.body);
+    assert.deepEqual(events.map((e) => e.name), ["done"], "no partial text to show, so none is claimed");
+    assert.equal(events[0].data.model_status, "working");
+  });
+
+  it("still ends the stream when the model fails", async () => {
+    const res = await askSummary({ gradio: async () => { throw new Error("the Space is down"); }, body: { stream: true } });
+    const done = streamEvents(res.body).find((e) => e.name === "done");
+    assert.ok(done, "a done event is sent even on failure");
+    assert.equal(res.ended, true);
+  });
+
+  it("asks a proxy not to hold the events back", async () => {
+    const res = await askSummary({ gradio: yielding(["Sleep"]), body: { stream: true } });
+    assert.match(res.headers["content-type"], /text\/event-stream/);
+    assert.equal(res.headers["x-accel-buffering"], "no");
   });
 });
 

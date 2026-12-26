@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { abstractsFromXml, pubmedQuery, pubmedTerms, searchPubmed, studiesFromSummary } from "../../api/pubmed.mjs";
+import { abstractsFromXml, findingText, gapsFromStudies, pubmedQuery, pubmedTerms, searchPubmed, studiesFromSummary } from "../../api/pubmed.mjs";
 
 // TEST DATA only: shaped like NCBI E-utilities answers (esearch/esummary JSON, efetch XML).
 const SUMMARY = { result: { uids: ["111", "222"],
@@ -68,5 +68,38 @@ describe("the reader's plural does not decide which papers exist", () => {
 
   it("keeps a phrase as a phrase", () => {
     assert.match(pubmedQuery(["wake time"]), /^\("wake time"\[tiab\]\) AND/);
+  });
+});
+
+describe("a finding is what the study concluded, in whole sentences", () => {
+  it("takes the conclusion, or the last sentences when nothing is labelled", () => {
+    assert.equal(findingText([{ label: "BACKGROUND", text: "TEST is common." }, { label: "CONCLUSION", text: "TEST helped 5 of 10." }]), "TEST helped 5 of 10.");
+    const plain = findingText([{ label: "", text: `${"Background sentence here. ".repeat(40)}The score fell in both groups.` }]);
+    assert.ok(plain.endsWith("The score fell in both groups.") && plain.startsWith("Background") && plain.length <= 500);
+  });
+  it("never says there is no trial when one is in the list", () => {
+    assert.deepEqual(gapsFromStudies([{ study_type: null }]).length, 1);
+    assert.match(gapsFromStudies([{ study_type: "rct" }, {}])[0], /^Only 1 of the 2/);
+    assert.deepEqual(gapsFromStudies([{ study_type: "rct" }, { study_type: "meta_analysis" }]), []);
+  });
+  it("reads a randomised trial from its title when PubMed gives no type", () => {
+    const [s] = studiesFromSummary({ result: { 9: { uid: "9", title: "TEST an open labeled randomized comparative clinical trial", pubtype: ["Journal Article"] } } }, ["9"]);
+    assert.equal(s.study_type, "rct");
+  });
+});
+
+describe("papers with the topic in their title come first", () => {
+  it("asks the wider search only when they are few", async () => {
+    const asked = [];
+    const run = (titled) => searchPubmed("mandagni", { topicQuery: "WIDE", titleQuery: "TITLE", logger: { warn() {} }, fetchImpl: async (url) => {
+      const u = decodeURIComponent(url);
+      if (u.includes("esearch")) { asked.push(u.split("term=")[1]); return { ok: true, json: async () => ({ esearchresult: { idlist: u.includes("TITLE") ? titled : ["222"] } }) }; }
+      return u.includes("esummary") ? { ok: true, json: async () => SUMMARY } : { ok: true, text: async () => XML };
+    } });
+    assert.deepEqual((await run(["111"])).studies.map((s) => s.pmid), ["111", "222"]);
+    assert.deepEqual(asked, ["TITLE", "WIDE"]);
+    asked.length = 0;
+    await run(["111", "222", "333"]);
+    assert.deepEqual(asked, ["TITLE"]);
   });
 });

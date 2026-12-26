@@ -126,6 +126,40 @@ describe("the chips under an answer belong to that answer", () => {
   });
 });
 
+describe("what is shown while the answer is being written", () => {
+  it("is labelled as unchecked, and says it may get shorter", () => {
+    const at = SRC.indexOf("const WRITING_NOTE");
+    assert.notEqual(at, -1, "assets/explore.js should carry the note shown over a streamed answer");
+    const note = SRC.slice(at, SRC.indexOf(";", SRC.indexOf("taken out", at)));
+    assert.match(note, /not checked yet/i, "it must not read as a checked answer");
+    assert.match(note, /removed|taken out/i, "and must say what the check can do to it");
+  });
+
+  it("is replaced, never kept, when the reader stops it", () => {
+    assert.match(SRC, /if \(reply\.model_status === "stopped"\) return "";/,
+      "a stopped answer shows nothing written, since nothing was checked");
+    assert.match(SRC, /STOPPED_ANSWER_NOTE/, "and says why");
+    const note = SRC.slice(SRC.indexOf("const STOPPED_ANSWER_NOTE"), SRC.indexOf("const UNCHECKED_ANSWER_NOTE"));
+    assert.match(note, /before it could be checked/i);
+  });
+
+  it("can be stopped while it is being written", () => {
+    assert.match(SRC, /message\.stoppable = \(cancel\)/, "the bubble offers a Stop");
+    assert.match(SRC, /onStoppable: \(cancel\) => typingMessage\.stoppable\(cancel\)/, "wired to the request");
+    assert.match(SRC, /hooks\.onStoppable\?\.\(\(\) => \{ stopped = true; stop\.abort\(\); \}\)/, "which aborts it");
+  });
+
+  it("asks for a stream only when it can show one", () => {
+    assert.match(SRC, /stream: hooks\.onWriting \? true : undefined/,
+      "a caller with nowhere to show partial text gets the plain JSON reply");
+  });
+
+  it("says when a reference was taken out of the answer", () => {
+    assert.match(SRC, /if \(payload && payload\.citation_note\) label\(payload\.citation_note/,
+      "the note about a removed reference is shown with the answer it was removed from");
+  });
+});
+
 describe("a verse's English rendering is shown as what it is", () => {
   it("goes under the verse, never in place of it, with the model and the date said", () => {
     const at = SRC.indexOf("if (item.rendering)");

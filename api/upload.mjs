@@ -5,10 +5,12 @@
 // then AyurParam writes the answer or a clearly labelled PDF-only fallback.
 
 import { analyseSanskrit, analyseSanskritWithVidyut } from "./sanskrit_check.mjs";
+import { termsInText } from "./terms.mjs";
 import { TEMPLATES, mergeKeywords, templateById } from "./upload_templates.mjs";
 
 export const MAX_PDF_BYTES = 4 * 1024 * 1024;
 export const MAX_BODY_BYTES = Math.floor(4.5 * 1024 * 1024);
+export const FALLBACK_GEMINI_MODEL = "gemini-flash-lite-latest";
 export const DEFAULT_GEMINI_MODEL = "gemini-3.6-flash";
 
 export function readGeminiModel(env = process.env) {
@@ -116,7 +118,7 @@ export async function callGemini({ pdf, prompt, apiKey, fetchImpl, model = readG
   const local = await runLocalOcr(pdf, logger);
   if (local) return local;
   logger.info?.(`OCR Gemini model used: ${model}`);
-  const timeoutMs = Number(process.env.GEMINI_TIMEOUT_MS) || 90000;
+  const timeoutMs = Math.min(Number(process.env.GEMINI_TIMEOUT_MS) || 52000, 55000)   /* the function itself ends at 60 s */;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response;
@@ -165,6 +167,8 @@ export async function callGemini({ pdf, prompt, apiKey, fetchImpl, model = readG
     logger.error?.(`OCR Gemini HTTP ${response.status}: ${String(message).slice(0, 300)}`);
     const error = new Error("The OCR service could not read that PDF.");
     error.statusCode = 502;
+    // Why, in one word and without the service's own text: the page then reads the PDF itself.
+    error.reason = response.status === 429 ? "quota" : /api key|permission|unauthori[sz]ed|credential/i.test(message) || [401, 403].includes(response.status) ? "key" : response.status >= 500 ? "busy" : `http_${response.status}`;
     throw error;
   }
   const payload = await response.json();
@@ -216,6 +220,14 @@ export function createUploadHandler({
       res.status(413).json({ error: "The upload is larger than 4.5 MB." });
       return;
     }
+    // Text the browser has read itself: only its topics are wanted.
+    if (/application\/json/i.test(req.headers?.["content-type"] || "")) {
+      let text = "";
+      try { text = JSON.parse(raw.toString("utf8")).text; } catch { /* answered below */ }
+      if (typeof text !== "string" || !text.trim()) { res.status(400).json({ error: "No text was sent." }); return; }
+      res.status(200).json({ search_terms: termsInText(text.slice(0, 60_000)) });
+      return;
+    }
     let parts;
     try {
       parts = parseMultipart(raw, req.headers?.["content-type"] || req.headers?.get?.("content-type") || "");
@@ -253,7 +265,15 @@ export function createUploadHandler({
     const model = readGeminiModel(env);
     let ocrOutput;
     try {
-      ocrOutput = await callGemini({ pdf: file.body, prompt, apiKey, fetchImpl, model, logger });
+      try {
+        ocrOutput = await callGemini({ pdf: file.body, prompt, apiKey, fetchImpl, model, logger });
+      } catch (error) {
+        // Over its limit or busy: the lighter model has a limit of its own. Nothing else is worth a second try.
+        if (error.reason !== "quota" && error.reason !== "busy") throw error;
+        logger.warn?.(`OCR model ${model}: ${error.reason}; trying ${FALLBACK_GEMINI_MODEL}`);
+        try { ocrOutput = await callGemini({ pdf: file.body, prompt, apiKey, fetchImpl, model: FALLBACK_GEMINI_MODEL, logger }); }
+        catch { throw error; }
+      }
     } catch (error) {
       if (error.code === "GEMINI_MODEL_NOT_FOUND") {
         logger.error?.(error.message);
@@ -261,7 +281,8 @@ export function createUploadHandler({
         return;
       }
       res.status(error.statusCode || 502).json({
-        error: error.statusCode ? error.message : "The OCR service could not read that PDF."
+        error: error.statusCode ? error.message : "The OCR service could not read that PDF.",
+        ...(error.reason ? { reason: error.reason } : {})
       });
       return;
     }
