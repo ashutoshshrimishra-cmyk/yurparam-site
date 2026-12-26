@@ -1143,7 +1143,7 @@
     const step1 = mentorSection(bubble, "Step 1: The Ayurvedic concept");
     let verseItems = [];
     if (research.classical_refs.length) {
-      if (research.verse_summary) lead(step1, research.verse_summary);
+      if (research.verse_summary) lead(step1, research.verse_summary.replace(/^The \d+ classical verses?\b/, `The ${research.classical_refs.length} classical verse${research.classical_refs.length === 1 ? "" : "s"}`));
       verseItems = verseList(step1, research, studies.length);
     } else {
       lead(step1, "Our search found no classical verse for this topic, so no classical reference is given.");
