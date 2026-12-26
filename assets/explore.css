@@ -3000,6 +3000,14 @@ body.chat-resizing .chat-drawer { transition: none !important; }
 .drawer-answer-question { margin: 0 0 8px !important; }
 .drawer-answer-label { margin: 14px 0 2px !important; font-weight: 800; font-size: 16px !important; color: #0f3d38; }
 /* Said when the sentence check rejected the answer: it has to read as a caution, not as more of the answer. */
+/* The answer as it is being written: readable, but visibly provisional until the check replaces it. */
+.drawer-writing { margin: 2px 0 0 !important; color: #374151; }
+.drawer-writing-note { margin: 8px 0 2px !important; color: #92400e; font-size: 12px !important; font-style: italic; }
+.drawer-stop { margin-top: 8px; padding: 4px 12px; border: 1px solid #d1d5db; border-radius: 999px; background: #fff;
+  color: #374151; font: inherit; font-size: 13px; cursor: pointer; }
+.drawer-stop:hover:not(:disabled) { background: #f3f4f6; }
+.drawer-stop:disabled { opacity: .6; cursor: default; }
+
 .drawer-unchecked {
   margin: 2px 0 10px !important;
   padding: 8px 10px;

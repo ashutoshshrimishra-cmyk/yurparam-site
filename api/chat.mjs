@@ -550,13 +550,33 @@ export function tidyModelText(text, { maxSentences = 6 } = {}) {
 // ChatInterface does not list the history State in its API description.
 export const chatArgs = (message) => [message, []];
 
+// One endpoint, asked so that the text can be shown as it is written. A Gradio function that YIELDS sends its partial
+// text as it goes; one that RETURNS sends only the finished text. Both end with the whole answer, so the same code
+// serves either -- a returning app simply shows one jump instead of many. Without onText nothing changes: the plain
+// predict() call is made, exactly as before.
+async function predictOne(client, name, args, onText) {
+  if (typeof onText !== "function" || typeof client?.submit !== "function") return client.predict(name, args);
+  let last;
+  let failed;
+  for await (const event of client.submit(name, args)) {
+    if (event?.type === "status" && event?.stage === "error") failed = event?.message || "the model reported an error";
+    const partial = event?.data?.[0];
+    if (typeof partial === "string") {
+      last = event;
+      if (partial.trim()) onText(partial);
+    }
+  }
+  if (last) return last;
+  throw new Error(failed || "the model sent no answer");
+}
+
 const NO_ENDPOINT = /no endpoint matching/i;
-async function predictAny(client, message, question, sources) {
+async function predictAny(client, message, question, sources, onText) {
   const tries = [["/chat", chatArgs(message)], ["/research", { question, sources }], ["/predict", { question, sources }]];
   let last;
   for (const [name, args] of tries) {
     try {
-      return await client.predict(name, args);
+      return await predictOne(client, name, args, onText);
     } catch (error) {
       if (!NO_ENDPOINT.test(error?.message || "")) throw error;
       last = error;
@@ -568,7 +588,7 @@ async function predictAny(client, message, question, sources) {
   if (!found) throw last;
   const value = { question, sources, message, query: question, prompt: message, text: message, context: sources };
   const args = Object.fromEntries(found.params.map((param, index) => [param, value[param] ?? (index === 0 ? question : sources)]));
-  return client.predict(found.name, args);
+  return predictOne(client, found.name, args, onText);
 }
 
 async function findEndpoint(client) {
@@ -605,7 +625,7 @@ export async function callModelMessage(message, env, connectGradio, timeoutMs) {
 
 // One call to the AyurParam Space. The Space exposes the Gradio endpoint /chat (a single `message`); /research
 // (question + sources) is tried only if a Space reports no /chat. The HF token goes to *.hf.space only.
-async function callResearchModel(question, sources, env, connectGradio, timeoutMs) {
+async function callResearchModel(question, sources, env, connectGradio, timeoutMs, onText) {
   const config = readChatConfig(env);
   const hfToken = new URL(config.apiUrl).hostname.endsWith(".hf.space") ? (env.HF_TOKEN || "").trim() : "";
   const options = hfToken ? { token: hfToken, hf_token: hfToken } : {};
@@ -613,7 +633,7 @@ async function callResearchModel(question, sources, env, connectGradio, timeoutM
   try {
     const work = (async () => {
       const client = await connectGradio(new URL(config.apiUrl).origin, options);
-      const raw = (await predictAny(client, researchMessage(question, sources), question, sources))?.data?.[0];
+      const raw = (await predictAny(client, researchMessage(question, sources), question, sources, onText))?.data?.[0];
       return typeof raw === "string" ? tidyModelText(raw, { maxSentences: wantsDepth(question) ? 12 : 6 }) : raw;
     })();
     work.catch(() => {}); // a late failure after the deadline must not become an unhandled rejection
@@ -741,14 +761,14 @@ const withNotice = (result, notice, status) => ({
 // evidence is shown with a plain line saying why. A busy model is asked once more when there is time; if it still does not
 // answer, a short plain answer built from the sources replaces the long retrieval text. With nothing retrieved, the model
 // explains the term as labelled background. Never throws.
-async function askModelWithRetry(question, sourcesText, env, connectGradio, logger, left) {
+async function askModelWithRetry(question, sourcesText, env, connectGradio, logger, left, onText) {
   let lastError;
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     const room = left() - 4000;   // keep time for the sentence check
     if (room < 3000) break;
     if (attempt === 2 && room < 8000) break;
     try {
-      const written = await callResearchModel(question, sourcesText, env, connectGradio, Math.min(modelTimeoutMs(env), room));
+      const written = await callResearchModel(question, sourcesText, env, connectGradio, Math.min(modelTimeoutMs(env), room), onText);
       if (typeof written !== "string" || !written.trim()) throw new Error("the model returned no text");
       if (written.trim().split(/\s+/).length < 3) throw new Error("the model returned too little text to be an answer");
       return written.trim();
@@ -763,30 +783,30 @@ async function askModelWithRetry(question, sourcesText, env, connectGradio, logg
 
 const busy = (result) => ({ ...result, model_status: "not_working", answer: `${MODEL_NO_RESPONSE_LINE}\n\n${plainAnswer(result)}`.trim() });
 
-async function writeAnswerFromSources(question, result, rag, fetchImpl, env, connectGradio, logger, left) {
+async function writeAnswerFromSources(question, result, rag, fetchImpl, env, connectGradio, logger, left, onText) {
   const passages = numberedPassages(result, { maxChars: wantsDepth(question) ? 4500 : 3000 });
   if (!passages.items.length) {
     const nothing = { ...result, suggestions: SUGGESTED_QUESTIONS };
     if (!switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER") || result.emergency) return nothing;
-    const written = await askModelWithRetry(explainQuestion(question), "", env, connectGradio, logger, left);
+    const written = await askModelWithRetry(explainQuestion(question), "", env, connectGradio, logger, left, onText);
     if (!written) return { ...nothing, model_status: "not_working", answer: `${MODEL_NO_RESPONSE_LINE}\n\nNot found. Try one of the suggested questions.` };
     // Nothing was retrieved, so every chapter and verse number here is the model's own. Asked for ṣaṭkriyākāla it
     // answered "Carakasaṃhitā Cikitsāsthāna 15.10-11", which is grahaṇī: a reader who knows the texts checks it, finds
     // it wrong, and stops trusting the page. A reference goes only where a retrieved passage carries it.
     const own = withoutInventedCitations(written, []);
     return { ...nothing, mode: "model", answer_label: EXPLAIN_LABEL, answer: own.text.slice(0, 4000), model_status: "working",
-      ...(own.removed.length ? { gaps: [...(nothing.gaps || []), citationNote(own.removed)] } : {}) };
+      ...(own.removed.length ? { gaps: [...(nothing.gaps || []), citationNote(own.removed)], citation_note: citationNote(own.removed) } : {}) };
   }
   if (!switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER")) return result;
   if (result.emergency || result.mode === "grounded_answer") return result;   // emergency text is fixed; the RAG side already checked its own
-  const model = await askModelWithRetry(question, passages.text, env, connectGradio, logger, left);
+  const model = await askModelWithRetry(question, passages.text, env, connectGradio, logger, left, onText);
   if (!model) return busy(result);
   // Before the sentence check, so what is checked is what the reader will see.
   const cleaned = withoutInventedCitations(model, result.classical_refs);
   const written = cleaned.text;
   if (cleaned.removed.length) {
     logger.info?.(`AyurParam named ${cleaned.removed.length} reference(s) the search did not retrieve: ${cleaned.removed.join("; ")}`);
-    result = { ...result, gaps: [...(result.gaps || []), citationNote(cleaned.removed)] };
+    result = { ...result, gaps: [...(result.gaps || []), citationNote(cleaned.removed)], citation_note: citationNote(cleaned.removed) };
   }
   try {
     const checked = acceptedClaims(
@@ -816,6 +836,28 @@ function isTimeout(error) {
 
 function send(res, statusCode, payload) {
   res.status(statusCode).json(payload);
+}
+
+// A page asks for the answer as it is written by saying so in the body. Asked any other way, the reply is the single
+// JSON object it has always been, so nothing that does not ask for a stream can be broken by one.
+export const wantsStream = (req) => req?.body?.stream === true || req?.body?.stream === "1";
+
+// Server-sent events, one JSON object per event. X-Accel-Buffering: no stops a proxy from holding the events back
+// until the response ends, which would defeat the whole point.
+export function openStream(res) {
+  res.statusCode = 200;
+  res.setHeader?.("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader?.("Cache-Control", "no-cache, no-transform");
+  res.setHeader?.("Connection", "keep-alive");
+  res.setHeader?.("X-Accel-Buffering", "no");
+  res.flushHeaders?.();
+  return {
+    send(event, data) {
+      res.write?.(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      res.flush?.();
+    },
+    end() { res.end?.(); }
+  };
 }
 
 export function createChatHandler({
@@ -1115,12 +1157,35 @@ export function createSummaryHandler({ fetchImpl = globalThis.fetch, env = proce
     // The model may use most of this request: 48 s unless AYURPARAM_MODEL_TIMEOUT_MS says otherwise.
     const modelEnv = String(env.AYURPARAM_MODEL_TIMEOUT_MS || "").trim() ? env : { ...env, AYURPARAM_MODEL_TIMEOUT_MS: String(SUMMARY_MODEL_TIMEOUT_MS) };
     const asked = withProfile(withGlossary(input.greeted ? greetingQuestion(input.question) : input.question, input.question), extractProfile(req.body));
-    try {
-      const out = await writeAnswerFromSources(asked, input.result, rag, fetchImpl, modelEnv, connectGradio, logger, left);
-      const keep = ["mode", "answer", "answer_label", "grounded_claims", "model_status", "model_text"];
+    const keep = ["mode", "answer", "answer_label", "grounded_claims", "model_status", "model_text", "citation_note"];
+    const finish = (out) => {
       const reply = Object.fromEntries(keep.filter((key) => out[key] !== undefined).map((key) => [key, out[key]]));
       if (!reply.model_status) reply.model_status = out === input.result ? "off" : "working";
-      send(res, 200, reply);
+      return reply;
+    };
+
+    // The answer as it is written. The page shows it at once, under a label saying it is not checked yet, and replaces
+    // it with the checked answer when the check has run -- which may drop sentences the check could not support, and
+    // takes out any reference the search did not retrieve. Nothing streamed here is a checked answer.
+    if (wantsStream(req)) {
+      const stream = openStream(res);
+      let sent = 0;
+      try {
+        const out = await writeAnswerFromSources(asked, input.result, rag, fetchImpl, modelEnv, connectGradio, logger, left,
+          (text) => { sent += 1; stream.send("writing", { text, unchecked: true }); });
+        if (sent) stream.send("checking", {});
+        stream.send("done", finish(out));
+      } catch (error) {
+        logger.error("AyurParam summary failed:", error?.message ?? String(error));
+        stream.send("done", { model_status: "not_working" });
+      }
+      stream.end();
+      return;
+    }
+
+    try {
+      const out = await writeAnswerFromSources(asked, input.result, rag, fetchImpl, modelEnv, connectGradio, logger, left);
+      send(res, 200, finish(out));
     } catch (error) {
       logger.error("AyurParam summary failed:", error?.message ?? String(error));
       send(res, 200, { model_status: "not_working" });

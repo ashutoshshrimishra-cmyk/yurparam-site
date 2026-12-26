@@ -341,6 +341,11 @@
   // api/chat.mjs runs AyurParam's answer past the sentence check and, when no sentence matches the retrieved passages,
   // it withholds the text into model_text and writes MODEL_UNCHECKED_LINE into answer. This panel showed model_text and
   // dropped that warning, so an answer the check had rejected was read as though the verses below supported it.
+  const WRITING_NOTE = "Being written now, and not checked yet. Sentences the check cannot support are removed, and any "
+    + "classical reference the search did not retrieve is taken out, so what settles here may be shorter than this.";
+  const STOPPED_ANSWER_NOTE = "You stopped the answer before it could be checked, so it is not shown. The verses and "
+    + "studies that were found are below.";
+
   const UNCHECKED_ANSWER_NOTE =
     "AyurParam wrote this answer, and it could not be checked against the verses and studies listed below. "
     + "Those references may not support what it says.";
@@ -580,6 +585,10 @@
     // A chat answer: no "Question:" or "Answer:" labels (the question is already in the user's own bubble).
     // The caution goes first, so it is read before the answer it is about rather than after it.
     if (payload && payload.model_status === "unchecked") label(UNCHECKED_ANSWER_NOTE, "drawer-unchecked");
+    // Stopped while it was being written: nothing was checked, so nothing written is shown and the reason is given.
+    else if (payload && payload.model_status === "stopped") label(STOPPED_ANSWER_NOTE, "drawer-unchecked");
+    // A classical reference the search did not retrieve was taken out of the answer: say so where the answer is.
+    if (payload && payload.citation_note) label(payload.citation_note, "drawer-unchecked");
 
     // With no verse and no study nothing may be called "according to Ayurveda": the caution comes first.
     const unsourced = !verses.length && !studies.length && !searchDown && question;
@@ -1493,6 +1502,38 @@
     message.append(bubble);
     chatThread.append(message);
     message.say = (words) => { status.textContent = words; followWriting(); };
+    // The answer as it is written. It is NOT a checked answer, and the note above it says so: the check may drop
+    // sentences it cannot support, and PR-27's reader takes out any reference the search did not retrieve. Whatever
+    // is shown here is replaced by the checked answer when the check has run.
+    let draft;
+    message.writing = (text) => {
+      if (!draft) {
+        const note = document.createElement("p");
+        note.className = "drawer-writing-note";
+        note.textContent = WRITING_NOTE;
+        draft = document.createElement("p");
+        draft.className = "drawer-writing";
+        bubble.append(note, draft);
+        status.textContent = "AyurParam is writing…";
+      }
+      draft.textContent = text;
+      followWriting();
+    };
+    message.checking = () => {
+      status.textContent = "Checking what it wrote against the verses and studies…";
+      followWriting();
+    };
+    // A Stop while it is being written. Stopping leaves no checked answer, so the page falls back to the retrieved
+    // verses and studies and says why.
+    message.stoppable = (cancel) => {
+      if (message.querySelector(".drawer-stop")) return;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "drawer-stop";
+      button.textContent = "Stop";
+      button.addEventListener("click", () => { button.disabled = true; button.textContent = "Stopping…"; cancel(); });
+      bubble.append(button);
+    };
     scrollChatToEnd();
     return message;
   }
@@ -1589,27 +1630,62 @@
 
   // AyurParam writes the answer in a second request, so the model has a whole request's time. Asked once more after a
   // short wait if it was busy (a cold start). Resolves to the reply, or null when there is no usable answer.
-  async function fetchSummary(question, payload) {
+  // Reads the answer as the server writes it: one JSON object per server-sent event. "writing" carries the text so far
+  // (not checked), "checking" says the check has started, "done" carries the reply the page keeps. A server that does
+  // not stream answers with plain JSON instead, and this is never reached.
+  async function readStream(response, hooks) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let done = null;
+    for (;;) {
+      const { value, done: finished } = await reader.read();
+      if (finished) break;
+      buffer += decoder.decode(value, { stream: true });
+      let at;
+      while ((at = buffer.indexOf("\n\n")) !== -1) {
+        const frame = buffer.slice(0, at);
+        buffer = buffer.slice(at + 2);
+        const name = (frame.match(/^event: (.*)$/m) || [])[1];
+        const line = (frame.match(/^data: (.*)$/m) || [])[1];
+        if (!line) continue;
+        let data;
+        try { data = JSON.parse(line); } catch { continue; }
+        if (name === "writing" && typeof data.text === "string") hooks.onWriting?.(data.text);
+        else if (name === "checking") hooks.onChecking?.();
+        else if (name === "done") done = data;
+      }
+    }
+    return done;
+  }
+
+  async function fetchSummary(question, payload, hooks = {}) {
     const research = { sources: payload.sources || [], findings: payload.findings || [], classical_refs: payload.classical_refs || [] };
+    let stopped = false;
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       const started = Date.now();
       const stop = new AbortController();
       const timer = window.setTimeout(() => stop.abort(), 58000);
+      // The reader can stop it while it is being written; a stop is not retried.
+      hooks.onStoppable?.(() => { stopped = true; stop.abort(); });
       try {
         const response = await fetch("/api/summary", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question, research }),
+          body: JSON.stringify({ question, research, stream: hooks.onWriting ? true : undefined }),
           signal: stop.signal
         });
-        const reply = response.ok ? await response.json() : null;
+        const streamed = response.ok && /text\/event-stream/i.test(response.headers.get("content-type") || "");
+        const reply = response.ok ? (streamed ? await readStream(response, hooks) : await response.json()) : null;
         if (reply && (reply.model_status === "working" || (reply.model_status === "unchecked" && reply.model_text))) return reply;
         if (reply && reply.model_status === "off") return null;
       } catch (error) {
+        if (stopped) return { model_status: "stopped" };
         console.warn("AyurParam summary request failed", error);
       } finally {
         window.clearTimeout(timer);
       }
+      if (stopped) return { model_status: "stopped" };
       // Asked once more only after a quick failure (a model that was just starting); a long wait is not repeated.
       if (attempt === 1 && Date.now() - started < 20000) await new Promise((resolve) => window.setTimeout(resolve, 5000));
       else break;
@@ -1630,6 +1706,7 @@
     // The chat's own footer already says it is not for medical decisions, so no disclaimer line per answer. Source numbers
     // like [1] stay: the chat turns them into links to the same verse or study listed under the answer.
     const clean = (t) => String(t || "").replace(/\s*Not medical advice\.?/gi, "").replace(/\s*General background[^.]*\.?/gi, "").trim();
+    if (reply.model_status === "stopped") return "";          // stopped before the check: nothing written is shown
     if (reply.model_status === "working" && reply.answer) {
       return clean(reply.answer);
     }
@@ -1718,7 +1795,11 @@
         // One message for the whole answer: the moving dots stay until AyurParam answers (or gives up), then one
         // bubble shows AyurParam's answer on top and the verses and studies under it.
         typingMessage.say(foundLine(payload));
-        const reply = await fetchSummary(question, payload);
+        const reply = await fetchSummary(question, payload, {
+          onWriting: (text) => typingMessage.writing(text),
+          onChecking: () => typingMessage.checking(),
+          onStoppable: (cancel) => typingMessage.stoppable(cancel)
+        });
         const text = summaryText(reply);
         const found = (payload.sources || []).length || (payload.classical_refs || []).length;
         typingMessage.remove();
