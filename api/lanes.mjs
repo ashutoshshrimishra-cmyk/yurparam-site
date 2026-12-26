@@ -4,6 +4,8 @@
 // (api/chat.mjs), so questions that already return both lanes stay as fast as before.
 
 // English / romanised word → IAST search terms for the classical index. Fixed list, not a model output.
+import { termsIn } from "./terms.mjs";
+
 export const IAST_HINTS = {
   ashwagandha: "aśvagandhā", turmeric: "haridrā", curcumin: "haridrā", triphala: "triphalā",
   vaman: "vamana", vamana: "vamana", virechan: "virecana", virechana: "virecana",
@@ -73,6 +75,14 @@ const CHAPTER_TOPICS = [{
   chapters: /^(?:AH\.? ?Su\.? ?2\.|Su\.? ?Ci\.? ?24\.|Ca\.? ?Su\.? ?5\.)/i,
   names: /dinacar/,
   pubmed: '(dinacharya[tiab] OR dinacarya[tiab] OR (ayurved*[tiab] AND (abhyanga[ti] OR "oil pulling"[ti] OR gandusha[ti] OR "tongue scraping"[ti] OR "tooth brushing"[ti] OR "daily routine"[ti]))) AND english[la] AND hasabstract'
+}, {
+  // Ritucharya: Aṣṭāṅgahṛdaya Sū. 3, Caraka Sū. 6, Suśruta Sū. 6 and Utt. 64.
+  asks: /\br[iu]?tuc[h]?ar[iy]\w*|\bseasonal (?:routine|regimen)\b|ऋतुचर्या/i,
+  queries: ["śiśiro vasantaś ca grīṣmo varṣāḥ śarad himāḥ ṛtavaḥ", "balinaḥ śītasaṃrodhād hemante prabalo 'nalaḥ",
+    "kaphaś cito hi śiśire vasante 'rkāṃśutāpitaḥ", "grīṣme varṣāsu ādānaglānavapuṣām agniḥ"],
+  chapters: /^(?:AH\.? ?Su\.? ?3\.|Ca\.? ?Su\.? ?6\.|Su\.? ?Su\.? ?6\.|Su\.? ?U(?:tt)?\.? ?64\.)/i,
+  names: /rtucar/,
+  pubmed: '(ritucharya[tiab] OR ritucarya[tiab] OR rutucharya[tiab] OR (ayurved*[tiab] AND ("seasonal regimen"[tiab] OR season*[ti]))) AND english[la] AND hasabstract'
 }];
 export function chapterTopic(question) {
   const text = String(question || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -126,7 +136,7 @@ function hintKeys(question) {
 
 // IAST terms for the English words of a question (up to 8, space separated). Same result shape as before: a string.
 export function iastHints(question) {
-  const out = [];
+  const out = termsIn(question).flatMap((term) => term.iast);
   for (const key of hintKeys(question)) {
     for (const term of IAST_HINTS[key].split(" ")) if (term && !out.includes(term)) out.push(term);
   }

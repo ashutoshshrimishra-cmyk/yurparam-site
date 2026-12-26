@@ -2,6 +2,7 @@
 // Shared by the Vercel function (default export) and the local server (server.js).
 
 import { searchPubmed } from "./pubmed.mjs";
+import { termsIn, termsPubmed } from "./terms.mjs";
 import { IAST_MARK, chapterTopic, englishTokens, fromTopicChapter, keepOnTopicVerses, mergeLanes, numberedPassages, planPasses, termGlossary } from "./lanes.mjs";
 import {
   EXPLAIN_LABEL, GREETING_LINE, SUGGESTED_QUESTIONS, explainQuestion, suggestionsFor, extractProfile, greetingQuestion,
@@ -878,7 +879,7 @@ export function createChatHandler({
           ...(sides.modern && sides.ayurveda ? {} : { sides })
         };
         if (sides.modern && !checked.emergency && (!(checked.sources || []).length || topic) && !switchOff(env, "AYURPARAM_PUBMED_FALLBACK") && left() > 15_000) {
-          const pubmed = await searchPubmed(searchFor, { fetchImpl, topicQuery: topic?.pubmed, max: topic ? 20 : wantsDepth(question) ? 5 : 3, ms: Math.min(8000, Math.floor((left() - 10_000) / 2)), logger });
+          const pubmed = await searchPubmed(searchFor, { fetchImpl, topicQuery: topic?.pubmed || termsPubmed(termsIn(searchFor)), max: topic ? 20 : termsIn(searchFor).length ? 10 : wantsDepth(question) ? 5 : 3, ms: Math.min(8000, Math.floor((left() - 10_000) / 2)), logger });
           if (pubmed.studies.length) {
             logger.info?.(`PubMed search: ${pubmed.query} -> ${pubmed.studies.length} studies`);
             // Through the same topic check as the index lane. PubMed ranks by its own relevance, which answered "Agni?"
@@ -888,7 +889,7 @@ export function createChatHandler({
             const onTopic = switchOff(env, "AYURPARAM_TOPIC_CHECK")
               ? { sources: pubmed.studies, findings: pubmed.findings }
               : keepOnTopicStudies(searchFor, { ...lanes, sources: pubmed.studies, findings: pubmed.findings, gaps: [] });
-            const kept = (onTopic.sources || []).slice(0, topic ? 6 : undefined);
+            const kept = (onTopic.sources || []).slice(0, 6);
             const setAside = (onTopic.gaps || []).filter((g) => /study\(ies\) matched a word of the question/.test(String(g)));
             if (kept.length) {
               // The index lane has already said "no modern study on this topic" and counted what it set aside. PubMed
