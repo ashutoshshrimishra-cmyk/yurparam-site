@@ -628,10 +628,13 @@
   const spelledTopic = (word) => (word.length < 7 ? "" : LONG_TOPICS.find((k) => k[0] === word[0] && editDistance(word, k) <= 2) || "");
   const fixSpelling = (text) => String(text).replace(/[A-Za-z]{7,}/g, (w) => spelledTopic(w.toLowerCase()) || w);
 
+  // A short topic name must be the whole word: "amavata" and "amalaki" are not "ama", "agnikarma" is not "agni".
+  const namesTopic = (word, key) => (key.length < 6 ? word === key || word === `${key}s` : word.startsWith(key.slice(0, 5)));
+
   function topicTerms(topic) {
     const words = String(topic).toLowerCase().match(/[\p{L}\p{M}]+/gu) || [];
     const terms = new Set(words.filter((w) => w.length > 3 && !STOP.has(w)));
-    for (const [key, family] of Object.entries(TOPIC_FAMILY)) if (words.some((w) => w.startsWith(key.slice(0, 5)))) family.forEach((t) => terms.add(t));
+    for (const [key, family] of Object.entries(TOPIC_FAMILY)) if (words.some((w) => namesTopic(w, key))) family.forEach((t) => terms.add(t));
     return [...terms];
   }
 
@@ -690,6 +693,13 @@
     if (science.length) queries.push(`${title} ${science.slice(0, 3).join(" ")}`, `${science.slice(0, 4).join(" ")} human study`);
     if (terms.includes("vamana")) queries.push("virechana basti clinical trial", "vamana nasya clinical study");
     const payloads = [firstPayload, ...(await Promise.all(queries.slice(0, 4).map(searchOnce)))].filter(Boolean);
+    // The search also sends the topic's other names. A paper with a Sanskrit name in its title is on the topic; one with
+    // only the modern name ("sciatica") is on the topic when it is an Ayurveda paper, and related science when it is not.
+    const words = payloads.map((payload) => payload.topic_words).filter(Boolean);
+    const own = title.toLowerCase();
+    const same = words.filter((w) => (w.names || []).some((name) => own.includes(name)));
+    const names = [...new Set([...terms, ...same.flatMap((w) => w.names || [])])];
+    const modern = [...new Set(same.flatMap((w) => w.modern || []))].map((w) => w.toLowerCase());
     const studies = [];
     const background = [];
     const verses = [];
@@ -702,7 +712,9 @@
         if (!item || typeof item !== "object") return;
         const key = String(item.title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
         if (!key || seenStudy.has(key)) return;
-        const relevance = relevanceOf(item, terms, [...science, ...(mentor?.practices || [])]);
+        const heading = `${item.title || ""} ${item.journal || ""}`.toLowerCase();
+        const ayurvedic = /ayurved|ayush/.test(heading) && modern.some((w) => heading.includes(w)) ? modern : [];
+        const relevance = relevanceOf(item, [...names, ...ayurvedic], [...science, ...(mentor?.practices || []), ...modern]);
         if (!relevance) return;
         seenStudy.add(key);
         const original = Number.isInteger(item.number) ? item.number : index + 1;
@@ -733,7 +745,7 @@
   function projectTitle(topic) {
     const text = fixSpelling(topic).toLowerCase();
     const words = text.match(/[\p{L}\p{M}]+/gu) || [];
-    const key = Object.keys(TOPIC_FAMILY).find((k) => (k.includes(" ") ? text.includes(k) || text.includes(k.replace(" ", "")) : words.some((w) => w.startsWith(k.slice(0, 5)))));
+    const key = Object.keys(TOPIC_FAMILY).find((k) => (k.includes(" ") ? text.includes(k) || text.includes(k.replace(" ", "")) : words.some((w) => namesTopic(w, k))));
     const science = scienceTerms(text).filter((t) => t.length > 3).slice(0, 2);
     if (key) return `${key.charAt(0).toUpperCase()}${key.slice(1)}${science.length ? ` and ${science.join(", ")}` : ""}`;
     const kept = words.filter((w) => w.length > 3 && !STOP.has(w) && !/^(investigat|evaluat|propos|provid|distinguish|recommend|explor|identif|res[ae]*r?ch|topi|gaps?$|unexplor|compar|please|give|tell|want|need|know|paper|link|citation|reference|some|latest)/.test(w)).slice(0, 6);
@@ -781,8 +793,8 @@
     const m = mentor.memory;
     if (step === "concept") { m.explained.push(`classical concept of ${mentor.title}`); mentor.stages.understanding = "Completed"; }
     if (step === "gaps") {
-      mentor.stages.gaps = "Proposed, to be verified";
-      m.unresolved = (text.match(/Not studied:[^\n]*/g) || []).map((x) => x.replace(/^Not studied:\s*/, "").slice(0, 120)).slice(0, 3);
+      if (/^Gap 1:/m.test(text)) mentor.stages.gaps = "Proposed, to be verified";
+      m.unresolved = (text.match(/(?:Not studied|Missing):[^\n]*/g) || []).map((x) => x.replace(/^(?:Not studied|Missing):\s*/, "").slice(0, 120)).slice(0, 3);
     }
     if (step === "connections") m.explained.push("classical, hypothesis and supported evidence kept apart");
     if (step === "topics") mentor.stages.hypothesis = "Proposed";
@@ -1039,7 +1051,8 @@
     const routine = mentor.practices.length > 0;
     if (step === "gaps") {
       const gaps = [];
-      if (!direct.length) gaps.push(`No paper on ${t} itself.\nFound: ${parts.length ? `papers on related practices or science only ${cites(parts)}.` : "no paper in this search."}\nMissing: a study that looks at ${t} directly.`);
+      if (!studies.length) return `A gap can be named only after the papers are compared, and this search found none on ${t}.\nSearch next: PubMed ("${t}" with Ayurveda), AYUSH Research Portal, DHARA and CTRI.\nThen write down for each paper: who was studied, what was given, what was measured. What no paper covers is your gap.`;
+      if (!direct.length) gaps.push(`No paper on ${t} itself was found.\nFound: ${parts.length ? `papers on related practices or science only ${cites(parts)}.` : "no paper in this search."}\nMissing: a study that looks at ${t} directly.`);
       else if (!direct.some(tests)) gaps.push(`The effect of ${t} on health is not tested in the papers found.\nFound: ${surveys.length ? `what people know and do ${cites(surveys)}` : `papers that describe the topic ${cites(direct)}`}.\nMissing: a measured health result in people who follow or receive it.`);
       if (routine && parts.length) gaps.push(`These papers study single practices, not the whole routine.\nFound: papers on one practice at a time ${cites(parts)}.\nMissing: whether the full routine does more than one practice alone.`);
       if (!trials.length) gaps.push(`No randomised trial was found.\nFound: ${studies.length ? `${[small.length && `small studies or case reports ${cites(small)}`, reviews.length && `reviews ${cites(reviews)}`].filter(Boolean).join(" and ") || `other kinds of papers ${cites(studies)}`}.` : "no paper in this search."}\nMissing: a trial with a comparison group chosen at random.`);

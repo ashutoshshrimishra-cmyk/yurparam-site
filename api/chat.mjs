@@ -932,7 +932,10 @@ export function createChatHandler({
           const terms = verseTerms([ref], 3);
           return terms.length ? { ...ref, gist: `Mentions ${terms.join(", ")}.` } : ref;
         }) };
-        const out = verses ? { ...withGist, verse_summary: verses } : withGist;
+        // The other names of the topic ("gridhrasi" is sciatica in papers), so the research mentor keeps those papers.
+        const named = termsIn(searchFor);
+        const topicWords = named.length ? { topic_words: { names: named.flatMap((term) => term.names), modern: named.flatMap((term) => term.modern) } } : {};
+        const out = { ...withGist, ...topicWords, ...(verses ? { verse_summary: verses } : {}) };
         // "namaste" with nothing found: the friendly reply, not "Not found."
         const nothing = !(out.sources || []).length && !(out.classical_refs || []).length;
         if (greeted && nothing) {
