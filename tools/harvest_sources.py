@@ -96,6 +96,15 @@ CREATE TABLE IF NOT EXISTS records (
 CREATE TABLE IF NOT EXISTS record_sources (
   record_key TEXT, source_id TEXT, source_record_id TEXT, fetched_from TEXT, fetched_at TEXT,
   PRIMARY KEY (record_key, source_id));
+CREATE TABLE IF NOT EXISTS entities (
+  entity_key TEXT PRIMARY KEY, kind TEXT, external_id TEXT, name TEXT, description TEXT,
+  formula TEXT, smiles TEXT, inchikey TEXT, taxon_rank TEXT, lineage TEXT,
+  trial_status TEXT, trial_phase TEXT, licence TEXT, first_seen TEXT, last_seen TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS entity_sources (
+  entity_key TEXT, source_id TEXT, source_record_id TEXT, fetched_from TEXT, fetched_at TEXT,
+  PRIMARY KEY (entity_key, source_id));
+CREATE INDEX IF NOT EXISTS entities_inchikey ON entities(inchikey);
+CREATE INDEX IF NOT EXISTS entities_kind ON entities(kind);
 CREATE TABLE IF NOT EXISTS harvest_state (
   source_id TEXT PRIMARY KEY, last_run TEXT, watermark TEXT, records_seen INTEGER, outcome TEXT, detail TEXT);
 CREATE INDEX IF NOT EXISTS records_doi ON records(doi);
@@ -156,6 +165,57 @@ def save(db, source_id, item, fetched_from):
         "INSERT OR REPLACE INTO record_sources (record_key, source_id, source_record_id, fetched_from, fetched_at)"
         " VALUES (?,?,?,?,?)",
         (key, source_id, str(item.get("source_record_id") or ""), fetched_from, stamp))
+    return outcome
+
+
+# A compound reached from four sources is one compound. The InChIKey is the standard identifier for exactly that, so
+# it decides; where a source gives none, its own accession does, and a name is the last resort. For everything else
+# the source's own identifier IS the shared one -- a MONDO id, an NCT number, an NCBI taxid.
+def entity_key(kind, item):
+    if kind == "compound":
+        for prefix, field in (("inchikey", "inchikey"), ("chembl", "chembl_id"), ("cid", "cid"), ("wikidata", "wikidata")):
+            value = str(item.get(field) or "").strip()
+            if value:
+                return f"{prefix}:{value.lower()}"
+        return "compound-name:" + norm_title(item.get("name"))
+    external = str(item.get("external_id") or "").strip()
+    if external:
+        return f"{kind}:{external.lower()}"
+    return f"{kind}-name:" + norm_title(item.get("name"))
+
+
+def save_entity(db, source_id, kind, item, fetched_from):
+    """Upsert one entity and remember that this source saw it. Returns 'new' or 'merged'."""
+    key = entity_key(kind, item)
+    stamp = now()
+    row = db.execute("SELECT entity_key FROM entities WHERE entity_key = ?", (key,)).fetchone()
+    payload = json.dumps(item.get("data") or {}, ensure_ascii=False)[:4000]
+    if row is None:
+        db.execute(
+            "INSERT INTO entities (entity_key, kind, external_id, name, description, formula, smiles, inchikey,"
+            " taxon_rank, lineage, trial_status, trial_phase, licence, first_seen, last_seen, data)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (key, kind, item.get("external_id"), item.get("name"), item.get("description"), item.get("formula"),
+             item.get("smiles"), item.get("inchikey"), item.get("taxon_rank"), item.get("lineage"),
+             item.get("trial_status"), item.get("trial_phase"), item.get("licence"), stamp, stamp, payload))
+        outcome = "new"
+    else:
+        # What this source knows and the stored row does not is filled in; nothing already stored is overwritten.
+        db.execute(
+            "UPDATE entities SET last_seen = ?, external_id = COALESCE(external_id, ?), name = COALESCE(name, ?),"
+            " description = COALESCE(description, ?), formula = COALESCE(formula, ?), smiles = COALESCE(smiles, ?),"
+            " inchikey = COALESCE(inchikey, ?), taxon_rank = COALESCE(taxon_rank, ?), lineage = COALESCE(lineage, ?),"
+            " trial_status = COALESCE(trial_status, ?), trial_phase = COALESCE(trial_phase, ?),"
+            " licence = CASE WHEN licence IS NULL OR licence = '' THEN ? ELSE licence END"
+            " WHERE entity_key = ?",
+            (stamp, item.get("external_id"), item.get("name"), item.get("description"), item.get("formula"),
+             item.get("smiles"), item.get("inchikey"), item.get("taxon_rank"), item.get("lineage"),
+             item.get("trial_status"), item.get("trial_phase"), item.get("licence"), key))
+        outcome = "merged"
+    db.execute(
+        "INSERT OR REPLACE INTO entity_sources (entity_key, source_id, source_record_id, fetched_from, fetched_at)"
+        " VALUES (?,?,?,?,?)",
+        (key, source_id, str(item.get("source_record_id") or item.get("external_id") or ""), fetched_from, stamp))
     return outcome
 
 
@@ -319,6 +379,248 @@ def fetch_classical(limit, since):
     return items, last_url, note
 
 
+
+# The eight sources below are asked about Ayurveda's own materia medica, not about "ayurveda" as a word: a chemical
+# database has no such field. These are the plants and the compounds the classical texts name, so the question put to
+# each source is one it can actually answer.
+PLANTS = ["Withania somnifera", "Curcuma longa", "Tinospora cordifolia", "Bacopa monnieri",
+          "Azadirachta indica", "Ocimum tenuiflorum", "Asparagus racemosus", "Terminalia chebula"]
+COMPOUNDS = ["withaferin A", "curcumin", "bacoside A", "azadirachtin", "piperine", "guggulsterone"]
+DISEASES = ["rheumatoid arthritis", "diabetes mellitus", "psoriasis", "bronchial asthma"]
+
+
+def fetch_opentargets(limit, since):
+    """Open Targets Platform, GraphQL. Asked which drugs, targets and diseases it knows for each plant and compound."""
+    url = "https://api.platform.opentargets.org/api/v4/graphql"
+    query = ("query Find($q: String!, $n: Int!) { search(queryString: $q, entityNames: [\"drug\", \"target\", "
+             "\"disease\"], page: {index: 0, size: $n}) { hits { id name entity description } } }")
+    items = []
+    asked = 0
+    for term in (COMPOUNDS + PLANTS):
+        if len(items) >= limit:
+            break
+        body = json.dumps({"query": query, "variables": {"q": term, "n": 5}}).encode()
+        request = urllib.request.Request(url, data=body, headers={
+            "User-Agent": AGENT, "Content-Type": "application/json", "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=45) as response:
+                data = json.loads(response.read().decode("utf-8", "replace"))
+        except Exception as error:                     # noqa: BLE001
+            return items, url, f"{type(error).__name__}: {error}"
+        asked += 1
+        for hit in (data.get("data", {}).get("search", {}) or {}).get("hits", []):
+            items.append({"kind": hit.get("entity") or "target", "external_id": hit.get("id"),
+                          "name": hit.get("name"), "description": hit.get("description"),
+                          "chembl_id": hit.get("id") if str(hit.get("id", "")).startswith("CHEMBL") else None,
+                          "source_record_id": hit.get("id"), "licence": "CC0 1.0",
+                          "data": {"asked_for": term, "entity": hit.get("entity")}})
+    return items[:limit], url, "" if items else f"{asked} term(s) asked, nothing matched"
+
+
+def fetch_mondo(limit, since):
+    """MONDO disease ontology, through the EBI's Ontology Lookup Service. MONDO itself is CC BY 4.0."""
+    items = []
+    last = ""
+    for term in DISEASES:
+        if len(items) >= limit:
+            break
+        last = ("https://www.ebi.ac.uk/ols4/api/search?"
+                + urllib.parse.urlencode({"q": term, "ontology": "mondo", "rows": 5, "exact": "false"}))
+        status, body, error = get(last)
+        if status != 200:
+            return items, last, error or f"HTTP {status}"
+        for doc in json.loads(body).get("response", {}).get("docs", []):
+            items.append({"kind": "disease", "external_id": doc.get("obo_id") or doc.get("short_form"),
+                          "name": doc.get("label"), "description": "; ".join(doc.get("description") or [])[:900],
+                          "source_record_id": doc.get("obo_id"), "licence": "CC BY 4.0",
+                          "data": {"asked_for": term, "iri": doc.get("iri")}})
+    return items[:limit], last, "" if items else "nothing matched"
+
+
+def fetch_chembl(limit, since):
+    """ChEMBL, at the EBI. Molecules looked up by the names the compounds are known under."""
+    items = []
+    last = ""
+    for name in COMPOUNDS:
+        if len(items) >= limit:
+            break
+        last = ("https://www.ebi.ac.uk/chembl/api/data/molecule/search.json?"
+                + urllib.parse.urlencode({"q": name, "limit": 3}))
+        status, body, error = get(last)
+        if status != 200:
+            return items, last, error or f"HTTP {status}"
+        for mol in json.loads(body).get("molecules", []):
+            structures = mol.get("molecule_structures") or {}
+            properties = mol.get("molecule_properties") or {}
+            items.append({"kind": "compound", "external_id": mol.get("molecule_chembl_id"),
+                          "chembl_id": mol.get("molecule_chembl_id"), "name": mol.get("pref_name") or name,
+                          "inchikey": structures.get("standard_inchi_key"),
+                          "smiles": structures.get("canonical_smiles"),
+                          "formula": properties.get("full_molformula"),
+                          "description": f"Max phase {mol.get('max_phase')}" if mol.get("max_phase") is not None else None,
+                          "source_record_id": mol.get("molecule_chembl_id"), "licence": "CC BY-SA 3.0",
+                          "data": {"asked_for": name, "max_phase": mol.get("max_phase")}})
+    return items[:limit], last, "" if items else "nothing matched"
+
+
+def fetch_pubchem(limit, since):
+    """PubChem, through NCBI's own E-utilities (db=pccompound), not PUG REST.
+
+    PUG REST answers HTTP 503 PUGREST.ServerBusy to every request from this container -- by name, by CID, fast or
+    slow, three tries apart -- while PubChem's other interfaces answer 200. So the name-to-CID lookup goes through
+    E-utilities instead, which is NCBI's own documented API for the same database and returns more in one call:
+    esearch on "<name>"[CompleteSynonym] for the exact compound, then esummary for its identifiers. The bare
+    [synonym] field returns 141 loosely related compounds for curcumin; [CompleteSynonym] returns the one.
+    """
+    items = []
+    last = ""
+    missing = []
+    for name in COMPOUNDS:
+        if len(items) >= limit:
+            break
+        search = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?"
+                  + urllib.parse.urlencode({"db": "pccompound", "term": f'"{name}"[CompleteSynonym]',
+                                            "retmax": 2, "retmode": "json"}))
+        status, body, error = get(search)
+        if status != 200:
+            return items, search, error or f"HTTP {status}"
+        ids = json.loads(body).get("esearchresult", {}).get("idlist", [])
+        if not ids:
+            missing.append(name)
+            continue
+        last = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?"
+                + urllib.parse.urlencode({"db": "pccompound", "id": ",".join(ids), "retmode": "json"}))
+        status, body, error = get(last)
+        if status != 200:
+            return items, last, error or f"HTTP {status}"
+        result = json.loads(body).get("result", {})
+        for cid in ids:
+            hit = result.get(cid) or {}
+            if not hit:
+                continue
+            items.append({"kind": "compound", "external_id": f"CID{cid}", "cid": cid,
+                          "name": hit.get("iupacname") or name, "inchikey": hit.get("inchikey"),
+                          "smiles": hit.get("canonicalsmiles"), "formula": hit.get("molecularformula"),
+                          "description": f"Molecular weight {hit.get('molecularweight')}" if hit.get("molecularweight") else None,
+                          "source_record_id": cid,
+                          "licence": "PubChem data is in the public domain; depositor-supplied data may differ",
+                          "data": {"asked_for": name, "molecular_weight": hit.get("molecularweight")}})
+    note = "" if items else "no compound matched an exact synonym"
+    if missing:
+        note = (note + "; " if note else "") + f"{len(missing)} not found by exact synonym ({', '.join(missing[:4])})"
+    return items[:limit], last, note
+
+
+def fetch_lotus(limit, since):
+    """LOTUS natural products. Its simple search is NOT paginated -- a broad word returns tens of megabytes -- so it
+    is asked by compound name, which returns a small answer."""
+    items = []
+    last = ""
+    for name in COMPOUNDS:
+        if len(items) >= limit:
+            break
+        last = "https://lotus.naturalproducts.net/api/search/simple?" + urllib.parse.urlencode({"query": name})
+        status, body, error = get(last, timeout=90)
+        if status != 200:
+            return items, last, error or f"HTTP {status}"
+        data = json.loads(body)
+        for product in (data.get("naturalProducts") or [])[:3]:
+            items.append({"kind": "compound", "external_id": product.get("identifier") or product.get("inchikey"),
+                          "wikidata": product.get("wikidata_id") or product.get("wikidata"),
+                          "name": product.get("name") or name, "inchikey": product.get("inchikey"),
+                          "smiles": product.get("canonical_smiles") or product.get("smiles"),
+                          "formula": product.get("molecular_formula"),
+                          "description": None, "source_record_id": product.get("identifier"),
+                          "licence": "CC0 1.0", "data": {"asked_for": name, "total_for_query": data.get("totalCount")}})
+    return items[:limit], last, "" if items else "nothing matched"
+
+
+def fetch_clinicaltrials(limit, since):
+    """ClinicalTrials.gov API v2. A plain term search returns studies that only mention the word, so the search is
+    pinned to the intervention field with AREA[InterventionName]."""
+    params = {"query.term": "AREA[InterventionName]ayurveda", "pageSize": min(limit, 50),
+              "fields": "NCTId,BriefTitle,OverallStatus,Phase,StudyType,Condition,InterventionName,StartDate"}
+    url = "https://clinicaltrials.gov/api/v2/studies?" + urllib.parse.urlencode(params)
+    status, body, error = get(url)
+    if status != 200:
+        return [], url, error or f"HTTP {status}"
+    items = []
+    for study in json.loads(body).get("studies", []):
+        section = study.get("protocolSection", {})
+        ident = section.get("identificationModule", {})
+        design = section.get("designModule", {})
+        items.append({
+            "kind": "trial", "external_id": ident.get("nctId"), "name": ident.get("briefTitle"),
+            "description": "; ".join((section.get("conditionsModule") or {}).get("conditions") or [])[:900] or None,
+            "trial_status": (section.get("statusModule") or {}).get("overallStatus"),
+            "trial_phase": ", ".join(design.get("phases") or []) or design.get("studyType"),
+            "source_record_id": ident.get("nctId"),
+            "licence": "ClinicalTrials.gov: free to use with attribution to the NLM",
+            "data": {"study_type": design.get("studyType")}})
+    return items, url, "" if items else "nothing matched"
+
+
+def fetch_ncbi_taxonomy(limit, since):
+    """NCBI Taxonomy, through the same E-utilities used for PubMed: esearch for the taxid, esummary for the record."""
+    items = []
+    last = ""
+    for plant in PLANTS:
+        if len(items) >= limit:
+            break
+        search = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?"
+                  + urllib.parse.urlencode({"db": "taxonomy", "term": f'"{plant}"[Scientific Name]', "retmode": "json"}))
+        status, body, error = get(search)
+        if status != 200:
+            return items, search, error or f"HTTP {status}"
+        ids = json.loads(body).get("esearchresult", {}).get("idlist", [])
+        if not ids:
+            continue
+        last = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?"
+                + urllib.parse.urlencode({"db": "taxonomy", "id": ",".join(ids[:3]), "retmode": "json"}))
+        status, body, error = get(last)
+        if status != 200:
+            return items, last, error or f"HTTP {status}"
+        result = json.loads(body).get("result", {})
+        for taxid in ids[:3]:
+            hit = result.get(taxid) or {}
+            items.append({"kind": "taxon", "external_id": f"txid{taxid}", "name": hit.get("scientificname") or plant,
+                          "description": hit.get("commonname") or None, "taxon_rank": hit.get("rank"),
+                          "lineage": hit.get("division"), "source_record_id": taxid,
+                          "licence": "NCBI: public domain, with attribution requested",
+                          "data": {"asked_for": plant, "genus": hit.get("genus"), "species": hit.get("species")}})
+    return items[:limit], last, "" if items else "no plant matched a scientific name"
+
+
+def fetch_sarit(limit, since):
+    """SARIT, the Search and Retrieval of Indic Texts corpus: TEI editions from the project's own repository.
+    Only the two editions this repository has already cleared are fetched; the corpus holds more, and taking them
+    needs the same licence decision the others got, not a guess."""
+    cleared = []
+    with open(CLASSICAL, encoding="utf-8") as handle:
+        for source in json.load(handle).get("sources", []):
+            lane = source.get("licence_lane") or {}
+            if "SARIT" in str(source.get("repository") or "") and lane.get("status") == "cleared" and lane.get("redistribution_allowed"):
+                cleared.append(source)
+    items = []
+    last = ""
+    failed = []
+    for source in cleared[:limit]:
+        last = source["url"]
+        status, body, error = get(last, accept="application/xml", timeout=90)
+        if status != 200:
+            failed.append(f"{source['source_id']}: {error or f'HTTP {status}'}")
+            continue
+        items.append({"kind": "text", "external_id": source["source_id"], "name": f"{source.get('work')} (SARIT)",
+                      "description": f"{len(re.findall(r'<lg\b|<l\b', body))} verse lines; {len(body)} bytes of TEI",
+                      "source_record_id": source["source_id"],
+                      "licence": str((source.get("licence_lane") or {}).get("scope") or "cleared"),
+                      "data": {"repository": source.get("repository"), "attribution": source.get("attribution")}})
+    note = "" if items else "no SARIT edition could be fetched"
+    if failed:
+        note = (note + "; " if note else "") + f"{len(failed)} did not download ({'; '.join(failed[:3])})"
+    return items, last, note
+
+
 # ---------------------------------------------------------------------------- what each source is
 
 # may_store_abstract says whether this source's licence lets abstract TEXT be kept at all. Where it is true, each
@@ -346,6 +648,43 @@ SOURCES = [
      "api_base": "https://raw.githubusercontent.com", "api_docs": "rag/classical_sources.json",
      "licence": "Per edition, from rag/classical_sources.json; only the cleared licences are fetched",
      "licence_url": "https://creativecommons.org/licenses/", "may_store_abstract": True},
+
+    # The eight named sources. These hold entities -- compounds, diseases, targets, trials, taxa, texts -- not papers,
+    # so they are stored in the entities table and merged on the identifier that is shared across sources.
+    {"source_id": "open_targets", "name": "Open Targets Platform", "fetch": fetch_opentargets, "entities": True,
+     "api_base": "https://api.platform.opentargets.org/api/v4/graphql",
+     "api_docs": "https://platform-docs.opentargets.org/data-access/graphql-api",
+     "licence": "CC0 1.0", "licence_url": "https://platform-docs.opentargets.org/licence",
+     "may_store_abstract": False},
+    {"source_id": "mondo", "name": "MONDO disease ontology (via EBI OLS)", "fetch": fetch_mondo, "entities": True,
+     "api_base": "https://www.ebi.ac.uk/ols4/api", "api_docs": "https://www.ebi.ac.uk/ols4/help",
+     "licence": "CC BY 4.0", "licence_url": "https://mondo.monarchinitiative.org/", "may_store_abstract": False},
+    {"source_id": "chembl", "name": "ChEMBL", "fetch": fetch_chembl, "entities": True,
+     "api_base": "https://www.ebi.ac.uk/chembl/api/data",
+     "api_docs": "https://chembl.gitbook.io/chembl-interface-documentation/web-services",
+     "licence": "CC BY-SA 3.0", "licence_url": "https://chembl.gitbook.io/chembl-interface-documentation/about",
+     "may_store_abstract": False},
+    {"source_id": "lotus", "name": "LOTUS natural products", "fetch": fetch_lotus, "entities": True,
+     "api_base": "https://lotus.naturalproducts.net/api", "api_docs": "https://lotus.naturalproducts.net/",
+     "licence": "CC0 1.0", "licence_url": "https://lotus.naturalproducts.net/", "may_store_abstract": False},
+    {"source_id": "pubchem", "name": "PubChem (via NCBI E-utilities, db=pccompound)", "fetch": fetch_pubchem, "entities": True,
+     "api_base": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils",
+     "api_docs": "https://www.ncbi.nlm.nih.gov/books/NBK25501/",
+     "licence": "Public domain; depositor-supplied data may carry its own terms",
+     "licence_url": "https://www.ncbi.nlm.nih.gov/home/about/policies/", "may_store_abstract": False},
+    {"source_id": "clinicaltrials_gov", "name": "ClinicalTrials.gov", "fetch": fetch_clinicaltrials, "entities": True,
+     "api_base": "https://clinicaltrials.gov/api/v2", "api_docs": "https://clinicaltrials.gov/data-api/api",
+     "licence": "Free to use with attribution to the NLM",
+     "licence_url": "https://clinicaltrials.gov/about-site/terms-conditions", "may_store_abstract": False},
+    {"source_id": "ncbi_taxonomy", "name": "NCBI Taxonomy", "fetch": fetch_ncbi_taxonomy, "entities": True,
+     "api_base": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils",
+     "api_docs": "https://www.ncbi.nlm.nih.gov/books/NBK25501/",
+     "licence": "Public domain, with attribution requested",
+     "licence_url": "https://www.ncbi.nlm.nih.gov/home/about/policies/", "may_store_abstract": False},
+    {"source_id": "sarit", "name": "SARIT (Search and Retrieval of Indic Texts)", "fetch": fetch_sarit, "entities": True,
+     "api_base": "https://raw.githubusercontent.com/sarit/SARIT-corpus",
+     "api_docs": "rag/classical_sources.json", "licence": "Per edition, from licence_lane in rag/classical_sources.json",
+     "licence_url": "https://creativecommons.org/licenses/", "may_store_abstract": False},
 ]
 
 # Reachable, but nothing may be harvested. Each is probed so the report rests on today's evidence, not on memory.
@@ -409,6 +748,9 @@ def harvest(db, source, limit, since, log):
         return {"outcome": outcome, "new": 0, "merged": 0, "detail": detail}
     counts = {"new": 0, "merged": 0}
     for item in items:
+        if source.get("entities"):
+            counts[save_entity(db, source["source_id"], item.get("kind", "entity"), item, fetched_from)] += 1
+            continue
         if not source["may_store_abstract"]:
             item["abstract"] = None
         counts[save(db, source["source_id"], item, fetched_from)] += 1
@@ -430,6 +772,10 @@ def write_report(db, path, results, probes):
     shared = db.execute("SELECT COUNT(*) FROM (SELECT record_key FROM record_sources GROUP BY record_key HAVING COUNT(*) > 1)").fetchone()[0]
     withheld = db.execute("SELECT COUNT(*) FROM records WHERE abstract_withheld = 1").fetchone()[0]
     kept = db.execute("SELECT COUNT(*) FROM records WHERE abstract IS NOT NULL AND abstract != ''").fetchone()[0]
+    kinds = db.execute("SELECT kind, COUNT(*) FROM entities GROUP BY kind ORDER BY 2 DESC").fetchall()
+    things = db.execute("SELECT COUNT(*) FROM entities").fetchone()[0]
+    thing_links = db.execute("SELECT COUNT(*) FROM entity_sources").fetchone()[0]
+    thing_shared = db.execute("SELECT COUNT(*) FROM (SELECT entity_key FROM entity_sources GROUP BY entity_key HAVING COUNT(*) > 1)").fetchone()[0]
     lines = [
         "# Research sources: what was actually fetched",
         "",
@@ -470,6 +816,21 @@ def write_report(db, path, results, probes):
     for entry in NOT_HARVESTED:
         if entry["next_step"] != "None. Keep out of the evidence lanes.":
             lines.append(f"- **{entry['name']}** — {entry['next_step']}")
+    if things:
+        lines += ["", "## What was stored besides papers", "",
+                  f"The compound, disease, target, trial, taxon and text sources hold **{things} things**, reached by",
+                  f"**{thing_links}** source-to-thing links, of which **{thing_shared}** were seen by more than one source.", "",
+                  "| Kind | Stored |", "|---|---|"]
+        lines += [f"| {kind} | {count} |" for kind, count in kinds]
+        merged = db.execute(
+            "SELECT e.name, e.formula, GROUP_CONCAT(s.source_id, ', ') FROM entities e"
+            " JOIN entity_sources s USING(entity_key) GROUP BY e.entity_key HAVING COUNT(*) > 1"
+            " ORDER BY COUNT(*) DESC, e.name").fetchall()
+        if merged:
+            lines += ["", "A compound reached from several sources is **one** compound. The InChIKey decides, which is",
+                      "what that identifier is for; the citation for each source is kept beside it.", "",
+                      "| Compound | Formula | Seen by |", "|---|---|---|"]
+            lines += [f"| {name} | `{formula or ''}` | {sources} |" for name, formula, sources in merged]
     lines += ["", "## How a record is kept", "",
               "- **Duplicates** merge on DOI, else PMID, else a normalised title and year. The merge keeps one row per",
               "  source in `record_sources`, so merging never loses which source saw it or the URL it came from.",
