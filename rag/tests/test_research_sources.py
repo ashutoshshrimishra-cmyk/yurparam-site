@@ -48,9 +48,25 @@ def test_a_source_that_is_not_integrated_says_what_is_still_needed(registry):
             assert source.get("api_base") is None, f"{source['source_id']} names an api_base it may not call"
 
 
-def test_the_only_integrated_source_today_is_europe_pmc(registry):
-    integrated = [s["source_id"] for s in registry["sources"] if s["integrated"]]
-    assert integrated == ["europe_pmc"], integrated
+# This was once "the only integrated source today is europe_pmc", so that adding a second would be a deliberate act
+# with a visible diff. Four were added on 2026-12-26, which is that act. The bar it guarded is kept, and made into a
+# condition rather than a count: a source counts as integrated only where a real fetch was made and stored records,
+# and that fetch is named in its note. A list would go stale; this does not.
+def test_every_integrated_source_was_verified_by_a_real_fetch(registry):
+    integrated = [s for s in registry["sources"] if s["integrated"]]
+    assert integrated, "the registry claims no integrated source at all"
+    for source in integrated:
+        note = source["integration_note"].lower()
+        assert "verified by a real fetch" in note or "already the modern lane" in note, (
+            f"{source['source_id']} is marked integrated without saying that a real fetch was made and stored records")
+
+
+def test_no_government_portal_is_marked_integrated(registry):
+    # None of these publishes an API. One of them, CTRI, defends itself against automation. A future change that
+    # marks any of them integrated has to delete this test, which is the point of it.
+    for source in registry["sources"]:
+        if source["source_id"] in {"ayush_research_portal", "namaste", "ctri", "echarak", "ccras", "dravya"}:
+            assert not source["integrated"], f"{source['source_id']} must not be marked integrated"
 
 
 def test_an_unreachable_source_claims_nothing_about_its_api(registry):

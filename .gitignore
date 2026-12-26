@@ -69,3 +69,6 @@ m1_index_500/
 m1_index_500.building/
 rag/lexicon-data/
 .env.local
+
+# Harvested records: a database is rebuilt by tools/harvest_sources.py, not committed.
+data/
