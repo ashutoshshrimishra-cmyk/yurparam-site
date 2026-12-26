@@ -689,7 +689,7 @@
   // for relevance and numbered by position: studies first, A then B then C, then verses.
   async function gatherResearch(title, firstPayload, terms, science) {
     // A topic with its own PubMed query (api/lanes.mjs) already gets its trials from it; asking twice at once hits PubMed's limit.
-    const queries = mentor?.practices?.length ? [title] : [title, `${title} clinical trial`];
+    const queries = mentor?.practices?.length ? [title] : firstPayload?.topic_words ? [`${title} clinical trial`] : [title, `${title} clinical trial`];
     if (science.length) queries.push(`${title} ${science.slice(0, 3).join(" ")}`, `${science.slice(0, 4).join(" ")} human study`);
     if (terms.includes("vamana")) queries.push("virechana basti clinical trial", "vamana nasya clinical study");
     const payloads = [firstPayload, ...(await Promise.all(queries.slice(0, 4).map(searchOnce)))].filter(Boolean);
@@ -1024,7 +1024,7 @@
     const direct = studies.filter((item) => item.relevance === "A");
     const missing = [];
     if (!direct.length) missing.push(`No paper found studies ${title} as a whole; they cover only parts of it.`);
-    else if (direct.every((item) => !/trial|Clinical/i.test(studyKindOf(item)))) missing.push(`${direct.length === 1 ? "The one paper" : `The ${direct.length} papers`} directly on ${title} ${direct.length === 1 ? "does" : "do"} not test its effect on health.`);
+    else if (direct.every((item) => !/trial|Clinical/i.test(studyKindOf(item)))) missing.push(`${direct.length === 1 ? "The one paper" : `The ${direct.length} papers`} directly on ${title} ${direct.length === 1 ? "does" : "do"} not test ${topicKind(title) === "disease" ? "a treatment" : topicKind(title) === "concept" ? "it in a clinical study" : "its effect on health"}.`);
     if (!kinds.includes("Randomised trial")) missing.push("No randomised trial is among the papers found.");
     if (missing.length) {
       const list = document.createElement("ul");
@@ -1034,6 +1034,11 @@
       body.append(list);
     }
   }
+
+  // A disease is treated, a concept is measured, and a practice or herb is given: each needs its own gap and study.
+  const DISEASES = /\b(?:amavata|vatarakta|sandhi(?:gata)?vata|gridhrasi|arsha?s?|swasa|sh[wv]asa|kasa|prameha|madhumeha|kush(?:th?|t)a|amlapitta|anidra|nidranasha|jwara|jvara|atisara|grahani|pandu|kamala|sthaulya|hridroga|unmada|apasmara|vandhyatva|ajirna|mandagni|agnimandya|vibandha|udara|shotha|visarpa|shitra|switra|yakshma|pratishyaya|shirashoola|shirahshula|ardhavabhedaka|pakshaghata|vatavyadhi|ashmari|mutrakrichra|arbuda|granthi|khalitya|palitya|timira|\w*itis|\w*emia|\w*osis|diabetes|asthma|obesity|insomnia|migraine|sciatica|psoriasis|eczema|cancer|hypertension|anxiety|depression|pcos|piles|gout|disease|disorder|syndrome|infertility|alopecia|cataract)\b/i;
+  const CONCEPTS = /\b(?:agni|ama|ojas|tejas|prana|prakriti|vikriti|tri?dosha|dosha|vata|pitta|kapha|dhatus?|srotas|samprapti|shatkriyakala|kriyakala|virya|vipaka|prabhava|guna|rasa|nadi|mala)\b/i;
+  const topicKind = (title) => (DISEASES.test(title) ? "disease" : CONCEPTS.test(title) ? "concept" : "practice");
 
   // Steps 3 and 5 are built from the records found: the kind of each paper and whether it is on the topic itself. Every
   // reader gets them complete, at once, and each line points to the papers it rests on.
@@ -1049,10 +1054,13 @@
     const reviews = studies.filter((item) => /eview/.test(item.kind));
     const small = studies.filter((item) => /Clinical|Case report/.test(item.kind));
     const routine = mentor.practices.length > 0;
+    const about = topicKind(t);
     if (step === "gaps") {
       const gaps = [];
       if (!studies.length) return `A gap can be named only after the papers are compared, and this search found none on ${t}.\nSearch next: PubMed ("${t}" with Ayurveda), AYUSH Research Portal, DHARA and CTRI.\nThen write down for each paper: who was studied, what was given, what was measured. What no paper covers is your gap.`;
       if (!direct.length) gaps.push(`No paper on ${t} itself was found.\nFound: ${parts.length ? `papers on related practices or science only ${cites(parts)}.` : "no paper in this search."}\nMissing: a study that looks at ${t} directly.`);
+      else if (!direct.some(tests) && about === "disease") gaps.push(`How well a treatment of ${t} works is not tested in the papers found.\nFound: papers that describe or review the topic ${cites(direct)}.\nMissing: symptoms and daily function measured before and after treatment, in patients diagnosed by written criteria.`);
+      else if (!direct.some(tests) && about === "concept") gaps.push(`The papers found on ${t} include no clinical study.\nFound: papers that describe or review the topic ${cites(direct)}.\nMissing: a tested way to measure ${t} in people, used in a clinical study.`);
       else if (!direct.some(tests)) gaps.push(`The effect of ${t} on health is not tested in the papers found.\nFound: ${surveys.length ? `what people know and do ${cites(surveys)}` : `papers that describe the topic ${cites(direct)}`}.\nMissing: a measured health result in people who follow or receive it.`);
       if (routine && parts.length) gaps.push(`These papers study single practices, not the whole routine.\nFound: papers on one practice at a time ${cites(parts)}.\nMissing: whether the full routine does more than one practice alone.`);
       if (!trials.length) gaps.push(`No randomised trial was found.\nFound: ${studies.length ? `${[small.length && `small studies or case reports ${cites(small)}`, reviews.length && `reviews ${cites(reviews)}`].filter(Boolean).join(" and ") || `other kinds of papers ${cites(studies)}`}.` : "no paper in this search."}\nMissing: a trial with a comparison group chosen at random.`);
@@ -1069,7 +1077,8 @@
     ] : [
       `What is already known on ${t}\nQuestion: What has been tested on ${t}, and how strong is that evidence?\nMeasure: results and quality of every study found.\nDesign: systematic review, registered before it starts.\nChallenge: many Ayurveda papers are outside PubMed, so search AYUSH Research Portal and CTRI too.${base(reviews.length ? reviews : studies.slice(0, 3))}`,
       `A reliable way to assess ${t}\nQuestion: Do two Ayurveda physicians assess ${t} in the same way?\nMeasure: how often they agree, using one written form.\nDesign: agreement study.\nChallenge: the form must follow the classical description and stay short.${base(direct.slice(0, 3))}`,
-      `First controlled study on ${t}\nQuestion: Can a controlled study on ${t} be run safely, with enough people staying to the end?\nMeasure: how many join, stay and complete, with one main health score.\nDesign: pilot randomised trial with ethics approval and a qualified physician.\nChallenge: a pilot shows whether a trial can be done, not yet whether it works.${base(small.length ? small : trials)}`
+      trials.length ? `A stronger trial on ${t}\nQuestion: Does the best result among the trials found ${cites(trials)} hold in a second trial in another place?\nMeasure: the same main score as in the earlier trial, with a longer follow-up.\nDesign: randomised controlled trial, with the number of people calculated from the earlier result.\nChallenge: use the same treatment and the same diagnosis rules, or the two trials cannot be compared.${base(trials)}`
+      : `${about === "disease" ? `A pilot trial of one treatment for ${t}` : `A pilot trial on ${t}`}\nQuestion: Can a controlled study ${about === "disease" ? "of one classical treatment for" : "on"} ${t} be run safely, with enough people staying to the end?\nMeasure: how many join, stay and complete, with one main health score.\nDesign: pilot randomised trial with ethics approval and a qualified physician.\nChallenge: a pilot shows whether a trial can be done, not yet whether it works.${base(small.length ? small : trials)}`
     ];
     return topics.map((words, index) => `Topic ${index + 1}: ${words}`).join("\n\n");
   }
@@ -1117,7 +1126,10 @@
     await mentorWriting;
     const body = mentorSection(bubble, heading);
     const dots = waitingDots(body);
-    const text = await asked;
+    let text = await asked;
+    if (!text && step === "connections") {
+      text = `${verseItems?.length ? "A. Classical: see the verses listed in Step 1." : "A. Classical: no classical verse was found for this topic."}\nB. Hypothesis: ${mentor.title} may be linked to a process that can be measured in the body, such as inflammation, digestion or sleep. This is only an idea: choose one marker and test it.\nC. Supported: ${research.sources.length ? "check the idea against the papers in Step 2." : "no paper was found in this search."}`;
+    }
     dots.remove();
     if (text) {
       const p = citedParagraph(text, research, verseItems);
@@ -1372,32 +1384,8 @@
     return message;
   }
 
-  // The reader's prakriti and age group (optional), kept on this device only and sent with each question.
-  const PROFILE_KEY = "anvesha_profile";
-  function readProfile() {
-    try {
-      const saved = JSON.parse(window.localStorage.getItem(PROFILE_KEY) || "{}");
-      return saved && typeof saved === "object" ? saved : {};
-    } catch {
-      return {};
-    }
-  }
-  function setupProfile() {
-    const prakriti = document.querySelector("#profilePrakriti");
-    const age = document.querySelector("#profileAge");
-    if (!prakriti || !age) return;
-    const saved = readProfile();
-    if (saved.prakriti) prakriti.value = saved.prakriti;
-    if (saved.age) age.value = saved.age;
-    const save = () => {
-      try {
-        window.localStorage.setItem(PROFILE_KEY, JSON.stringify({ prakriti: prakriti.value || "", age: age.value || "" }));
-      } catch { /* private mode: the choice is kept for this page only */ }
-    };
-    prakriti.addEventListener("change", save);
-    age.addEventListener("change", save);
-  }
-  setupProfile();
+  // Patient details are taken in the separate form, never here. What this chat once saved in the browser is cleared.
+  try { window.localStorage.removeItem("anvesha_profile"); } catch { /* storage is off */ }
 
   // Questions the server suggests when nothing was found: shown as buttons under the answer.
   function showSuggestions(list) {
@@ -1450,11 +1438,10 @@
   }
 
   async function getChatAnswer(question) {
-    const profile = readProfile();
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ data: [question, []], summary: "later", ...(profile.prakriti || profile.age ? { profile } : {}) })
+      body: JSON.stringify({ data: [question, []], summary: "later" })
     });
 
     const responseText = await response.text();
@@ -1485,7 +1472,6 @@
   // AyurParam writes the answer in a second request, so the model has a whole request's time. Asked once more after a
   // short wait if it was busy (a cold start). Resolves to the reply, or null when there is no usable answer.
   async function fetchSummary(question, payload) {
-    const profile = readProfile();
     const research = { sources: payload.sources || [], findings: payload.findings || [], classical_refs: payload.classical_refs || [] };
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       const started = Date.now();
@@ -1495,7 +1481,7 @@
         const response = await fetch("/api/summary", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question, research, ...(profile.prakriti || profile.age ? { profile } : {}) }),
+          body: JSON.stringify({ question, research }),
           signal: stop.signal
         });
         const reply = response.ok ? await response.json() : null;

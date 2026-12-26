@@ -630,6 +630,24 @@ describe("chat handler, a PubMed study about another topic", () => {
       "and the index lane's count, about a search this lane replaced, is gone");
   });
 
+  it("adds PubMed to a topic the index knows little about, each paper once and each finding on its own paper", async () => {
+    const own = { sources: [{ number: 1, title: "TEST rheumatoid arthritis and Virechana", pmid: "999", year: 2026 }],
+      findings: [{ text: "TEST index finding", source: 1 }] };
+    const base = pubmedFetch("TEST Ayurveda trial in rheumatoid arthritis", "TEST pubmed abstract.", own.sources);
+    const fetchImpl = async (url, options) => {
+      if (String(url).startsWith("https://eutils")) return base(url);
+      const body = { answer: "TEST", ...own, classical_refs: [] };
+      return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
+    };
+    const res = await call(createChatHandler({ fetchImpl, connectGradio: fakeGradio(), env: { AYURPARAM_RAG_API_URL: "https://example-rag.hf.space", AYURPARAM_RAG_TOKEN: "TEST-RAG-TOKEN" }, logger: { ...silentLogger, info() {} } }),
+      { method: "POST", body: { data: ["research gap in amavata"] } });
+    assert.deepEqual(res.payload.sources.map((s) => [s.number, s.pmid]), [[1, "222"], [2, "999"]]);
+    const by = Object.fromEntries(res.payload.findings.map((f) => [f.text, f.source]));
+    assert.equal(by["TEST pubmed abstract."], 1);
+    assert.equal(by["TEST index finding"], 2);
+    assert.ok(res.payload.topic_words.names.includes("amavata"));
+  });
+
   it("still says so when the set-aside leaves nothing to show", async () => {
     const res = await ask(pubmedFetch("TEST breathing exercises in haemodialysis", "TEST unrelated abstract."));
     const gaps = (res.payload.gaps || []).map(String);

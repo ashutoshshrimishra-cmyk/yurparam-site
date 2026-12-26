@@ -35,7 +35,7 @@ const empty = { studies: [], verses: [], context: "" };
 
 test("invented Sanskrit is dropped when no verse was found", () => {
   const out = tidyMentorText("A. Classical: - 'स्नानं चैव मर्दनं चैव वस्त्रधारणं च। - 'अभ्यंगं स्नानं चैव।", { ...empty, step: "connections" });
-  assert.equal(out, "A. Classical: no classical verse was found for this topic.\nC. Supported: none of the studies found tests this yet.");
+  assert.match(out, /^A\. Classical: no classical verse was found for this topic\.\nB\. Hypothesis: .* only an idea.*\nC\. Supported: none of the studies found tests this yet\.$/);
 });
 
 test("a stray list number and a part left empty are removed", () => {
@@ -67,4 +67,11 @@ test("a gap that a listed paper has already studied is dropped", () => {
   const input = { ...empty, step: "gaps", studies: [{ title: "The effect of oil pulling with coconut oil to improve dental hygiene and oral health: A systematic review", relevance: "B" }] };
   assert.equal(tidyMentorText("Gap 1: The effect of oil pulling with coconut oil on dental hygiene and oral health has not been tested.", input), "");
   assert.match(tidyMentorText("Gap 1: Whether a full routine improves sleep over months has not been measured.", input), /sleep over months/);
+});
+
+test("a cause of a disease is not stated as a fact in the modern links", () => {
+  const out = tidyMentorText("B. Hypothesis: Modern science could explain Amavata by the fact that the disease is caused by a specific type of bacteria.",
+    { step: "connections", topic: "Amavata", studies: [{ title: "Virechana in rheumatoid arthritis", study_type: null, relevance: "A" }], verses: [] });
+  assert.doesNotMatch(out, /bacteria/);
+  assert.match(out, /B\. Hypothesis: Amavata may be linked .* only an idea/);
 });
