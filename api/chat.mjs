@@ -2,6 +2,7 @@
 // Shared by the Vercel function (default export) and the local server (server.js).
 
 import { searchPubmed } from "./pubmed.mjs";
+import { withoutInventedCitations } from "./citations.mjs";
 import { termsIn, termsPubmed } from "./terms.mjs";
 import { IAST_MARK, chapterTopic, englishTokens, fromTopicChapter, keepOnTopicVerses, mergeLanes, numberedPassages, planPasses, termGlossary } from "./lanes.mjs";
 import {
@@ -717,6 +718,10 @@ function acceptedClaims(verdict, validNumbers) {
   return { claims, label, answer: claims.map((claim) => claim.text).join(" ").slice(0, 4000) };
 }
 
+const citationNote = (removed) => removed.length === 1
+  ? "AyurParam named a classical reference that the search did not retrieve, so it was taken out of the answer."
+  : `AyurParam named ${removed.length} classical references that the search did not retrieve, so they were taken out of the answer.`;
+
 const withNotice = (result, notice, status) => ({
   ...result,
   model_status: status,
@@ -756,12 +761,24 @@ async function writeAnswerFromSources(question, result, rag, fetchImpl, env, con
     if (!switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER") || result.emergency) return nothing;
     const written = await askModelWithRetry(explainQuestion(question), "", env, connectGradio, logger, left);
     if (!written) return { ...nothing, model_status: "not_working", answer: `${MODEL_NO_RESPONSE_LINE}\n\nNot found. Try one of the suggested questions.` };
-    return { ...nothing, mode: "model", answer_label: EXPLAIN_LABEL, answer: written.slice(0, 4000), model_status: "working" };
+    // Nothing was retrieved, so every chapter and verse number here is the model's own. Asked for ṣaṭkriyākāla it
+    // answered "Carakasaṃhitā Cikitsāsthāna 15.10-11", which is grahaṇī: a reader who knows the texts checks it, finds
+    // it wrong, and stops trusting the page. A reference goes only where a retrieved passage carries it.
+    const own = withoutInventedCitations(written, []);
+    return { ...nothing, mode: "model", answer_label: EXPLAIN_LABEL, answer: own.text.slice(0, 4000), model_status: "working",
+      ...(own.removed.length ? { gaps: [...(nothing.gaps || []), citationNote(own.removed)] } : {}) };
   }
   if (!switchOn(env, "AYURPARAM_MODEL_WRITES_ANSWER")) return result;
   if (result.emergency || result.mode === "grounded_answer") return result;   // emergency text is fixed; the RAG side already checked its own
-  const written = await askModelWithRetry(question, passages.text, env, connectGradio, logger, left);
-  if (!written) return busy(result);
+  const model = await askModelWithRetry(question, passages.text, env, connectGradio, logger, left);
+  if (!model) return busy(result);
+  // Before the sentence check, so what is checked is what the reader will see.
+  const cleaned = withoutInventedCitations(model, result.classical_refs);
+  const written = cleaned.text;
+  if (cleaned.removed.length) {
+    logger.info?.(`AyurParam named ${cleaned.removed.length} reference(s) the search did not retrieve: ${cleaned.removed.join("; ")}`);
+    result = { ...result, gaps: [...(result.gaps || []), citationNote(cleaned.removed)] };
+  }
   try {
     const checked = acceptedClaims(
       await verifySummary(written, passages, question, rag, fetchImpl, Math.min(VERIFY_TIMEOUT_MS, Math.max(2000, left()))),
