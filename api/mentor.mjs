@@ -126,6 +126,8 @@ const LABELS = "Gap \\d+:|Topic \\d+:|Step \\d+:|[ABC][.\u2024] (?:Classical|Hyp
 const LABEL_START = new RegExp(`^(${LABELS})`);
 const HOME_TREATMENT = /\b(for example|an example|example is|e\.g\.|such as|simple example)\b[^.]*\b(drink|drinking|take|taking|consum\w*|use|using|apply|bath|steam|castor|enema|vomit\w*|purg\w*|at home|before bed|bedtime)\b|\b(induces? vomiting|castor oil|steam box|at bedtime|before bed|at home)\b|^(?:drink|take|consume|apply|use)\b/i;
 const UNSUPPORTED = /\b(studies|research|trials?|evidence|data|literature)\s+(?:have\s+|has\s+)?(?:shown?|suggests?|indicates?|demonstrates?|proves?|supports?|confirms?|explored|found|reported)\b|\bhas been (?:shown|proven|demonstrated|explored|studied|reported)\b|\b(?:many|several|numerous|various|most|earlier|previous) (?:studies|trials|researchers|papers)\b|\bwell[- ](?:documented|established|known|studied|understood)\b|\bwidely (?:reported|accepted|studied)\b|\bit is known\b/i;
+// Quoted Devanagari is never copied from our verses (they are listed in roman script), so the model made it up.
+const INVENTED_VERSE = /['"\u2018\u201C][^'"\u2019\u201D]*[\u0900-\u097F]{3,}/;
 const META = /^(?:the text below|i will explain|i will also|text:|research summary:|here is|below is|as an ai|note:|step \d+\.?$)/i;
 // Pieces of our own prompt that the model copied back.
 const PROMPT_ECHO = /⚙|\bSTUDY \(|\bVERSE:|SOURCES:|RESEARCH MEMORY|EARLIER TEXT|RESEARCHER'S (?:REQUEST|QUESTION)|Found by the search:|\bGive exactly\b|\bSTEP \d+\.|as 'Gap|as 'Topic|as 'Question|in \d short parts|\bUse only the numbered sources\b|Never invent/;
@@ -169,6 +171,7 @@ export function tidyMentorText(raw, input) {
       || META.test(body)
       || PROMPT_ECHO.test(sentence)
       || HOME_TREATMENT.test(body)
+      || INVENTED_VERSE.test(body)
       || (UNSUPPORTED.test(body) && !cites.some((n) => evidence.has(n)))
       || (label && /^C[.\u2024] Supported:/.test(label[1]) && !/none of the studies/i.test(body) && !cites.some((n) => evidence.has(n)));
     const words = wordsOf(body);
@@ -182,7 +185,7 @@ export function tidyMentorText(raw, input) {
       continue;
     }
     const cleaned = body.replace(/\s*\[(\d+)\]/g, (all, n) => (Number(n) >= 1 && Number(n) <= total ? all : "")).replace(/\u2024/g, ".");
-    kept.push(`${number ? `${number} ` : ""}${label ? `${label[1]} ${cleaned}` : cleaned}`);
+    kept.push(`${number && !label ? `${number} ` : ""}${label ? `${label[1]} ${cleaned}` : cleaned}`);
     number = "";
     keptWords.push(words);
     sentences += 1;
@@ -202,12 +205,17 @@ export function tidyMentorText(raw, input) {
     .replace(/\s+(?=(?:1[0-2]|[1-9])\.\s+[A-Z])/g, "\n")
     .trim();
   out = out.replace(/\u2024/g, ".");
+  // A part name with nothing after it, where the model was cut off.
+  out = out.replace(/\s*\b(?:Known|Not studied|Why|Study|Problem|Hypothesis|Gap|Method|Challenge):\s*(?=\n|$)/g, "").trim();
   if (out.length > 3500) out = `${out.slice(0, 3497).replace(/\s+\S*$/, "")}...`;
   if (input.step === "verdict") {
     const word = (out.match(/\b(NO-GO|GO|REVISE)\b/) || [])[1];
     if (!word) return "";
     out = out.replace(/^[\s\S]*?\b(NO-GO|GO|REVISE)\b[:.\s-]*/, "");
     return `${word}\n${out}`.trim();
+  }
+  if (input.step === "connections" && !input.verses.length) {
+    out = `A. Classical: no classical verse was found for this topic.\n${out.replace(/^A\. Classical:[^\n]*\n?/m, "")}`.trim();
   }
   if (input.step === "connections" && !/C\. Supported:/.test(out)) out = `${out}\nC. Supported: none of the studies found tests this yet.`.trim();
   return out;

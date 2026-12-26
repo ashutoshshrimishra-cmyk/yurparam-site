@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const SRC = readFileSync(new URL("../../assets/explore.js", import.meta.url), "utf8");
+const between = (a, b) => SRC.slice(SRC.indexOf(a), SRC.indexOf(b, SRC.indexOf(a)));
+const { projectTitle, topicTerms, wantsReferences } = new Function(`
+${between("  const TOPIC_FAMILY", "  let mentor = null")}
+${between("  function editDistance", "  function studyKindOf")}
+${between("  function projectTitle", "  function newProject")}
+${between("  function wantsReferences", "  async function showReferences")}
+return { projectTitle, topicTerms, wantsReferences };`)();
+
+test("a misspelt research request becomes the topic, not the sentence", () => {
+  assert.equal(projectTitle("Reserch dincharya topis unexplored please compare"), "Dinacharya");
+  assert.ok(topicTerms(projectTitle("reserch dincharya topis")).includes("daily routine"));
+  assert.equal(projectTitle("research gaps in ritucharya"), "Ritucharya");
+  assert.equal(projectTitle("panchkarma research"), "Panchakarma");
+  assert.equal(projectTitle("Brahma muhurta and melatonin research"), "Brahma muhurta and melatonin");
+});
+
+test("a request for links or citations is recognised, other questions are not", () => {
+  assert.ok(wantsReferences("how,can you please provide reserch paper link citation etc or key points"));
+  assert.ok(wantsReferences("papers bhejo"));
+  assert.ok(!wantsReferences("Which gap is the strongest?"));
+  assert.ok(!wantsReferences("What do the studies not measure?"));
+});
+
+test("follow-up answers do not print the first question again", () => {
+  assert.equal(SRC.split("`Research mentor: ${mentor.title}`").length - 1, 1);
+});
+
+const { tidyMentorText } = await import("../../api/mentor.mjs");
+const empty = { studies: [], verses: [], context: "" };
+
+test("invented Sanskrit is dropped when no verse was found", () => {
+  const out = tidyMentorText("A. Classical: - 'स्नानं चैव मर्दनं चैव वस्त्रधारणं च। - 'अभ्यंगं स्नानं चैव।", { ...empty, step: "connections" });
+  assert.equal(out, "A. Classical: no classical verse was found for this topic.\nC. Supported: none of the studies found tests this yet.");
+});
+
+test("a stray list number and a part left empty are removed", () => {
+  const out = tidyMentorText("Gap 1: Mental health outcomes remain unclear here. 2. Gap 2: Prakriti types need separate comparison trials. Gap 3: Chronic disease prevention links need exploring. Not studied:", { ...empty, step: "gaps" });
+  assert.equal(out, "Gap 1: Mental health outcomes remain unclear here.\nGap 2: Prakriti types need separate comparison trials.\nGap 3: Chronic disease prevention links need exploring.");
+});
+
+test("the reader's own first question gives the topic Dinacharya", () => {
+  assert.equal(projectTitle("What is reserch gap you find in dincharya,what topis also unexplored please compare two all related reserch paper and tell what's missing now so I can stat reserch on it the topic previous take means Dincharya"), "Dinacharya");
+  assert.ok(wantsReferences("Okay what evidence of these think can you provide link which you provide chat"));
+});
