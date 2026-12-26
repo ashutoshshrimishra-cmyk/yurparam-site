@@ -3,7 +3,8 @@
 
 import { searchPubmed } from "./pubmed.mjs";
 import { withoutInventedCitations } from "./citations.mjs";
-import { IAST_MARK, englishTokens, keepOnTopicVerses, mergeLanes, numberedPassages, planPasses, termGlossary } from "./lanes.mjs";
+import { termsIn, termsPubmed } from "./terms.mjs";
+import { IAST_MARK, chapterTopic, englishTokens, fromTopicChapter, keepOnTopicVerses, mergeLanes, numberedPassages, planPasses, termGlossary } from "./lanes.mjs";
 import {
   EXPLAIN_LABEL, GREETING_LINE, SUGGESTED_QUESTIONS, explainQuestion, suggestionsFor, extractProfile, greetingQuestion,
   fixTypos, keepOnTopicStudies, plainAnswer, verseSummary, verseTerms, wantedSides, wantsDepth, withProfile
@@ -663,10 +664,22 @@ async function completeLanes(question, result, rag, fetchImpl, env, connectGradi
       return null;
     }
   };
-  const [classical, modern] = await Promise.all([run(classicalQ), run(modernQ)]);
+  const topic = chapterTopic(question);
+  // Not for a question about trials: that one is about the modern side, and the verses were found with the topic itself.
+  const askChapters = topic && !/\b(trials?|clinical|stud(?:y|ies))\b/i.test(question) && (shown.classical_refs || []).length < 3;
+  const [classical, modern] = await Promise.all([askChapters ? chapterVerses(topic, shown.classical_refs, run) : run(classicalQ), run(modernQ)]);
   if (classical) logger.info?.(`Classical second search: ${classicalQ} -> ${(classical.classical_refs || []).length} passages`);
   if (modern) logger.info?.(`Modern second search: ${modernQ} -> ${(modern.sources || []).length} studies`);
   return mergeLanes(result, { classical, modern, classicalQuery: classicalQ, modernQuery: modernQ });
+}
+
+// The verses of a topic's own chapters: one search for each part of the topic, in reading order, each verse once.
+async function chapterVerses(topic, already, run) {
+  const found = await Promise.all(topic.queries.map(run));
+  const seen = new Set();
+  const refs = [...(already || []), ...found.flatMap((out) => out?.classical_refs || [])]
+    .filter((ref) => fromTopicChapter(topic, ref) && !seen.has(`${ref.work}|${ref.reference}`) && seen.add(`${ref.work}|${ref.reference}`));
+  return refs.length ? { classical_refs: refs.slice(0, 8), gaps: [] } : null;
 }
 
 function verifyUrlOf(rag) {
@@ -874,14 +887,19 @@ export function createChatHandler({
         // The reader may ask for one side only ("only Ayurveda", "modern science mat batao"): the other side is not shown,
         // not given to AyurParam, and PubMed is not asked.
         const sides = wantedSides(question);
+        // A topic with its own PubMed query (Dinacharya) asks PubMed even when the index matched something by a common word.
+        const topic = chapterTopic(searchFor);
         let lanes = {
           ...checked,
           ...(sides.modern ? {} : { sources: [], findings: [] }),
           ...(sides.ayurveda ? {} : { classical_refs: [] }),
           ...(sides.modern && sides.ayurveda ? {} : { sides })
         };
-        if (sides.modern && !checked.emergency && !(checked.sources || []).length && !switchOff(env, "AYURPARAM_PUBMED_FALLBACK") && left() > 15_000) {
-          const pubmed = await searchPubmed(searchFor, { fetchImpl, max: wantsDepth(question) ? 5 : 3, ms: Math.min(8000, Math.floor((left() - 10_000) / 2)), logger });
+        // A topic of the word list is also searched in PubMed when the index has only a few papers on it.
+        const listed = termsIn(searchFor);
+        const thin = listed.length > 0 && (checked.sources || []).length < 4;
+        if (sides.modern && !checked.emergency && (!(checked.sources || []).length || topic || thin) && !switchOff(env, "AYURPARAM_PUBMED_FALLBACK") && left() > 15_000) {
+          const pubmed = await searchPubmed(searchFor, { fetchImpl, topicQuery: topic?.pubmed || termsPubmed(listed, { trials: /\btrials?\b/i.test(searchFor) }), max: topic ? 20 : listed.length ? 10 : wantsDepth(question) ? 5 : 3, ms: Math.min(8000, Math.floor((left() - 10_000) / 2)), logger });
           if (pubmed.studies.length) {
             logger.info?.(`PubMed search: ${pubmed.query} -> ${pubmed.studies.length} studies`);
             // Through the same topic check as the index lane. PubMed ranks by its own relevance, which answered "Agni?"
@@ -891,7 +909,13 @@ export function createChatHandler({
             const onTopic = switchOff(env, "AYURPARAM_TOPIC_CHECK")
               ? { sources: pubmed.studies, findings: pubmed.findings }
               : keepOnTopicStudies(searchFor, { ...lanes, sources: pubmed.studies, findings: pubmed.findings, gaps: [] });
-            const kept = onTopic.sources || [];
+            const fresh = (onTopic.sources || []).slice(0, 6);
+            // The papers the index already had stay, after the new ones and each once, with their findings renumbered.
+            const same = (a, b) => (a.pmid && String(a.pmid) === String(b.pmid)) || String(a.title || "").toLowerCase() === String(b.title || "").toLowerCase();
+            const before = thin && !topic && fresh.length ? (lanes.sources || []).map((item, i) => ({ item, was: Number.isInteger(item.number) ? item.number : i + 1 })).filter(({ item }) => !fresh.some((f) => same(f, item))) : [];
+            const top = Math.max(0, ...fresh.map((item, i) => (Number.isInteger(item.number) ? item.number : i + 1)));
+            const moved = new Map(before.map(({ was }, i) => [was, top + i + 1]));
+            const kept = [...fresh, ...before.map(({ item, was }) => ({ ...item, number: moved.get(was) }))];
             const setAside = (onTopic.gaps || []).filter((g) => /study\(ies\) matched a word of the question/.test(String(g)));
             if (kept.length) {
               // The index lane has already said "no modern study on this topic" and counted what it set aside. PubMed
@@ -902,7 +926,7 @@ export function createChatHandler({
               lanes = {
                 ...lanes,
                 sources: kept,
-                findings: [...(lanes.findings || []), ...(onTopic.findings || [])],
+                findings: [...(topic ? [] : thin ? (lanes.findings || []).filter((f) => moved.has(f.source)).map((f) => ({ ...f, source: moved.get(f.source) })) : lanes.findings || []), ...(onTopic.findings || [])],
                 gaps: [...(lanes.gaps || []).filter((g) => !fromIndex(String(g))), ...setAside],
                 ...(onTopic.search_stats ? { search_stats: onTopic.search_stats } : {}),
                 modern_from: "pubmed"
@@ -934,7 +958,10 @@ export function createChatHandler({
           const terms = verseTerms([ref], 3);
           return terms.length ? { ...ref, gist: `Mentions ${terms.join(", ")}.` } : ref;
         }) };
-        const out = verses ? { ...withGist, verse_summary: verses } : withGist;
+        // The other names of the topic ("gridhrasi" is sciatica in papers), so the research mentor keeps those papers.
+        const named = termsIn(searchFor);
+        const topicWords = named.length ? { topic_words: { names: named.flatMap((term) => term.names), modern: named.flatMap((term) => term.modern) } } : {};
+        const out = { ...withGist, ...topicWords, ...(verses ? { verse_summary: verses } : {}) };
         // "namaste" with nothing found: the friendly reply, not "Not found."
         const nothing = !(out.sources || []).length && !(out.classical_refs || []).length;
         if (greeted && nothing) {

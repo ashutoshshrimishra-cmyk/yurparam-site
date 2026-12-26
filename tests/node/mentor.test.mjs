@@ -22,12 +22,21 @@ describe("research mentor", () => {
   });
 
   it("numbers studies first, then verses, and asks for the step", () => {
-    const message = mentorMessage(mentorInput({ topic: "Panchakarma", step: "gaps", research: RESEARCH }));
+    const message = mentorMessage(mentorInput({ topic: "Panchakarma", step: "verdict", research: RESEARCH }));
     assert.match(message, /\[1\] STUDY \(protocol; indirectly relevant\)/);
     assert.match(message, /\[2\] STUDY \(randomised trial; indirectly relevant\)/);
     assert.match(message, /\[3\] VERSE: Carakasaṃhitā, Ca\. Si\. 1\.1/);
     assert.match(message, /1 protocol\(s\) with no results yet/);
-    assert.match(message, /Gap 1:/);
+    assert.match(message, /GO, REVISE or NO-GO/);
+  });
+
+  it("the first review steps send one short question, with only the sources that step needs and the same numbers", () => {
+    const ask = (step) => mentorMessage(mentorInput({ topic: "Panchakarma", step, research: RESEARCH, memory: "MEMORY", context: "CONTEXT" }));
+    assert.match(ask("concept"), /\[3\] VERSE:/);
+    assert.doesNotMatch(ask("concept"), /STUDY/);
+    assert.match(ask("gaps"), /\[1\] STUDY[\s\S]*Gap 1:/);
+    assert.match(ask("topics"), /Topic 3:/);
+    for (const step of ["concept", "gaps", "connections", "topics"]) assert.doesNotMatch(ask(step), /MEMORY|CONTEXT/);
   });
 
   it("drops invented ids, links, percentages and verses that are not in the list, and keeps each part's heading", () => {
@@ -52,7 +61,7 @@ describe("research mentor", () => {
     assert.equal(res.payload.model_status, "working");
     assert.equal(res.payload.text, "Topic 1: A [1].\nTopic 2: B [2].\nTopic 3: C [3].");
     assert.equal(calls.length, 1);
-    assert.match(calls[0].args[0], /EARLIER TEXT:\nGap 1: x/);
+    assert.match(calls[0].args[0], /three PhD research questions on Panchakarma/);
   });
 
   it("drops home-treatment examples, unsupported 'studies show' claims, echoes and unfinished sentences", () => {

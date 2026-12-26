@@ -242,6 +242,52 @@
     if (content) content.scrollTop = content.scrollHeight;
   }
 
+  // While text is being written the chat follows it, unless the reader has scrolled up to read something else.
+  function followWriting() {
+    const content = chatThread?.closest(".chat-drawer-content");
+    if (content && content.scrollHeight - content.scrollTop - content.clientHeight < 140) content.scrollTop = content.scrollHeight;
+  }
+
+  // Writes an element out word by word, the way a person types. Lists, tables and verses appear whole, in their turn.
+  // A click on the message, or a system setting for less motion, shows everything at once. The text is already complete:
+  // this only shows it.
+  async function writeOut(...elements) {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.hidden) { scrollChatToEnd(); return; }
+    const jobs = elements.filter(Boolean).map((element) => {
+      const typed = element.matches("p");
+      const texts = [];
+      if (typed) {
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) texts.push({ node: walker.currentNode, words: walker.currentNode.data.match(/\s*\S+|\s+$/g) || [] });
+        texts.forEach(({ node }) => { node.data = ""; });
+      }
+      element.hidden = true;
+      return { element, typed, texts };
+    });
+    const total = jobs.reduce((sum, job) => sum + job.texts.reduce((n, t) => n + t.words.length, 0), 0);
+    const perTick = Math.max(1, Math.ceil(total / 260));   // a long answer is written faster: about 8 seconds at most
+    const message = elements[0]?.closest(".drawer-message");
+    let skip = false;
+    const stop = () => { skip = true; };
+    message?.addEventListener("click", stop, { once: true });
+    let count = 0;
+    for (const { element, typed, texts } of jobs) {
+      element.hidden = false;
+      if (typed) element.classList.add("is-writing");
+      for (const { node, words } of texts) {
+        for (const word of words) {
+          node.data += word;
+          count += 1;
+          if (!skip && !document.hidden && count % perTick === 0) { followWriting(); await new Promise((resolve) => window.setTimeout(resolve, 30)); }
+        }
+      }
+      element.classList.remove("is-writing");
+      if (!skip) followWriting();
+    }
+    message?.removeEventListener("click", stop);
+    followWriting();
+  }
+
   function createAssistantAvatar() {
     const avatar = document.createElement("span");
     avatar.className = "drawer-avatar";
@@ -346,7 +392,7 @@
     return item.gist ? `${where} – ${item.gist}` : where;
   }
   const STUDY_KIND_WORDS = { "Randomised trial": "A randomised trial", "Clinical study": "A clinical study", "Systematic review": "A systematic review",
-    Review: "A review", "Laboratory study": "A laboratory study", "Case report": "A case report", "Protocol (no results yet)": "A trial protocol (no results yet)",
+    Review: "A review", "Laboratory study": "A laboratory study", "Case report": "A case report", Survey: "A survey", "Protocol (no results yet)": "A trial protocol (no results yet)",
     "Editorial or guideline": "An editorial", "Biography or history": "A historical article", Study: "A study" };
   // Key terms of the answer for the chips: Sanskrit words with their diacritics, and the words in brackets after a gloss.
   const NOT_TERMS = /^(carakasa|susrutasa|astangah|sutrasth|nidanasth|sarirasth|cikitsasth|kalpasth|uttaratantra|siddhisth|vimanasth|indriyasth)/;
@@ -518,14 +564,16 @@
 
     message.append(bubble);
     chatThread.append(message);
+    const written = writeOut(...bubble.children);
     // Chips for the key terms: a tap asks about that term, as the next question in this chat.
     const terms = keyTerms(tidy, verses);
     if (terms.length) {
-      window.setTimeout(() => showSuggestions(terms.slice(0, 3).map((t) => ({
+      written.then(() => { if (!chatPending) showSuggestions(terms.slice(0, 3).map((t) => ({
         label: `Learn about ${t}`,
         ask: `What is ${t} in Ayurveda?`
-      }))), 0);
+      }))); });
     }
+    return written;
   }
 
 
@@ -551,22 +599,42 @@
     panchakarma: ["panchakarma", "pañcakarma", "panchkarma", "vamana", "virechana", "virecana", "basti", "vasti", "nasya", "raktamokshana", "snehana", "swedana", "svedana", "purgation", "emesis", "enema"],
     basti: ["basti", "vasti", "enema"], virechana: ["virechana", "virecana", "purgation"], vamana: ["vamana", "emesis"],
     rasayana: ["rasayana", "rasāyana", "rejuvenat", "ageing", "aging"], agni: ["agni", "digest"], ama: ["ama ", "āma"],
-    prakriti: ["prakriti", "prakṛti", "constitution"], ojas: ["ojas", "immun"], dinacharya: ["dinacharya", "daily routine", "circadian"],
+    prakriti: ["prakriti", "prakṛti", "constitution"], ojas: ["ojas", "immun"], dinacharya: ["dinacharya", "dinacarya", "daily routine", "circadian"],
     "brahma muhurta": ["brahma muhurta", "brahmamuhurta", "brāhme", "early rising", "early waking", "morning awakening", "wake time"]
   };
   // Science words a researcher may name; the ones in their question join the study search and count for relevance.
   const SCIENCE = ["circadian", "melatonin", "cortisol", "chronotype", "sleep", "sunrise", "seasonal", "light exposure", "insomnia", "microbiome",
     "gut", "inflammation", "immun", "metabol", "glucose", "insulin", "cognit", "memory", "stress", "anxiety", "depress", "hormon", "ageing", "aging",
     "oxidative", "epigenet", "gene expression", "metabolom", "proteom", "eeg", "heart rate", "blood pressure", "obesity", "diabetes", "arthritis", "pain"];
+  // Practices that belong to a topic: a study of one bears on the topic indirectly (B), not directly.
+  const TOPIC_PRACTICES = { dinacharya: ["abhyanga", "gandusha", "oil pulling", "tongue scraping", "tooth brushing"] };
   const scienceTerms = (text) => SCIENCE.filter((t) => String(text).toLowerCase().includes(t));
   const STOP = new Set("about after also and are between can does explore find for from have identify into its more research study studies that the their them then these this topic topics what when where which with phd level three specific strong scientific potential remain insufficiently investigated".split(" "));
   let mentor = null;                 // the current research project
   let askedForTopic = true;          // the greeting asks which topic to investigate
 
+  function editDistance(a, b) {
+    let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i += 1) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j += 1) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      row = next;
+    }
+    return row[b.length];
+  }
+
+  // The known topic a word stands for, also when it is misspelt ("dincharya", "dinacharaya" → dinacharya).
+  const LONG_TOPICS = [...Object.keys(TOPIC_FAMILY).filter((k) => k.length >= 8 && !k.includes(" ")), "ritucharya", "ashwagandha"];
+  const spelledTopic = (word) => (word.length < 7 ? "" : LONG_TOPICS.find((k) => k[0] === word[0] && editDistance(word, k) <= 2) || "");
+  const fixSpelling = (text) => String(text).replace(/[A-Za-z]{7,}/g, (w) => spelledTopic(w.toLowerCase()) || w);
+
+  // A short topic name must be the whole word: "amavata" and "amalaki" are not "ama", "agnikarma" is not "agni".
+  const namesTopic = (word, key) => (key.length < 6 ? word === key || word === `${key}s` : word.startsWith(key.slice(0, 5)));
+
   function topicTerms(topic) {
     const words = String(topic).toLowerCase().match(/[\p{L}\p{M}]+/gu) || [];
     const terms = new Set(words.filter((w) => w.length > 3 && !STOP.has(w)));
-    for (const [key, family] of Object.entries(TOPIC_FAMILY)) if (words.some((w) => w.startsWith(key.slice(0, 5)))) family.forEach((t) => terms.add(t));
+    for (const [key, family] of Object.entries(TOPIC_FAMILY)) if (words.some((w) => namesTopic(w, key))) family.forEach((t) => terms.add(t));
     return [...terms];
   }
 
@@ -579,6 +647,7 @@
     if (/systematic review|meta-analys|scoping review/.test(title) || /systematic|meta/.test(type)) return "Systematic review";
     if (/review|roadmap|overview/.test(title) || type === "review") return "Review";
     if (/randomi[sz]ed|controlled trial|\brct\b/.test(title) || /rct|randomized/.test(type)) return "Randomised trial";
+    if (/cross[- ]sectional|survey|questionnaire|knowledge,? attitude/.test(title)) return "Survey";
     if (/trial|clinical study|pilot|feasibility|open[- ]label|observational/.test(title) || /trial|clinical/.test(type)) return "Clinical study";
     if (/case report|case series/.test(title) || /case/.test(type)) return "Case report";
     if (/\brats?\b|\bmice\b|in vitro|in vivo|animal/.test(title)) return "Laboratory study";
@@ -619,10 +688,18 @@
   // Several searches for one topic (the topic itself, its trials, and for Panchakarma its procedures), merged, judged
   // for relevance and numbered by position: studies first, A then B then C, then verses.
   async function gatherResearch(title, firstPayload, terms, science) {
-    const queries = [title, `${title} clinical trial`];
+    // A topic with its own PubMed query (api/lanes.mjs) already gets its trials from it; asking twice at once hits PubMed's limit.
+    const queries = mentor?.practices?.length ? [title] : firstPayload?.topic_words ? [`${title} clinical trial`] : [title, `${title} clinical trial`];
     if (science.length) queries.push(`${title} ${science.slice(0, 3).join(" ")}`, `${science.slice(0, 4).join(" ")} human study`);
     if (terms.includes("vamana")) queries.push("virechana basti clinical trial", "vamana nasya clinical study");
     const payloads = [firstPayload, ...(await Promise.all(queries.slice(0, 4).map(searchOnce)))].filter(Boolean);
+    // The search also sends the topic's other names. A paper with a Sanskrit name in its title is on the topic; one with
+    // only the modern name ("sciatica") is on the topic when it is an Ayurveda paper, and related science when it is not.
+    const words = payloads.map((payload) => payload.topic_words).filter(Boolean);
+    const own = title.toLowerCase();
+    const same = words.filter((w) => (w.names || []).some((name) => own.includes(name)));
+    const names = [...new Set([...terms, ...same.flatMap((w) => w.names || [])])];
+    const modern = [...new Set(same.flatMap((w) => w.modern || []))].map((w) => w.toLowerCase());
     const studies = [];
     const background = [];
     const verses = [];
@@ -635,7 +712,9 @@
         if (!item || typeof item !== "object") return;
         const key = String(item.title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
         if (!key || seenStudy.has(key)) return;
-        const relevance = relevanceOf(item, terms, science);
+        const heading = `${item.title || ""} ${item.journal || ""}`.toLowerCase();
+        const ayurvedic = /ayurved|ayush/.test(heading) && modern.some((w) => heading.includes(w)) ? modern : [];
+        const relevance = relevanceOf(item, [...names, ...ayurvedic], [...science, ...(mentor?.practices || []), ...modern]);
         if (!relevance) return;
         seenStudy.add(key);
         const original = Number.isInteger(item.number) ? item.number : index + 1;
@@ -664,12 +743,12 @@
 
   // The project's name: the known topic ("Brahma muhurta") with the science asked about, or the first few words.
   function projectTitle(topic) {
-    const text = String(topic).toLowerCase();
+    const text = fixSpelling(topic).toLowerCase();
     const words = text.match(/[\p{L}\p{M}]+/gu) || [];
-    const key = Object.keys(TOPIC_FAMILY).find((k) => (k.includes(" ") ? text.includes(k) || text.includes(k.replace(" ", "")) : words.some((w) => w.startsWith(k.slice(0, 5)))));
+    const key = Object.keys(TOPIC_FAMILY).find((k) => (k.includes(" ") ? text.includes(k) || text.includes(k.replace(" ", "")) : words.some((w) => namesTopic(w, k))));
     const science = scienceTerms(text).filter((t) => t.length > 3).slice(0, 2);
     if (key) return `${key.charAt(0).toUpperCase()}${key.slice(1)}${science.length ? ` and ${science.join(", ")}` : ""}`;
-    const kept = words.filter((w) => w.length > 3 && !STOP.has(w) && !/^(investigat|evaluat|propos|provid|distinguish|recommend|explor|identif)/.test(w)).slice(0, 6);
+    const kept = words.filter((w) => w.length > 3 && !STOP.has(w) && !/^(investigat|evaluat|propos|provid|distinguish|recommend|explor|identif|res[ae]*r?ch|topi|gaps?$|unexplor|compar|please|give|tell|want|need|know|paper|link|citation|reference|some|latest)/.test(w)).slice(0, 6);
     const short = kept.join(" ");
     return short ? `${short.charAt(0).toUpperCase()}${short.slice(1)}` : String(topic).slice(0, 60);
   }
@@ -680,6 +759,7 @@
       title: projectTitle(topic),
       terms: topicTerms(projectTitle(topic).split(" and ")[0]),
       science: scienceTerms(topic),
+      practices: Object.entries(TOPIC_PRACTICES).filter(([key]) => projectTitle(topic).toLowerCase().startsWith(key)).flatMap(([, list]) => list),
       research: { sources: [], classical_refs: [], findings: [] },
       texts: {},
       memory: { asked: [], explained: [], decisions: [], unresolved: [], next: "" },
@@ -713,8 +793,8 @@
     const m = mentor.memory;
     if (step === "concept") { m.explained.push(`classical concept of ${mentor.title}`); mentor.stages.understanding = "Completed"; }
     if (step === "gaps") {
-      mentor.stages.gaps = "Proposed, to be verified";
-      m.unresolved = (text.match(/Not studied:[^\n]*/g) || []).map((x) => x.replace(/^Not studied:\s*/, "").slice(0, 120)).slice(0, 3);
+      if (/^Gap 1:/m.test(text)) mentor.stages.gaps = "Proposed, to be verified";
+      m.unresolved = (text.match(/(?:Not studied|Missing):[^\n]*/g) || []).map((x) => x.replace(/^(?:Not studied|Missing):\s*/, "").slice(0, 120)).slice(0, 3);
     }
     if (step === "connections") m.explained.push("classical, hypothesis and supported evidence kept apart");
     if (step === "topics") mentor.stages.hypothesis = "Proposed";
@@ -805,13 +885,19 @@
   }
 
   function waitingDots(body) {
+    const wait = document.createElement("div");
+    wait.className = "drawer-wait";
+    const status = document.createElement("span");
+    status.className = "drawer-status";
+    status.textContent = "Reading the sources and writing…";
     const dots = document.createElement("span");
     dots.className = "drawer-typing-dots";
-    dots.setAttribute("aria-label", "AyurParam is writing this step");
+    dots.setAttribute("aria-hidden", "true");
     dots.append(document.createElement("i"), document.createElement("i"), document.createElement("i"));
-    body.append(dots);
-    scrollChatToEnd();
-    return dots;
+    wait.append(status, dots);
+    body.append(wait);
+    followWriting();
+    return wait;
   }
 
   // Text with [n] links. A study number opens its own page; a verse number opens the verse where it is listed.
@@ -870,7 +956,7 @@
   }
 
   function studyList(body, studies) {
-    const groups = [["A", "A. Directly relevant"], ["B", "B. Indirectly relevant (the science you asked about)"]];
+    const groups = [["A", "A. Directly relevant"], ["B", "B. Indirectly relevant (a related practice or science)"]];
     groups.forEach(([key, name]) => {
       const group = studies.map((item, index) => ({ item, index })).filter(({ item }) => item.relevance === key);
       if (!group.length) return;
@@ -895,40 +981,173 @@
     });
   }
 
-  function journeyTable(bubble) {
+  // What each kind of study can and cannot show. It follows from the kind alone, so it needs no model and invents nothing.
+  const KIND_LIMIT = {
+    "Randomised trial": "Can test an effect; check its size and how long it ran",
+    "Clinical study": "Tests an effect, but without a randomised trial the cause stays uncertain",
+    Survey: "Shows what people know or do; does not test any effect",
+    "Case report": "One patient; cannot show that the treatment worked",
+    Review: "Sums up earlier work; adds no new data",
+    "Systematic review": "Sums up trials; only as strong as the trials in it",
+    "Protocol (no results yet)": "A plan; no results yet",
+    "Laboratory study": "Animals or cells; not yet people",
+    Study: "Read the paper: its design is not named in the title"
+  };
+
+  function compareStudies(body, title, studies) {
     const table = document.createElement("table");
-    table.className = "drawer-journey";
-    const caption = document.createElement("caption");
-    caption.textContent = "Research journey";
-    table.append(caption);
-    STAGES.forEach(([key, name]) => {
+    table.className = "drawer-compare";
+    const head = document.createElement("tr");
+    ["Paper", "Kind", "What it leaves open"].forEach((name) => {
+      const th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = name;
+      head.append(th);
+    });
+    table.append(head);
+    studies.forEach((item, index) => {
+      const kind = studyKindOf(item);
       const row = document.createElement("tr");
-      const a = document.createElement("td");
-      a.textContent = name;
-      const b = document.createElement("td");
-      b.textContent = mentor.stages[key];
-      row.append(a, b);
+      const paper = document.createElement("td");
+      const href = studyLink(item);
+      const label = `[${index + 1}]${item.year ? ` ${item.year}` : ""}`;
+      paper.append(href ? anchorTo(href, label, item.title || "") : document.createTextNode(label));
+      const kindCell = document.createElement("td");
+      kindCell.textContent = kind.replace(" (no results yet)", "");
+      const open = document.createElement("td");
+      open.textContent = KIND_LIMIT[kind] || KIND_LIMIT.Study;
+      row.append(paper, kindCell, open);
       table.append(row);
     });
-    bubble.append(table);
+    body.append(table);
+    const kinds = studies.map(studyKindOf);
+    const direct = studies.filter((item) => item.relevance === "A");
+    const missing = [];
+    if (!direct.length) missing.push(`No paper found studies ${title} as a whole; they cover only parts of it.`);
+    else if (direct.every((item) => !/trial|Clinical/i.test(studyKindOf(item)))) missing.push(`${direct.length === 1 ? "The one paper" : `The ${direct.length} papers`} directly on ${title} ${direct.length === 1 ? "does" : "do"} not test ${topicKind(title) === "disease" ? "a treatment" : topicKind(title) === "concept" ? "it in a clinical study" : "its effect on health"}.`);
+    if (!kinds.includes("Randomised trial")) missing.push("No randomised trial is among the papers found.");
+    if (missing.length) {
+      const list = document.createElement("ul");
+      list.className = "drawer-ref-list";
+      missing.forEach((words) => { const li = document.createElement("li"); li.textContent = words; list.append(li); });
+      lead(body, "What these papers have not done:");
+      body.append(list);
+    }
   }
 
+  // A disease is treated, a concept is measured, and a practice or herb is given: each needs its own gap and study.
+  const DISEASES = /\b(?:amavata|vatarakta|sandhi(?:gata)?vata|gridhrasi|arsha?s?|swasa|sh[wv]asa|kasa|prameha|madhumeha|kush(?:th?|t)a|amlapitta|anidra|nidranasha|jwara|jvara|atisara|grahani|pandu|kamala|sthaulya|hridroga|unmada|apasmara|vandhyatva|ajirna|mandagni|agnimandya|vibandha|udara|shotha|visarpa|shitra|switra|yakshma|pratishyaya|shirashoola|shirahshula|ardhavabhedaka|pakshaghata|vatavyadhi|ashmari|mutrakrichra|arbuda|granthi|khalitya|palitya|timira|\w*itis|\w*emia|\w*osis|diabetes|asthma|obesity|insomnia|migraine|sciatica|psoriasis|eczema|cancer|hypertension|anxiety|depression|pcos|piles|gout|disease|disorder|syndrome|infertility|alopecia|cataract)\b/i;
+  const CONCEPTS = /\b(?:agni|ama|ojas|tejas|prana|prakriti|vikriti|tri?dosha|dosha|vata|pitta|kapha|dhatus?|srotas|samprapti|shatkriyakala|kriyakala|virya|vipaka|prabhava|guna|rasa|nadi|mala)\b/i;
+  const topicKind = (title) => (DISEASES.test(title) ? "disease" : CONCEPTS.test(title) ? "concept" : "practice");
+
+  // Steps 3 and 5 are built from the records found: the kind of each paper and whether it is on the topic itself. Every
+  // reader gets them complete, at once, and each line points to the papers it rests on.
+  function builtStep(step) {
+    const t = mentor.title;
+    const studies = mentor.research.sources.map((item, index) => ({ kind: studyKindOf(item), relevance: item.relevance, cite: `[${index + 1}]` }));
+    const cites = (list) => list.map((item) => item.cite).join("");
+    const direct = studies.filter((item) => item.relevance === "A");
+    const parts = studies.filter((item) => item.relevance === "B");
+    const tests = (item) => /Randomised|Clinical/.test(item.kind);
+    const trials = studies.filter((item) => item.kind === "Randomised trial");
+    const surveys = studies.filter((item) => item.kind === "Survey");
+    const reviews = studies.filter((item) => /eview/.test(item.kind));
+    const small = studies.filter((item) => /Clinical|Case report/.test(item.kind));
+    const routine = mentor.practices.length > 0;
+    const about = topicKind(t);
+    if (step === "gaps") {
+      const gaps = [];
+      if (!studies.length) return `A gap can be named only after the papers are compared, and this search found none on ${t}.\nSearch next: PubMed ("${t}" with Ayurveda), AYUSH Research Portal, DHARA and CTRI.\nThen write down for each paper: who was studied, what was given, what was measured. What no paper covers is your gap.`;
+      if (!direct.length) gaps.push(`No paper on ${t} itself was found.\nFound: ${parts.length ? `papers on related practices or science only ${cites(parts)}.` : "no paper in this search."}\nMissing: a study that looks at ${t} directly.`);
+      else if (!direct.some(tests) && about === "disease") gaps.push(`How well a treatment of ${t} works is not tested in the papers found.\nFound: papers that describe or review the topic ${cites(direct)}.\nMissing: symptoms and daily function measured before and after treatment, in patients diagnosed by written criteria.`);
+      else if (!direct.some(tests) && about === "concept") gaps.push(`The papers found on ${t} include no clinical study.\nFound: papers that describe or review the topic ${cites(direct)}.\nMissing: a tested way to measure ${t} in people, used in a clinical study.`);
+      else if (!direct.some(tests)) gaps.push(`The effect of ${t} on health is not tested in the papers found.\nFound: ${surveys.length ? `what people know and do ${cites(surveys)}` : `papers that describe the topic ${cites(direct)}`}.\nMissing: a measured health result in people who follow or receive it.`);
+      if (routine && parts.length) gaps.push(`These papers study single practices, not the whole routine.\nFound: papers on one practice at a time ${cites(parts)}.\nMissing: whether the full routine does more than one practice alone.`);
+      if (!trials.length) gaps.push(`No randomised trial was found.\nFound: ${studies.length ? `${[small.length && `small studies or case reports ${cites(small)}`, reviews.length && `reviews ${cites(reviews)}`].filter(Boolean).join(" and ") || `other kinds of papers ${cites(studies)}`}.` : "no paper in this search."}\nMissing: a trial with a comparison group chosen at random.`);
+      else gaps.push(`Trials exist ${cites(trials)}, and need to be repeated.\nMissing: a second trial in another place, with more people and a longer follow-up.`);
+      if (gaps.length < 3) gaps.push(`Constitution (prakriti) is not named in the titles found.\nMissing: whether the result differs between vata, pitta and kapha prakriti, judged with a tested questionnaire.`);
+      return gaps.slice(0, 3).map((words, index) => `Gap ${index + 1}: ${words}`).join("\n\n");
+    }
+    if (step !== "topics") return "";
+    const base = (list) => (list.length ? `\nBuilds on: ${cites(list)}` : "");
+    const topics = routine ? [
+      `Effect of ${t} on sleep and stress\nQuestion: Do healthy adults who follow ${t} for 12 weeks sleep better and feel less stress than those who keep their usual routine?\nMeasure: sleep and stress questionnaires, and a wearable sleep tracker.\nDesign: randomised controlled trial.\nChallenge: people may not follow the routine every day, so record it daily.${base(small.length ? small : direct)}`,
+      `Full routine or one practice\nQuestion: Does the full ${t} do more than a single practice such as oil massage?\nMeasure: the same scores in all groups at the start, 6 and 12 weeks.\nDesign: trial with three groups: full routine, one practice, usual routine.\nChallenge: it needs more people than a trial with two groups.${base(parts.slice(0, 3))}`,
+      `Who follows ${t}, and what stops them\nQuestion: Which practices do working adults follow, and what are the main barriers?\nMeasure: a questionnaire tested first on a small group.\nDesign: survey in towns and villages.\nChallenge: people may report more than they really do.${base(surveys)}`
+    ] : [
+      `What is already known on ${t}\nQuestion: What has been tested on ${t}, and how strong is that evidence?\nMeasure: results and quality of every study found.\nDesign: systematic review, registered before it starts.\nChallenge: many Ayurveda papers are outside PubMed, so search AYUSH Research Portal and CTRI too.${base(reviews.length ? reviews : studies.slice(0, 3))}`,
+      `A reliable way to assess ${t}\nQuestion: Do two Ayurveda physicians assess ${t} in the same way?\nMeasure: how often they agree, using one written form.\nDesign: agreement study.\nChallenge: the form must follow the classical description and stay short.${base(direct.slice(0, 3))}`,
+      trials.length ? `A stronger trial on ${t}\nQuestion: Does the best result among the trials found ${cites(trials)} hold in a second trial in another place?\nMeasure: the same main score as in the earlier trial, with a longer follow-up.\nDesign: randomised controlled trial, with the number of people calculated from the earlier result.\nChallenge: use the same treatment and the same diagnosis rules, or the two trials cannot be compared.${base(trials)}`
+      : `${about === "disease" ? `A pilot trial of one treatment for ${t}` : `A pilot trial on ${t}`}\nQuestion: Can a controlled study ${about === "disease" ? "of one classical treatment for" : "on"} ${t} be run safely, with enough people staying to the end?\nMeasure: how many join, stay and complete, with one main health score.\nDesign: pilot randomised trial with ethics approval and a qualified physician.\nChallenge: a pilot shows whether a trial can be done, not yet whether it works.${base(small.length ? small : trials)}`
+    ];
+    return topics.map((words, index) => `Topic ${index + 1}: ${words}`).join("\n\n");
+  }
+
+  // The research journey: every stage on its own full-width row, name first, state under it. Shown again only when a
+  // stage has moved, not under every answer.
+  let journeyShown = "";
+  function journeyTable(bubble) {
+    const now = `${mentor.title}|${JSON.stringify(mentor.stages)}`;
+    if (now === journeyShown) return;
+    journeyShown = now;
+    const card = document.createElement("section");
+    card.className = "drawer-journey";
+    const done = STAGES.filter(([key]) => mentor.stages[key] !== "Pending").length;
+    const head = document.createElement("p");
+    head.className = "drawer-journey-head";
+    head.textContent = `Your research journey: ${done} of ${STAGES.length} stages started`;
+    const list = document.createElement("ol");
+    STAGES.forEach(([key, name], index) => {
+      const state = mentor.stages[key];
+      const row = document.createElement("li");
+      row.dataset.state = state === "Pending" ? "pending" : /^Completed/.test(state) ? "done" : "active";
+      const number = document.createElement("span");
+      number.className = "drawer-journey-number";
+      number.setAttribute("aria-hidden", "true");
+      number.textContent = String(index + 1);
+      const words = document.createElement("div");
+      const title = document.createElement("b");
+      title.textContent = name;
+      const status = document.createElement("span");
+      status.textContent = state === "Pending" ? "Not started yet" : state;
+      words.append(title, status);
+      row.append(number, words);
+      list.append(row);
+    });
+    card.append(head, list);
+    bubble.append(card);
+    followWriting();
+  }
+
+  let mentorWriting = Promise.resolve();   // the text being written out now
   async function modelStep(bubble, heading, step, research, verseItems, extra) {
+    const ready = builtStep(step);
+    const asked = ready ? Promise.resolve(ready) : fetchMentorStep(step, research, extra);   // the next step is asked for while the last one is being written out
+    await mentorWriting;
     const body = mentorSection(bubble, heading);
     const dots = waitingDots(body);
-    const text = await fetchMentorStep(step, research, extra);
+    let text = await asked;
+    if (!text && step === "connections") {
+      text = `${verseItems?.length ? "A. Classical: see the verses listed in Step 1." : "A. Classical: no classical verse was found for this topic."}\nB. Hypothesis: ${mentor.title} may be linked to a process that can be measured in the body, such as inflammation, digestion or sleep. This is only an idea: choose one marker and test it.\nC. Supported: ${research.sources.length ? "check the idea against the papers in Step 2." : "no paper was found in this search."}`;
+    }
     dots.remove();
-    if (text) body.append(citedParagraph(text, research, verseItems));
-    else lead(body, "AyurParam could not write this step right now. You can ask for it again below.");
+    if (text) {
+      const p = citedParagraph(text, research, verseItems);
+      body.append(p);
+      mentorWriting = writeOut(p);
+    } else lead(body, "This step did not finish. Please ask for it again below.");
     rememberFrom(step, text);
     scrollChatToEnd();
     return text;
   }
 
-  function offerNext(bubble) {
+  async function offerNext(bubble) {
+    await mentorWriting;
     const next = proactiveNext();
     mentor.memory.next = next.text.replace(/^Next step:\s*/, "");
-    lead(bubble, next.text).classList.add("drawer-next");
+    const nextLine = lead(bubble, next.text);
+    nextLine.classList.add("drawer-next");
+    await writeOut(nextLine);
     journeyTable(bubble);
     const actions = [{ label: next.label, run: () => (next.step === "answer" ? runMentorFollowUp(next.label) : runMentorStep(next.step)) }];
     if (next.step !== "verdict" && mentor.stages.selection === "Pending") actions.push({ label: "GO, REVISE or NO-GO (Step 7)", run: () => runMentorStep("verdict") });
@@ -949,7 +1168,7 @@
     const step1 = mentorSection(bubble, "Step 1: The Ayurvedic concept");
     let verseItems = [];
     if (research.classical_refs.length) {
-      if (research.verse_summary) lead(step1, research.verse_summary);
+      if (research.verse_summary) lead(step1, research.verse_summary.replace(/^The \d+ classical verses?\b/, `The ${research.classical_refs.length} classical verse${research.classical_refs.length === 1 ? "" : "s"}`));
       verseItems = verseList(step1, research, studies.length);
     } else {
       lead(step1, "Our search found no classical verse for this topic, so no classical reference is given.");
@@ -958,8 +1177,12 @@
     const dots1 = waitingDots(step1);
     const concept = await fetchMentorStep("concept", research);
     dots1.remove();
-    if (concept) step1.append(citedParagraph(concept, research, verseItems));
     rememberFrom("concept", concept);
+    if (concept) {
+      const p = citedParagraph(concept, research, verseItems);
+      step1.append(p);
+      await writeOut(p);
+    }
 
     const step2 = mentorSection(bubble, "Step 2: Existing research found");
     if (studies.length) studyList(step2, studies);
@@ -989,10 +1212,16 @@
       : `These ${studies.length} records come from several searches, not the whole literature.`);
     mentor.stages.literature = "First pass done";
 
-    await modelStep(bubble, "Step 3: Research gaps", "gaps", research, verseItems, { context: mentor.texts.concept || "" });
+    if (studies.length) {
+      const compared = mentorSection(bubble, "The papers side by side");
+      compareStudies(compared, mentor.title, studies);
+      await writeOut(...compared.children);
+    }
+
+    await modelStep(bubble, "Step 3: Research gaps", "gaps", research, verseItems, {});
     await modelStep(bubble, "Step 4: Links to modern science (A classical, B hypothesis, C supported)", "connections", research, verseItems);
-    await modelStep(bubble, "Step 5: Three PhD-level topics", "topics", research, verseItems, { context: mentor.texts.gaps || "" });
-    offerNext(bubble);
+    await modelStep(bubble, "Step 5: Three PhD-level topics", "topics", research, verseItems, {});
+    await offerNext(bubble);
   }
 
   const STEP_HEADINGS = { roadmap: "Step 6: Research roadmap", verdict: "Step 7: Is it worth pursuing?", explain: "Step 8: Explained more simply", topics: "Step 5: Three PhD-level topics", gaps: "Step 3: Research gaps" };
@@ -1000,19 +1229,50 @@
   async function runMentorStep(step) {
     if (!mentor) return;
     const last = mentor.texts[step === "explain" ? (mentor.lastStep || "gaps") : step === "verdict" ? "roadmap" : "topics"] || mentor.texts.topics || mentor.texts.gaps || "";
-    const bubble = mentorBubble(`Research mentor: ${mentor.title}`);
+    const bubble = mentorBubble("Research mentor");
     const text = await modelStep(bubble, STEP_HEADINGS[step] || "Next step", step, mentor.research, [], { context: last.slice(0, 2500) });
     if (text && step !== "explain") mentor.lastStep = step;
-    offerNext(bubble);
+    await offerNext(bubble);
+  }
+
+  // "Give me the paper links / citations / key points": answered from the records already found, without the model.
+  function wantsReferences(question) {
+    const q = String(question);
+    return /\b(links?|citations?|references?|doi|pmid|key ?points?)\b/i.test(q)
+      || /\b(give|provide|send|show|list|share)\b.*\b(papers?|sources?|studies)\b|\b(papers?|sources?|studies)\b.*\b(dijiye|chahiye|bhejo|dikhao|do\s*$)/i.test(q);
+  }
+
+  async function showReferences() {
+    const bubble = mentorBubble("Research mentor");
+    if (!mentor.research.sources.length && !mentor.research.classical_refs.length) {
+      const searching = lead(bubble, "Searching the classical texts and modern studies…");
+      mentor.research = await gatherResearch(mentor.title, null, mentor.terms, mentor.science);
+      searching.remove();
+    }
+    const { sources, classical_refs: verses } = mentor.research;
+    const papers = mentorSection(bubble, "Research papers and links");
+    if (sources.length) studyList(papers, sources);
+    else lead(papers, "Our search found no study for this topic. That does not prove none exists; check PubMed and CTRI.");
+    const points = sources.map((s, i) => ({ n: i + 1, text: String(s.abstract || "").trim() })).filter((x) => x.text);
+    if (points.length) {
+      const body = mentorSection(bubble, "Key points (from each paper's abstract)");
+      points.forEach(({ n, text }) => {
+        const whole = text.slice(0, text.search(/[.!?][^.!?]*$/) + 1);   // no sentence cut in the middle
+        body.append(citedParagraph(`${whole || `${text}…`} [${n}]`, mentor.research, []));
+      });
+    }
+    if (verses.length) verseList(mentorSection(bubble, "Classical references"), mentor.research, sources.length);
+    await offerNext(bubble);
   }
 
   // A question in an open project: answered as a supervisor would, with the memory and a fresh search for the question.
   async function runMentorFollowUp(question) {
     mentor.memory.asked.push(question.slice(0, 160));
+    if (wantsReferences(question)) { await showReferences(); return; }
     if (/did ?n.?t understand|not clear|samajh|samjha|simpl/i.test(question)) { await runMentorStep("explain"); return; }
     if (/\b(go|no-go|revise|worth pursuing|evaluate)\b/i.test(question)) { await runMentorStep("verdict"); return; }
     if (/\broadmap\b|how (do|should) i (do|conduct|plan)/i.test(question)) { await runMentorStep("roadmap"); return; }
-    const bubble = mentorBubble(`Research mentor: ${mentor.title}`);
+    const bubble = mentorBubble("Research mentor");
     const searching = lead(bubble, "Checking the sources for this question…");
     const science = [...new Set([...mentor.science, ...scienceTerms(question)])];
     const fresh = await gatherResearch(mentor.title, await searchOnce(`${mentor.title} ${question}`.slice(0, 300)), mentor.terms, science);
@@ -1027,14 +1287,17 @@
     const dots = waitingDots(body);
     const text = await fetchMentorStep("answer", mentor.research, { question });
     dots.remove();
-    if (text) body.append(citedParagraph(text, mentor.research, []));
-    else lead(body, "AyurParam could not answer this right now. You can ask again below.");
+    if (text) {
+      const p = citedParagraph(text, mentor.research, []);
+      body.append(p);
+      await writeOut(p);
+    } else lead(body, "This answer did not finish. Please ask again below.");
     rememberFrom("answer", text);
     if (added.length) {
       const more = mentorSection(bubble, "New studies found for this question");
       studyList(more, sources.slice(sources.length - added.length).map((s) => s));
     }
-    offerNext(bubble);
+    await offerNext(bubble);
   }
 
   function wantsMentor(question) {
@@ -1090,6 +1353,15 @@
     });
   })();
 
+  // What the search really found, said while AyurParam writes, so the reader is not left with moving dots alone.
+  function foundLine(payload) {
+    const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    const verses = (payload?.classical_refs || []).length;
+    const studies = (payload?.sources || []).length;
+    if (!verses && !studies) return "No source found for this. Writing from general knowledge…";
+    return `Found ${[verses && count(verses, "classical verse", "classical verses"), studies && count(studies, "study", "studies")].filter(Boolean).join(" and ")}. Reading and writing…`;
+  }
+
   function appendTypingIndicator() {
     const message = document.createElement("article");
     message.className = "drawer-message drawer-message--assistant";
@@ -1101,39 +1373,19 @@
     dots.className = "drawer-typing-dots";
     dots.setAttribute("aria-hidden", "true");
     dots.append(document.createElement("i"), document.createElement("i"), document.createElement("i"));
-    bubble.append(dots);
+    const status = document.createElement("span");
+    status.className = "drawer-status";
+    status.textContent = "Searching the classical texts and modern studies…";
+    bubble.append(status, dots);
     message.append(bubble);
     chatThread.append(message);
+    message.say = (words) => { status.textContent = words; followWriting(); };
     scrollChatToEnd();
     return message;
   }
 
-  // The reader's prakriti and age group (optional), kept on this device only and sent with each question.
-  const PROFILE_KEY = "anvesha_profile";
-  function readProfile() {
-    try {
-      const saved = JSON.parse(window.localStorage.getItem(PROFILE_KEY) || "{}");
-      return saved && typeof saved === "object" ? saved : {};
-    } catch {
-      return {};
-    }
-  }
-  function setupProfile() {
-    const prakriti = document.querySelector("#profilePrakriti");
-    const age = document.querySelector("#profileAge");
-    if (!prakriti || !age) return;
-    const saved = readProfile();
-    if (saved.prakriti) prakriti.value = saved.prakriti;
-    if (saved.age) age.value = saved.age;
-    const save = () => {
-      try {
-        window.localStorage.setItem(PROFILE_KEY, JSON.stringify({ prakriti: prakriti.value || "", age: age.value || "" }));
-      } catch { /* private mode: the choice is kept for this page only */ }
-    };
-    prakriti.addEventListener("change", save);
-    age.addEventListener("change", save);
-  }
-  setupProfile();
+  // Patient details are taken in the separate form, never here. What this chat once saved in the browser is cleared.
+  try { window.localStorage.removeItem("anvesha_profile"); } catch { /* storage is off */ }
 
   // Questions the server suggests when nothing was found: shown as buttons under the answer.
   function showSuggestions(list) {
@@ -1186,11 +1438,10 @@
   }
 
   async function getChatAnswer(question) {
-    const profile = readProfile();
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ data: [question, []], summary: "later", ...(profile.prakriti || profile.age ? { profile } : {}) })
+      body: JSON.stringify({ data: [question, []], summary: "later" })
     });
 
     const responseText = await response.text();
@@ -1221,7 +1472,6 @@
   // AyurParam writes the answer in a second request, so the model has a whole request's time. Asked once more after a
   // short wait if it was busy (a cold start). Resolves to the reply, or null when there is no usable answer.
   async function fetchSummary(question, payload) {
-    const profile = readProfile();
     const research = { sources: payload.sources || [], findings: payload.findings || [], classical_refs: payload.classical_refs || [] };
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       const started = Date.now();
@@ -1231,7 +1481,7 @@
         const response = await fetch("/api/summary", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question, research, ...(profile.prakriti || profile.age ? { profile } : {}) }),
+          body: JSON.stringify({ question, research }),
           signal: stop.signal
         });
         const reply = response.ok ? await response.json() : null;
@@ -1349,20 +1599,20 @@
       if (payload && payload.summary_pending) {
         // One message for the whole answer: the moving dots stay until AyurParam answers (or gives up), then one
         // bubble shows AyurParam's answer on top and the verses and studies under it.
+        typingMessage.say(foundLine(payload));
         const reply = await fetchSummary(question, payload);
         const text = summaryText(reply);
         const found = (payload.sources || []).length || (payload.classical_refs || []).length;
         typingMessage.remove();
-        if (text) appendAnswer(text, payload, question);
-        else if (found) appendAnswer("", payload, question);
+        if (text || found) await appendAnswer(text || "", payload, question);
         else {
-          appendChatMessage("Not found, and AyurParam could not answer this right now. Try a simpler word or one of the questions below.", "assistant");
+          appendChatMessage("Nothing was found for this. Try a simpler word or one of the questions below.", "assistant");
           showSuggestions(payload.suggestions);
         }
         scrollChatToEnd();
       } else {
         typingMessage.remove();
-        appendChatMessage(answer, "assistant");
+        await writeOut(appendChatMessage(answer, "assistant").querySelector("p"));
       }
     } catch (error) {
       console.error("AyurParam chat request failed", error);
