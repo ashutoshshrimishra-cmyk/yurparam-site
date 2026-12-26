@@ -1023,6 +1023,31 @@
     }
   }
 
+  // When AyurParam writes nothing usable for a step, the reader gets starting points made by fixed rules, and is told so.
+  const RULE_NOTE = "AyurParam did not write this step. These starting points come from fixed rules; check them with your guide.";
+  function ruleBased(step) {
+    const t = mentor.title;
+    const studies = mentor.research.sources;
+    const has = (kind) => studies.some((item) => studyKindOf(item) === kind);
+    if (step === "gaps") {
+      return [
+        !has("Randomised trial") && `Our search found no randomised trial on ${t}.`,
+        !studies.some((item) => item.relevance === "A") && `Our search found no paper directly on ${t}.`,
+        !has("Systematic review") && `Our search found no systematic review that gathers the work on ${t}.`
+      ].filter(Boolean).map((words, index) => `Gap ${index + 1}: ${words} Check PubMed and CTRI before calling it a gap.`).join("\n");
+    }
+    if (step !== "topics") return "";
+    return (mentor.practices.length ? [
+      `In healthy adults, does following ${t} every day for 12 weeks change a measured outcome, such as a sleep or stress score, compared with their usual routine? Design: randomised controlled trial.`,
+      `Which practices of ${t} do people in the general public really follow, and what stops them? Design: survey with a tested questionnaire.`,
+      `Does the full routine of ${t} do more than one practice of it alone? Design: trial with three groups: full routine, one practice, usual routine.`
+    ] : [
+      `What has already been tested on ${t}, and how good is that evidence? Design: systematic review registered before it starts.`,
+      `Do two Ayurveda physicians describe and record ${t} in the same way? Design: agreement study with a written assessment form.`,
+      `Which outcome on ${t} matters most to patients and can be measured reliably? Design: interviews, then a pilot study with ethics approval.`
+    ]).map((words, index) => `Topic ${index + 1}: ${words}`).join("\n");
+  }
+
   // The research journey: every stage on its own full-width row, name first, state under it. Shown again only when a
   // stage has moved, not under every answer.
   let journeyShown = "";
@@ -1065,9 +1090,11 @@
     await mentorWriting;
     const body = mentorSection(bubble, heading);
     const dots = waitingDots(body);
-    const text = await asked;
+    const own = await asked;
     dots.remove();
+    const text = own || ruleBased(step);
     if (text) {
+      if (!own) lead(body, RULE_NOTE);
       const p = citedParagraph(text, research, verseItems);
       body.append(p);
       mentorWriting = writeOut(p);
