@@ -568,7 +568,10 @@
       sides.ayurveda = false;
       sides.modern = false;
     }
-    if (sides.ayurveda) label("According to Ayurveda:", "drawer-ref-head drawer-ref-head--first");
+    // Only the reader's own PDF behind the answer: it is named as that, not as Ayurveda or Modern Science.
+    const onlyPdf = Boolean(payload?.pdf) && !studies.length && verses.every((v) => v.pdf);
+    if (onlyPdf) sides.modern = false;
+    if (sides.ayurveda) label(onlyPdf ? "From your PDF:" : "According to Ayurveda:", "drawer-ref-head drawer-ref-head--first");
     const citesVerse = (s) => (s.match(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g) || []).some((m) => m.slice(1, -1).split(/\s*[,–-]\s*/)
       .some((n) => (byNumber.get(Number(n)) || {}).kind === "verse"));
     if (ayurveda.length && verses.length && !ayurveda.some(citesVerse)) {
@@ -599,7 +602,7 @@
     if (verses.length || studies.length) {
       label("References", "drawer-answer-label");
       if (verses.length) {
-        label(payload?.pdf ? "Ayurveda References and your PDF" : "Ayurveda References", "drawer-ref-head");
+        label(onlyPdf ? "Your PDF" : payload?.pdf ? "Ayurveda References and your PDF" : "Ayurveda References", "drawer-ref-head");
         verses.slice(0, 6).forEach((item, index) => {
           const details = document.createElement("details");
           details.className = "drawer-ref";
@@ -635,7 +638,7 @@
     }
 
     // A side with no source: the answer stays, and the reader is told where to look for the proof.
-    if (question && !payload.emergency) {
+    if (question && !payload.emergency && !(onlyPdf && !payload.directions?.length)) {
       const wanted = wantedSides(question);
       const missing = { classical: wanted.ayurveda && !verses.some((v) => !v.pdf), modern: wanted.modern && !studies.length };
       const about = payload.directions?.[0]?.term.plain || projectTitle(question);
@@ -1792,7 +1795,7 @@
     payload.pdf = pdf.name;
     payload.directions = directionsFrom(results);
     window.__lastResearch = payload;
-    typing.say(foundLine({ ...payload, classical_refs: payload.classical_refs.filter((v) => !v.pdf) }));
+    typing.say(plan.length ? foundLine({ ...payload, classical_refs: payload.classical_refs.filter((v) => !v.pdf) }) : `Reading ${pdf.name} for your question…`);
     const reply = await fetchSummary(question, payload, { onStoppable: (cancel) => typing.stoppable(cancel) });
     typing.remove();
     clearSuggestions();
@@ -1845,7 +1848,7 @@
   async function submitChatQuestion(rawQuestion) {
     const question = cleanQuestion(rawQuestion);
     if (!question || chatPending) return;
-    if (window.anvPdf?.busy()) { showToast("The PDF is still being read."); return; }
+    if (window.anvPdf?.busy()) { window.anvPdf.sendWhenRead(); showToast("Your question will go as soon as the PDF is read."); return; }
     const pdf = window.anvPdf?.current();
 
     chatPending = true;
@@ -2099,8 +2102,8 @@
   window.anvChat = {
     ask(question) { setChatDrawer(true); submitChatQuestion(question); },
     note(text) { appendChatMessage(text, "assistant"); scrollChatToEnd(); },
-    pdfRead({ name, text, terms, refs }) {
-      const message = appendChatMessage(`I have read ${name}. Choose a prompt below, press Next prompt to see another, or type your own question.`, "assistant");
+    pdfRead({ name, text, terms, refs, device }) {
+      const message = appendChatMessage(`I have read ${name}. Choose a prompt below, press Next prompt to see another, or type your own question.${device ? " This was read from a scan, so some letters may be wrong: check the text below." : ""}`, "assistant");
       const details = document.createElement("details");
       const summary = document.createElement("summary");
       summary.textContent = "Text read from the PDF";
