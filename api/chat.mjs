@@ -4,7 +4,7 @@
 import { searchPubmed } from "./pubmed.mjs";
 import { withoutInventedCitations } from "./citations.mjs";
 import { nidanaChapters } from "./nidana.mjs";
-import { termsIn, termsPubmed } from "./terms.mjs";
+import { mainTerms, termsIn, termsPubmed } from "./terms.mjs";
 import { IAST_MARK, chapterTopic, englishTokens, fromTopicChapter, keepOnTopicVerses, mergeLanes, numberedPassages, planPasses, termGlossary, gapLane } from "./lanes.mjs";
 import {
   EXPLAIN_LABEL, GREETING_LINE, SUGGESTED_QUESTIONS, explainQuestion, suggestionsFor, extractProfile, greetingQuestion,
@@ -480,7 +480,15 @@ export function withGlossary(question, original = question) {
 // only; the model still gets the whole question. Short questions are searched as they are.
 const INSTRUCTION = /^(?:please\s+)?(?:provide|give|list|include|mention|cite|write|use|avoid|answer|explain|describe|do not|don't|make sure|be sure|keep)\b/i;
 const SEARCH_STOP = new Set("a an the and or but if of in on at to for from by with without into onto as is are was were be been being this that these those it its their there where which who whom whose what when why how not yet no nor so than then such can could should would may might must will shall do does did done has have had very more most also only just about between within clearly identify find show tell me us our your".split(" "));
-export function searchQuestion(question) {
+export function searchWithTopic(question) {
+  // The sentence that is searched may not be the one that names the topic ("Explain amavata. Which text describes it first?").
+  const picked = searchQuestion(question);
+  const lost = mainTerms(question).filter((term) => !termsIn(picked).includes(term));
+  if (!lost.length || mainTerms(picked).some((term) => mainTerms(question).includes(term))) return picked;
+  return termsIn(question).slice(0, 3).sort((a, b) => Number(lost.includes(b)) - Number(lost.includes(a))).map((term) => term.names[0]).join(" ");
+}
+
+function searchQuestion(question) {
   const text = String(question || "").trim();
   if (text.length <= 160) return text;
   const sentences = text.split(/(?<=[.!?।])\s+/).filter((part) => !INSTRUCTION.test(part.trim()));
@@ -869,7 +877,7 @@ export function createChatHandler({
         const started = Date.now();
         const left = budgetLeft(env, started);
         const asked = withGlossary(greeted ? greetingQuestion(question) : question, question);
-        const searchFor = greeted ? question.trim().replace(/[.!?।]+$/g, "").trim() : searchQuestion(question);
+        const searchFor = greeted ? question.trim().replace(/[.!?।]+$/g, "").trim() : searchWithTopic(question);
         let result = await askResearchWithFallback(searchFor, rag, readGroundedConfig(env, rag), fetchImpl, logger);
         if (result.rejected && laterOk) {
           // The search refused the wording: AyurParam still answers, as background, with nothing retrieved.
@@ -900,7 +908,7 @@ export function createChatHandler({
         const listed = termsIn(searchFor);
         const thin = listed.length > 0 && (checked.sources || []).length < 4;
         if (sides.modern && !checked.emergency && (!(checked.sources || []).length || topic || thin) && !switchOff(env, "AYURPARAM_PUBMED_FALLBACK") && left() > 15_000) {
-          const pubmed = await searchPubmed(searchFor, { fetchImpl, topicQuery: topic?.pubmed || termsPubmed(listed, { trials: /\btrials?\b/i.test(searchFor) }), max: topic ? 20 : listed.length ? 10 : wantsDepth(question) ? 5 : 3, ms: Math.min(8000, Math.floor((left() - 10_000) / 2)), logger });
+          const pubmed = await searchPubmed(searchFor, { fetchImpl, topicQuery: topic?.pubmed || termsPubmed(mainTerms(searchFor), { trials: /\btrials?\b/i.test(searchFor) }), max: topic ? 20 : listed.length ? 10 : wantsDepth(question) ? 5 : 3, ms: Math.min(8000, Math.floor((left() - 10_000) / 2)), logger });
           if (pubmed.studies.length) {
             logger.info?.(`PubMed search: ${pubmed.query} -> ${pubmed.studies.length} studies`);
             // Through the same topic check as the index lane. PubMed ranks by its own relevance, which answered "Agni?"

@@ -460,6 +460,17 @@
     body.append(head, list);
   }
 
+  // "What is Kunapajala?" with no source at all, for a word none of our lists knows: a meaning written from general
+  // knowledge is too often wrong, so the reader gets the way to find it instead.
+  function unknownWord(question, payload) {
+    if ((payload.sources || []).length || (payload.classical_refs || []).length || payload.topic_words) return false;
+    if (!/^\s*(what (is|are|does)|meaning of|define|explain)\b|\bkya (hai|hota|hoti)\b|\bmeaning\b/i.test(question)) return false;
+    const topic = projectTitle(question);
+    if (DISEASES.test(topic) || CONCEPTS.test(topic)) return false;
+    const words = topic.toLowerCase().split(/\s+/);
+    return words.length <= 2 && !Object.keys(TOPIC_FAMILY).some((key) => words.some((w) => namesTopic(w, key)));
+  }
+
   // No verse, no study and no written answer: the reader still gets a way to research the question.
   function appendDirection(question) {
     const topic = projectTitle(question);
@@ -562,6 +573,14 @@
     // The caution goes first, so it is read before the answer it is about rather than after it.
     if (payload && payload.model_status === "unchecked") label(UNCHECKED_ANSWER_NOTE, "drawer-unchecked");
 
+    // With no verse and no study nothing may be called "according to Ayurveda": the caution comes first.
+    const unsourced = !verses.length && !studies.length && !searchDown && question;
+    if (unsourced) {
+      label("General explanation, not taken from a source. Check it before you use it.", "drawer-ref-head drawer-ref-head--first");
+      citedParagraph(sentences.join(" "));
+      sides.ayurveda = false;
+      sides.modern = false;
+    }
     if (sides.ayurveda) label("According to Ayurveda:", "drawer-ref-head drawer-ref-head--first");
     const citesVerse = (s) => (s.match(/\[(\d+(?:\s*[,–-]\s*\d+)*)\]/g) || []).some((m) => m.slice(1, -1).split(/\s*[,–-]\s*/)
       .some((n) => (byNumber.get(Number(n)) || {}).kind === "verse"));
@@ -621,8 +640,8 @@
 
     // A side with no source: the answer stays, and the reader is told where to look for the proof.
     if (question && !payload.emergency) {
-      const missing = { classical: sides.ayurveda && !verses.length, modern: sides.modern && !studies.length };
-      if (!verses.length && !studies.length) label("This is a general explanation without a direct source. Check it with the searches below before you cite it.", "drawer-ref-lead");
+      const wanted = wantedSides(question);
+      const missing = { classical: wanted.ayurveda && !verses.length, modern: wanted.modern && !studies.length };
       if (missing.classical || missing.modern) lookNext(bubble, projectTitle(question), missing);
     }
     message.append(bubble);
@@ -670,6 +689,11 @@
     prakriti: ["prakriti", "prakṛti", "constitution"], ojas: ["ojas", "immun"], dinacharya: ["dinacharya", "dinacarya", "daily routine", "circadian"],
     "brahma muhurta": ["brahma muhurta", "brahmamuhurta", "brāhme", "early rising", "early waking", "morning awakening", "wake time"]
   };
+  // A disease is treated, a concept is measured, and a practice or herb is given: each needs its own gap and study.
+  const DISEASES = /\b(?:amavata|vatarakta|sandhi(?:gata)?vata|gridhrasi|arsha?s?|swasa|sh[wv]asa|kasa|prameha|madhumeha|kush(?:th?|t)a|amlapitta|anidra|nidranasha|jwara|jvara|atisara|grahani|pandu|kamala|sthaulya|hridroga|unmada|apasmara|vandhyatva|ajirna|mandagni|agnimandya|vibandha|udara|shotha|visarpa|shitra|switra|yakshma|pratishyaya|shirashoola|shirahshula|ardhavabhedaka|pakshaghata|vatavyadhi|ashmari|mutrakrichra|arbuda|granthi|khalitya|palitya|timira|\w*itis|\w*emia|\w*osis|diabetes|asthma|obesity|insomnia|migraine|sciatica|psoriasis|eczema|cancer|hypertension|anxiety|depression|pcos|piles|gout|disease|disorder|syndrome|infertility|alopecia|cataract)\b/i;
+  const CONCEPTS = /\b(?:agni|ama|ojas|tejas|prana|prakriti|vikriti|tri?dosha|dosha|vata|pitta|kapha|dhatus?|srotas|samprapti|shatkriyakala|kriyakala|virya|vipaka|prabhava|guna|rasa|nadi|mala)\b/i;
+  const topicKind = (title) => (DISEASES.test(title) ? "disease" : CONCEPTS.test(title) ? "concept" : "practice");
+
   // Science words a researcher may name; the ones in their question join the study search and count for relevance.
   const SCIENCE = ["circadian", "melatonin", "cortisol", "chronotype", "sleep", "sunrise", "seasonal", "light exposure", "insomnia", "microbiome",
     "gut", "inflammation", "immun", "metabol", "glucose", "insulin", "cognit", "memory", "stress", "anxiety", "depress", "hormon", "ageing", "aging",
@@ -815,6 +839,9 @@
     const words = text.match(/[\p{L}\p{M}]+/gu) || [];
     const key = Object.keys(TOPIC_FAMILY).find((k) => (k.includes(" ") ? text.includes(k) || text.includes(k.replace(" ", "")) : words.some((w) => namesTopic(w, k))));
     const science = scienceTerms(text).filter((t) => t.length > 3).slice(0, 2);
+    // "amavata with its agni and srotas" is about the disease, not about agni.
+    const disease = (text.match(DISEASES) || [])[0];
+    if (disease && key && CONCEPTS.test(key)) return `${disease.charAt(0).toUpperCase()}${disease.slice(1)}`;
     if (key) return `${key.charAt(0).toUpperCase()}${key.slice(1)}${science.length ? ` and ${science.join(", ")}` : ""}`;
     const kept = words.filter((w) => w.length > 3 && !STOP.has(w) && !/^(investigat|evaluat|propos|provid|distinguish|recommend|explor|identif|res[ae]*r?ch|topi|gaps?$|unexplor|compar|please|give|tell|want|need|know|paper|link|citation|reference|some|latest)/.test(w)).slice(0, 6);
     const short = kept.join(" ");
@@ -1102,11 +1129,6 @@
       body.append(list);
     }
   }
-
-  // A disease is treated, a concept is measured, and a practice or herb is given: each needs its own gap and study.
-  const DISEASES = /\b(?:amavata|vatarakta|sandhi(?:gata)?vata|gridhrasi|arsha?s?|swasa|sh[wv]asa|kasa|prameha|madhumeha|kush(?:th?|t)a|amlapitta|anidra|nidranasha|jwara|jvara|atisara|grahani|pandu|kamala|sthaulya|hridroga|unmada|apasmara|vandhyatva|ajirna|mandagni|agnimandya|vibandha|udara|shotha|visarpa|shitra|switra|yakshma|pratishyaya|shirashoola|shirahshula|ardhavabhedaka|pakshaghata|vatavyadhi|ashmari|mutrakrichra|arbuda|granthi|khalitya|palitya|timira|\w*itis|\w*emia|\w*osis|diabetes|asthma|obesity|insomnia|migraine|sciatica|psoriasis|eczema|cancer|hypertension|anxiety|depression|pcos|piles|gout|disease|disorder|syndrome|infertility|alopecia|cataract)\b/i;
-  const CONCEPTS = /\b(?:agni|ama|ojas|tejas|prana|prakriti|vikriti|tri?dosha|dosha|vata|pitta|kapha|dhatus?|srotas|samprapti|shatkriyakala|kriyakala|virya|vipaka|prabhava|guna|rasa|nadi|mala)\b/i;
-  const topicKind = (title) => (DISEASES.test(title) ? "disease" : CONCEPTS.test(title) ? "concept" : "practice");
 
   // Steps 3 and 5 are built from the records found: the kind of each paper and whether it is on the topic itself. Every
   // reader gets them complete, at once, and each line points to the papers it rests on.
@@ -1684,7 +1706,7 @@
         const text = summaryText(reply);
         const found = (payload.sources || []).length || (payload.classical_refs || []).length;
         typingMessage.remove();
-        if (text || found) await appendAnswer(text || "", payload, question);
+        if ((text && !unknownWord(question, payload)) || found) await appendAnswer(text || "", payload, question);
         else {
           await appendDirection(question);
           showSuggestions(payload.suggestions);
