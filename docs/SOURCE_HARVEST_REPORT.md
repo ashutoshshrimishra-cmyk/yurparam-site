@@ -1,10 +1,10 @@
 # Research sources: what was actually fetched
 
-Run from this cloud container on 2026-12-27T08:53:50+00:00. Written by `tools/harvest_sources.py`; every number below is counted
+Run from this cloud container on 2026-12-28T09:51:50+00:00. Written by `tools/harvest_sources.py`; every number below is counted
 from the database that run produced, not written by hand.
 
-**389 distinct records**, reached by **412** source-to-record links, of which **23** records were
-seen by more than one source and merged. Abstract text kept for **69** records; withheld for **72**
+**390 distinct records**, reached by **413** source-to-record links, of which **23** records were
+seen by more than one source and merged. Abstract text kept for **70** records; withheld for **73**
 where the licence does not clearly allow a third party to keep it.
 
 ## Sources that are working
@@ -18,27 +18,15 @@ was asked what is new since the last run and answered nothing, which is the syst
 | PubMed (NCBI E-utilities) | **working** | 77 | 23 | `https://eutils.ncbi.nlm.nih.gov/entrez/eutils` |
 | Crossref | **working** | 100 | 0 | `https://api.crossref.org` |
 | OpenAlex | **working** | 100 | 0 | `https://api.openalex.org` |
-| Classical TEI editions (publishers' own repositories) | **working** | 12 | 0 | `https://raw.githubusercontent.com` |
+| Classical TEI editions (publishers' own repositories) | **working** | 13 | 0 | `https://raw.githubusercontent.com` |
 | Open Targets Platform | **working** | 35 | 1 | `https://api.platform.opentargets.org/api/v4/graphql` |
 | MONDO disease ontology (via EBI OLS) | **working** | 42 | 1 | `https://www.ebi.ac.uk/ols4/api` |
-| ChEMBL | no records | 0 | 0 | `https://www.ebi.ac.uk/chembl/api/data` |
-| LOTUS natural products | **working** | 31 | 0 | `https://lotus.naturalproducts.net/api` |
-| PubChem (via NCBI E-utilities, db=pccompound) | **working** | 3 | 13 | `https://eutils.ncbi.nlm.nih.gov/entrez/eutils` |
+| ChEMBL | **working** | 48 | 0 | `https://www.ebi.ac.uk/chembl/api/data` |
+| LOTUS natural products | **working** | 17 | 14 | `https://lotus.naturalproducts.net/api` |
+| PubChem (via NCBI E-utilities, db=pccompound) | **working** | 1 | 15 | `https://eutils.ncbi.nlm.nih.gov/entrez/eutils` |
 | ClinicalTrials.gov | **working** | 11 | 0 | `https://clinicaltrials.gov/api/v2` |
 | NCBI Taxonomy | **working** | 24 | 0 | `https://eutils.ncbi.nlm.nih.gov/entrez/eutils` |
 | SARIT (Search and Retrieval of Indic Texts) | **working** | 2 | 0 | `https://raw.githubusercontent.com/sarit/SARIT-corpus` |
-
-### What went wrong inside a working source
-
-A source can answer and still fail on part of what was asked. That is said here, not hidden behind
-the count above.
-
-- **Classical TEI editions (publishers' own repositories)** — 1 edition(s) did not download (sushruta_saktumiva2_sutrasthana_01_31: HTTP 503: 
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
- "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
-<html>
-  )
 
 ## Sources that are not harvested, and why
 
@@ -63,13 +51,13 @@ Each was probed in this run. None is called integrated, and none is harvested.
 
 ## What was stored besides papers
 
-The compound, disease, target, trial, taxon and text sources hold **148 things**, reached by
-**161** source-to-thing links, of which **13** were seen by more than one source.
+The compound, disease, target, trial, taxon and text sources hold **180 things**, reached by
+**209** source-to-thing links, of which **17** were seen by more than one source.
 
 | Kind | Stored |
 |---|---|
+| compound | 66 |
 | disease | 49 |
-| compound | 34 |
 | drug | 27 |
 | taxon | 24 |
 | trial | 11 |
@@ -81,19 +69,23 @@ what that identifier is for; the citation for each source is kept beside it.
 
 | Compound | Formula | Seen by |
 |---|---|---|
-| andrographolide | `C20H30O5` | lotus, pubchem |
-| asiaticoside | `C48H78O19` | lotus, pubchem |
+| ANDROGRAPHOLIDE | `C20H30O5` | chembl, lotus, pubchem |
+| BERBERINE | `C20H18NO4+` | chembl, lotus, pubchem |
+| BOSWELLIC ACID | `C30H48O3` | chembl, lotus, pubchem |
+| CURCUMIN | `C21H20O6` | chembl, lotus, pubchem |
+| ELLAGIC ACID | `C14H6O8` | chembl, lotus, pubchem |
+| GINGEROL | `C17H26O4` | chembl, lotus, pubchem |
+| GLYCYRRHIZIN | `C42H62O16` | chembl, lotus, pubchem |
+| GUGGULSTERONE | `C21H28O2` | chembl, lotus, pubchem |
+| PIPERINE | `C17H19NO3` | chembl, lotus, pubchem |
+| QUERCETIN | `C15H10O7` | chembl, lotus, pubchem |
+| WITHAFERIN A | `C28H38O6` | chembl, lotus, pubchem |
+| asiaticoside | `C48H78O19` | chembl, lotus, pubchem |
+| E-GUGGULSTERONE | `C21H28O2` | chembl, lotus |
+| GALLIC ACID | `C7H6O5` | chembl, pubchem |
+| PICROSIDE I | `C24H28O11` | chembl, pubchem |
 | azadirachtin | `C35H44O16` | lotus, pubchem |
-| berberine | `[C20H18NO4]+` | lotus, pubchem |
-| boswellic acid | `C30H48O3` | lotus, pubchem |
-| curcumin | `C21H20O6` | lotus, pubchem |
-| ellagic acid | `C14H6O8` | lotus, pubchem |
-| gingerol | `C17H26O4` | lotus, pubchem |
-| glycyrrhizin | `C42H62O16` | lotus, pubchem |
-| guggulsterone | `C21H28O2` | lotus, pubchem |
-| piperine | `C17H19NO3` | lotus, pubchem |
-| quercetin | `C15H10O7` | lotus, pubchem |
-| withaferin A | `C28H38O6` | lotus, pubchem |
+| gingerol | `C19H30O4` | chembl, lotus |
 
 ## How a record is kept
 
