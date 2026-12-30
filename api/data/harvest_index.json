@@ -1,6 +1,6 @@
 {
  "note": "Facts harvested by tools/harvest_sources.py and exported for the answer lanes. A name, an identifier, a licence and the sources that hold it -- never abstract text. Rebuilt by the harvest; do not edit by hand.",
- "generated": "2026-12-29T09:39:27+00:00",
+ "generated": "2026-12-30T09:26:15+00:00",
  "source_licences": {
   "europe_pmc": {
    "name": "Europe PMC",

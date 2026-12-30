@@ -1,10 +1,10 @@
 # Research sources: what was actually fetched
 
-Run from this cloud container on 2026-12-29T09:39:27+00:00. Written by `tools/harvest_sources.py`; every number below is counted
+Run from this cloud container on 2026-12-30T09:26:15+00:00. Written by `tools/harvest_sources.py`; every number below is counted
 from the database that run produced, not written by hand.
 
-**385 distinct records**, reached by **410** source-to-record links, of which **25** records were
-seen by more than one source and merged. Abstract text kept for **70** records; withheld for **65**
+**389 distinct records**, reached by **413** source-to-record links, of which **24** records were
+seen by more than one source and merged. Abstract text kept for **70** records; withheld for **64**
 where the licence does not clearly allow a third party to keep it.
 
 ## Sources that are working
@@ -16,8 +16,8 @@ was asked what is new since the last run and answered nothing, which is the syst
 |---|---|---|---|---|
 | Europe PMC | **working** | 100 | 0 | `https://www.ebi.ac.uk/europepmc/webservices/rest` |
 | PubMed (NCBI E-utilities) | **working** | 77 | 23 | `https://eutils.ncbi.nlm.nih.gov/entrez/eutils` |
-| Crossref | **working** | 97 | 0 | `https://api.crossref.org` |
-| OpenAlex | **working** | 98 | 2 | `https://api.openalex.org` |
+| Crossref | **working** | 100 | 0 | `https://api.crossref.org` |
+| OpenAlex | **working** | 99 | 1 | `https://api.openalex.org` |
 | Classical TEI editions (publishers' own repositories) | **working** | 13 | 0 | `https://raw.githubusercontent.com` |
 | Open Targets Platform | **working** | 35 | 1 | `https://api.platform.opentargets.org/api/v4/graphql` |
 | MONDO disease ontology (via EBI OLS) | **working** | 42 | 1 | `https://www.ebi.ac.uk/ols4/api` |
