@@ -1,10 +1,10 @@
 # Research sources: what was actually fetched
 
-Run from this cloud container on 2026-12-31T09:30:28+00:00. Written by `tools/harvest_sources.py`; every number below is counted
+Run from this cloud container on 2027-01-01T09:50:24+00:00. Written by `tools/harvest_sources.py`; every number below is counted
 from the database that run produced, not written by hand.
 
-**390 distinct records**, reached by **412** source-to-record links, of which **22** records were
-seen by more than one source and merged. Abstract text kept for **69** records; withheld for **64**
+**391 distinct records**, reached by **412** source-to-record links, of which **21** records were
+seen by more than one source and merged. Abstract text kept for **66** records; withheld for **75**
 where the licence does not clearly allow a third party to keep it.
 
 ## Sources that are working
@@ -15,15 +15,15 @@ was asked what is new since the last run and answered nothing, which is the syst
 | Source | Outcome | New | Already held | API |
 |---|---|---|---|---|
 | Europe PMC | **working** | 100 | 0 | `https://www.ebi.ac.uk/europepmc/webservices/rest` |
-| PubMed (NCBI E-utilities) | **working** | 78 | 22 | `https://eutils.ncbi.nlm.nih.gov/entrez/eutils` |
+| PubMed (NCBI E-utilities) | **working** | 79 | 21 | `https://eutils.ncbi.nlm.nih.gov/entrez/eutils` |
 | Crossref | **working** | 100 | 0 | `https://api.crossref.org` |
 | OpenAlex | **working** | 100 | 0 | `https://api.openalex.org` |
 | Classical TEI editions (publishers' own repositories) | **working** | 12 | 0 | `https://raw.githubusercontent.com` |
 | Open Targets Platform | **working** | 35 | 1 | `https://api.platform.opentargets.org/api/v4/graphql` |
 | MONDO disease ontology (via EBI OLS) | **working** | 42 | 1 | `https://www.ebi.ac.uk/ols4/api` |
-| ChEMBL | **working** | 12 | 0 | `https://www.ebi.ac.uk/chembl/api/data` |
-| LOTUS natural products | **working** | 29 | 2 | `https://lotus.naturalproducts.net/api` |
-| PubChem (via NCBI E-utilities, db=pccompound) | **working** | 3 | 13 | `https://eutils.ncbi.nlm.nih.gov/entrez/eutils` |
+| ChEMBL | **working** | 48 | 0 | `https://www.ebi.ac.uk/chembl/api/data` |
+| LOTUS natural products | **working** | 17 | 14 | `https://lotus.naturalproducts.net/api` |
+| PubChem (via NCBI E-utilities, db=pccompound) | **working** | 1 | 15 | `https://eutils.ncbi.nlm.nih.gov/entrez/eutils` |
 | ClinicalTrials.gov | **working** | 11 | 0 | `https://clinicaltrials.gov/api/v2` |
 | NCBI Taxonomy | **working** | 24 | 0 | `https://eutils.ncbi.nlm.nih.gov/entrez/eutils` |
 | SARIT (Search and Retrieval of Indic Texts) | **working** | 2 | 0 | `https://raw.githubusercontent.com/sarit/SARIT-corpus` |
@@ -34,14 +34,6 @@ A source can answer and still fail on part of what was asked. That is said here,
 the count above.
 
 - **Classical TEI editions (publishers' own repositories)** — 1 edition(s) did not download (sushruta_saktumiva2_sutrasthana_32_end: HTTP 404: 404: Not Found)
-- **ChEMBL** — HTTP 504: <html>
-<head><title>504 Gateway Time-out</title></head>
-<body>
-<center><h1>504 Gateway Time-out</h1></center>
-<hr><center>nginx</center>
-</body>
-</html>
-
 
 ## Sources that are not harvested, and why
 
@@ -51,7 +43,7 @@ Each was probed in this run. None is called integrated, and none is harvested.
 |---|---|---|
 | AYUSH Research Portal | reachable_no_api (HTTP 200 on the landing page) | No published API. The site's advance-search form and its own scripts expose internal endpoints, but a search page is an interface, not an API: calling it would be reuse the Ministry has not offered. Asked for, not taken. |
 | NAMASTE terminology portal | reachable_no_api (HTTP 200 on the landing page) | No published API: /api, /api-docs and /swagger-ui.html all redirect. Whether the terminology list may be reused is not stated on the site. |
-| Clinical Trials Registry - India | reachable_no_api (HTTP 200 on the landing page) | Deliberately NOT automated. The advance-search form carries a csrf_token and an __ncforminfo anti-automation token; getting past those is getting past an access control. A CTRI number found in a publication may be linked to; the registry is not harvested. |
+| Clinical Trials Registry - India | unreachable (URLError: <urlopen error timed out>) | Deliberately NOT automated. The advance-search form carries a csrf_token and an __ncforminfo anti-automation token; getting past those is getting past an access control. A CTRI number found in a publication may be linked to; the registry is not harvested. |
 | e-Charak | reachable_no_api (HTTP 200 on the landing page) | A trading and sector portal for medicinal plants, not a source of research evidence. Out of scope rather than blocked. |
 | CCRAS | unreachable (URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1011)>) | Not reachable from this container; TLS verification was not disabled to get past it. |
 | CCRAS DRAVYA | unreachable (URLError: <urlopen error [SSL: TLSV1_UNRECOGNIZED_NAME] tlsv1 unrecognized name (_ssl.c:1011)>) | Not reachable from this container. |
@@ -66,13 +58,13 @@ Each was probed in this run. None is called integrated, and none is harvested.
 
 ## What was stored besides papers
 
-The compound, disease, target, trial, taxon and text sources hold **158 things**, reached by
-**173** source-to-thing links, of which **13** were seen by more than one source.
+The compound, disease, target, trial, taxon and text sources hold **180 things**, reached by
+**209** source-to-thing links, of which **17** were seen by more than one source.
 
 | Kind | Stored |
 |---|---|
+| compound | 66 |
 | disease | 49 |
-| compound | 44 |
 | drug | 27 |
 | taxon | 24 |
 | trial | 11 |
@@ -84,19 +76,23 @@ what that identifier is for; the citation for each source is kept beside it.
 
 | Compound | Formula | Seen by |
 |---|---|---|
+| ANDROGRAPHOLIDE | `C20H30O5` | chembl, lotus, pubchem |
+| BERBERINE | `C20H18NO4+` | chembl, lotus, pubchem |
+| BOSWELLIC ACID | `C30H48O3` | chembl, lotus, pubchem |
 | CURCUMIN | `C21H20O6` | chembl, lotus, pubchem |
+| ELLAGIC ACID | `C14H6O8` | chembl, lotus, pubchem |
+| GINGEROL | `C17H26O4` | chembl, lotus, pubchem |
+| GLYCYRRHIZIN | `C42H62O16` | chembl, lotus, pubchem |
+| GUGGULSTERONE | `C21H28O2` | chembl, lotus, pubchem |
+| PIPERINE | `C17H19NO3` | chembl, lotus, pubchem |
+| QUERCETIN | `C15H10O7` | chembl, lotus, pubchem |
 | WITHAFERIN A | `C28H38O6` | chembl, lotus, pubchem |
-| andrographolide | `C20H30O5` | lotus, pubchem |
-| asiaticoside | `C48H78O19` | lotus, pubchem |
+| asiaticoside | `C48H78O19` | chembl, lotus, pubchem |
+| E-GUGGULSTERONE | `C21H28O2` | chembl, lotus |
+| GALLIC ACID | `C7H6O5` | chembl, pubchem |
+| PICROSIDE I | `C24H28O11` | chembl, pubchem |
 | azadirachtin | `C35H44O16` | lotus, pubchem |
-| berberine | `[C20H18NO4]+` | lotus, pubchem |
-| boswellic acid | `C30H48O3` | lotus, pubchem |
-| ellagic acid | `C14H6O8` | lotus, pubchem |
-| gingerol | `C17H26O4` | lotus, pubchem |
-| glycyrrhizin | `C42H62O16` | lotus, pubchem |
-| guggulsterone | `C21H28O2` | lotus, pubchem |
-| piperine | `C17H19NO3` | lotus, pubchem |
-| quercetin | `C15H10O7` | lotus, pubchem |
+| gingerol | `C19H30O4` | chembl, lotus |
 
 ## How a record is kept
 

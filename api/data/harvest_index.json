@@ -1,6 +1,6 @@
 {
  "note": "Facts harvested by tools/harvest_sources.py and exported for the answer lanes. A name, an identifier, a licence and the sources that hold it -- never abstract text. Rebuilt by the harvest; do not edit by hand.",
- "generated": "2026-12-31T09:30:28+00:00",
+ "generated": "2027-01-01T09:50:24+00:00",
  "source_licences": {
   "europe_pmc": {
    "name": "Europe PMC",
@@ -69,596 +69,721 @@
   }
  },
  "terms": {
-  "a prospective trial of ayurveda for coronary artery disease": [
-   147
-  ],
-  "acemannan": [
-   93
-  ],
-  "acorus calamus": [
-   121
-  ],
-  "acquired fructose intolerance": [
-   51
-  ],
-  "acute-on-chronic kidney disease, non-human animal": [
-   52
-  ],
-  "aloe": [
-   94
-  ],
-  "aloe vera": [
-   93,
-   94,
-   122
-  ],
-  "andrographolide": [
-   8,
-   9,
-   95
-  ],
-  "asiaticoside": [
-   10,
-   96,
-   97
-  ],
-  "asiaticoside a": [
-   97
-  ],
-  "asparagus racemosus": [
-   123
-  ],
-  "asthma": [
-   53
-  ],
-  "atopic ige-mediated allergic disorder": [
-   54
-  ],
-  "ayurveda as prophylaxis for suspected covid-19 patients": [
-   150
-  ],
-  "ayurveda for flu like illness during covid-19 outbreak": [
-   151
-  ],
-  "ayurvedic management of chronic kidney disease": [
-   152
-  ],
-  "azadirachta indica": [
-   124
-  ],
-  "azadirachtin": [
-   0,
-   1,
-   2,
-   11,
-   12,
-   13
-  ],
-  "azadirachtin a": [
+  "11-keto boswellic acid": [
    0
   ],
-  "azadirachtin b": [
-   1
+  "a prospective trial of ayurveda for coronary artery disease": [
+   169
   ],
-  "azadirachtin h": [
-   2
+  "acemannan": [
+   115
   ],
-  "azotemic chronic kidney disease, non-human animal": [
-   55
+  "acorus calamus": [
+   143
   ],
-  "aṣṭāṅgahṛdayasaṃhitā (sarit)": [
-   145
+  "acquired fructose intolerance": [
+   73
   ],
-  "bacopa monnieri": [
-   125
+  "acute-on-chronic kidney disease, non-human animal": [
+   74
   ],
-  "bacoside a": [
+  "aloe": [
+   116
+  ],
+  "aloe vera": [
+   115,
+   116,
+   144
+  ],
+  "andrographolide": [
+   1,
+   34,
+   35,
+   36,
+   117
+  ],
+  "asiaticoside": [
+   2,
    3,
-   4,
-   6,
-   14,
-   15
+   37,
+   118,
+   119
   ],
-  "bacoside a3": [
+  "asiaticoside a": [
+   119
+  ],
+  "asiaticoside f": [
    3
   ],
-  "bay-1093884": [
-   4
+  "asparagus racemosus": [
+   145
   ],
-  "berberine": [
-   16,
-   17,
-   98,
-   99,
-   100
+  "asthma": [
+   75
   ],
-  "berberine chloride": [
-   99
+  "atopic ige-mediated allergic disorder": [
+   76
   ],
-  "berberine ursodeoxycholate": [
-   100
+  "ayurveda as prophylaxis for suspected covid-19 patients": [
+   172
   ],
-  "bismuth subgallate": [
-   101
+  "ayurveda for flu like illness during covid-19 outbreak": [
+   173
   ],
-  "boerhavia diffusa": [
-   126
+  "ayurvedic management of chronic kidney disease": [
+   174
   ],
-  "boswellic acid": [
-   18,
-   19,
-   20
-  ],
-  "bronchial asthma": [
-   47,
-   53,
-   54
-  ],
-  "carakasaṃhitā (sarit)": [
+  "azadirachta indica": [
    146
   ],
+  "azadirachtin": [
+   4,
+   5,
+   6,
+   38,
+   39,
+   40
+  ],
+  "azadirachtin a": [
+   4
+  ],
+  "azadirachtin b": [
+   5
+  ],
+  "azadirachtin h": [
+   6
+  ],
+  "azotemic chronic kidney disease, non-human animal": [
+   77
+  ],
+  "aṣṭāṅgahṛdayasaṃhitā (sarit)": [
+   167
+  ],
+  "bacopa monnieri": [
+   147
+  ],
+  "bacoside a": [
+   7,
+   8,
+   16,
+   41,
+   42
+  ],
+  "bacoside a3": [
+   7
+  ],
+  "bay-1093884": [
+   8
+  ],
+  "berberine": [
+   9,
+   10,
+   11,
+   43,
+   120,
+   121,
+   122
+  ],
+  "berberine chloride": [
+   10,
+   121
+  ],
+  "berberine sulfate": [
+   11
+  ],
+  "berberine ursodeoxycholate": [
+   122
+  ],
+  "bismuth subgallate": [
+   123
+  ],
+  "boerhavia diffusa": [
+   148
+  ],
+  "boswellic acid": [
+   0,
+   12,
+   44,
+   45,
+   46
+  ],
+  "bronchial asthma": [
+   69,
+   75,
+   76
+  ],
+  "carakasaṃhitā (sarit)": [
+   168
+  ],
   "cardamom seed": [
-   102
+   124
   ],
   "centella asiatica": [
-   103,
-   127
+   125,
+   149
   ],
   "centella asiatica extract": [
-   103
+   125
   ],
   "chronic kidney disease": [
+   74,
+   77,
+   78,
+   79,
+   97
+  ],
+  "chronic kidney disease, non-human animal": [
+   79
+  ],
+  "commiphora wightii": [
+   150
+  ],
+  "curcuma longa": [
+   126,
+   151
+  ],
+  "curcumin": [
+   13,
+   47,
+   48,
+   49,
+   126,
+   127
+  ],
+  "curcuminoids": [
+   127
+  ],
+  "cyperus rotundus": [
+   152
+  ],
+  "diabetes mellitus": [
+   66,
+   80,
+   111,
+   112,
+   113
+  ],
+  "diammonium glycyrrhizinate": [
+   128
+  ],
+  "digallic acid": [
+   14
+  ],
+  "dolomiaea costus": [
+   153
+  ],
+  "e-guggulsterone": [
+   15
+  ],
+  "effect of ayurveda treatment in allergic rhinitis": [
+   175
+  ],
+  "efmoroctocog alfa": [
+   16
+  ],
+  "ellagic acid": [
+   17,
+   18,
+   19,
+   50,
+   129
+  ],
+  "ellagic acid 4-o-xylopyranoside": [
+   18
+  ],
+  "emblica officinalis": [
+   154
+  ],
+  "eschweilenol c": [
+   19
+  ],
+  "felty syndrome": [
+   67
+  ],
+  "flatulence": [
+   81
+  ],
+  "functional colonic disease": [
+   82
+  ],
+  "gallic acid": [
+   14,
+   20,
+   51,
    52,
+   53,
+   54,
+   81,
+   123,
+   137
+  ],
+  "generalized anxiety disorder": [
+   83,
+   88,
+   92
+  ],
+  "ginger": [
+   130
+  ],
+  "gingerol": [
+   21,
    55,
    56,
    57,
-   75
-  ],
-  "chronic kidney disease, non-human animal": [
-   57
-  ],
-  "commiphora wightii": [
-   128
-  ],
-  "curcuma longa": [
-   104,
-   129
-  ],
-  "curcumin": [
-   5,
-   21,
-   22,
-   23,
-   104,
-   105
-  ],
-  "curcuminoids": [
-   105
-  ],
-  "cyperus rotundus": [
-   130
-  ],
-  "diabetes mellitus": [
-   44,
-   58,
-   89,
-   90,
-   91
-  ],
-  "diammonium glycyrrhizinate": [
-   106
-  ],
-  "dolomiaea costus": [
    131
-  ],
-  "effect of ayurveda treatment in allergic rhinitis": [
-   153
-  ],
-  "efmoroctocog alfa": [
-   6
-  ],
-  "ellagic acid": [
-   24,
-   25,
-   107
-  ],
-  "emblica officinalis": [
-   132
-  ],
-  "felty syndrome": [
-   45
-  ],
-  "flatulence": [
-   59
-  ],
-  "functional colonic disease": [
-   60
-  ],
-  "gallic acid": [
-   26,
-   27,
-   28,
-   29,
-   59,
-   101,
-   115
-  ],
-  "generalized anxiety disorder": [
-   61,
-   66,
-   70
-  ],
-  "ginger": [
-   108
-  ],
-  "gingerol": [
-   30,
-   31,
-   32,
-   109
   ],
   "glucuronide of piperine metabolite c17h21no3 (4) measurement": [
-   62
+   84
   ],
   "glucuronide of piperine metabolite c17h21no3 (5) measurement": [
-   63
+   85
   ],
   "glycyrrhiza glabra": [
-   113,
-   133
+   135,
+   155
   ],
   "glycyrrhizin": [
-   33,
-   106,
-   110,
-   111
+   22,
+   23,
+   58,
+   128,
+   132,
+   133
   ],
   "glycyrrhizinate dipotassium": [
-   111
+   23,
+   133
   ],
   "guggulsterone": [
-   34,
-   35,
-   112
-  ],
-  "impaired intellectual development and psoriasis": [
-   65
-  ],
-  "irida syndrome": [
-   46
-  ],
-  "iron deficiency anemia": [
-   46,
-   49,
-   67,
-   68,
-   74
-  ],
-  "iron deficiency anemia, non-human animal": [
-   68
-  ],
-  "irritable bowel syndrome": [
-   51,
-   60,
-   69
-  ],
-  "isolated cerebellar vermis hypoplasia": [
-   70
-  ],
-  "juvenile idiopathic arthritis": [
-   71
-  ],
-  "kimura disease": [
-   47
-  ],
-  "licorice": [
-   113
-  ],
-  "metabolic dysfunction-associated steatohepatitis": [
-   72
-  ],
-  "metabolic dysfunction-associated steatotic liver disease": [
-   73
-  ],
-  "nafld1": [
-   48
-  ],
-  "non-alcoholic fatty liver disease": [
-   48,
-   72,
-   73
-  ],
-  "non-azotemic chronic kidney disease, non-human animal": [
-   75
-  ],
-  "ocimum tenuiflorum": [
+   15,
+   24,
+   59,
    134
   ],
-  "osteoarthritis": [
-   64,
-   76,
-   77,
-   78,
-   80
-  ],
-  "osteoarthritis susceptibility 1": [
-   77
-  ],
-  "osteoarthritis susceptibility 5": [
-   78
-  ],
-  "phyllanthus niruri": [
-   135
-  ],
-  "picrorhiza kurroa": [
-   136
-  ],
-  "picrorhiza kurrooa": [
-   136
-  ],
-  "picroside i": [
-   36,
-   37
-  ],
-  "piper longum": [
-   137
-  ],
-  "piperine": [
-   38,
-   62,
-   63,
-   87,
-   88,
-   114
-  ],
-  "pir": [
-   120
-  ],
-  "pirin measurement": [
-   79
-  ],
-  "plummer-vinson syndrome": [
-   49
-  ],
-  "primary hypertrophic osteoarthropathy": [
-   80
-  ],
-  "propyl gallate": [
-   115
-  ],
-  "psoriasis": [
-   65,
-   81,
-   82,
-   83,
-   84
-  ],
-  "psoriasis 14, pustular": [
-   82
-  ],
-  "psoriasis 15, pustular, susceptibility to": [
-   83
-  ],
-  "psoriasis-related juvenile idiopathic arthritis": [
-   84
-  ],
-  "quercetin": [
-   39,
-   40,
-   41,
-   79,
-   92,
-   116,
-   117,
-   120
-  ],
-  "quercetin-3'-o-phosphate": [
-   117
-  ],
-  "rheumatoid arthritis": [
-   45,
-   50,
-   71,
-   85,
-   86
-  ],
-  "rheumatoid arthritis-associated interstitial lung disease": [
-   86
-  ],
-  "rubia cordifolia": [
-   138
-  ],
-  "saussurea lappa": [
-   131
-  ],
-  "sulfate of piperine metabolite c18h21no3 (1) measurement": [
+  "impaired intellectual development and psoriasis": [
    87
   ],
-  "sulfate of piperine metabolite c18h21no3 (3) measurement": [
-   88
+  "irida syndrome": [
+   68
   ],
-  "terminalia bellirica": [
-   139
+  "iron deficiency anemia": [
+   68,
+   71,
+   89,
+   90,
+   96
   ],
-  "terminalia chebula": [
-   140
-  ],
-  "tinospora cordifolia": [
-   141
-  ],
-  "transient neonatal diabetes mellitus": [
-   89
-  ],
-  "trigonella foenum-graecum": [
-   142
-  ],
-  "type 1 diabetes mellitus 1": [
+  "iron deficiency anemia, non-human animal": [
    90
   ],
-  "type 2 diabetes mellitus": [
+  "irritable bowel syndrome": [
+   73,
+   82,
    91
   ],
-  "vascular endothelial growth factor d measurement": [
+  "isolated cerebellar vermis hypoplasia": [
    92
   ],
+  "juvenile idiopathic arthritis": [
+   93
+  ],
+  "kimura disease": [
+   69
+  ],
+  "laronidase": [
+   25
+  ],
+  "licorice": [
+   135
+  ],
+  "metabolic dysfunction-associated steatohepatitis": [
+   94
+  ],
+  "metabolic dysfunction-associated steatotic liver disease": [
+   95
+  ],
+  "nafld1": [
+   70
+  ],
+  "non-alcoholic fatty liver disease": [
+   70,
+   94,
+   95
+  ],
+  "non-azotemic chronic kidney disease, non-human animal": [
+   97
+  ],
+  "ocimum tenuiflorum": [
+   156
+  ],
+  "osteoarthritis": [
+   86,
+   98,
+   99,
+   100,
+   102
+  ],
+  "osteoarthritis susceptibility 1": [
+   99
+  ],
+  "osteoarthritis susceptibility 5": [
+   100
+  ],
+  "phyllanthus niruri": [
+   157
+  ],
+  "picrorhiza kurroa": [
+   158
+  ],
+  "picrorhiza kurrooa": [
+   158
+  ],
+  "picroside i": [
+   25,
+   26,
+   27,
+   60
+  ],
+  "picroside ii": [
+   27
+  ],
+  "piper longum": [
+   159
+  ],
+  "piperine": [
+   28,
+   32,
+   61,
+   84,
+   85,
+   109,
+   110,
+   136
+  ],
+  "pir": [
+   142
+  ],
+  "pirin measurement": [
+   101
+  ],
+  "plummer-vinson syndrome": [
+   71
+  ],
+  "primary hypertrophic osteoarthropathy": [
+   102
+  ],
+  "propyl gallate": [
+   137
+  ],
+  "psoriasis": [
+   87,
+   103,
+   104,
+   105,
+   106
+  ],
+  "psoriasis 14, pustular": [
+   104
+  ],
+  "psoriasis 15, pustular, susceptibility to": [
+   105
+  ],
+  "psoriasis-related juvenile idiopathic arthritis": [
+   106
+  ],
+  "quercetin": [
+   29,
+   30,
+   31,
+   62,
+   63,
+   101,
+   114,
+   138,
+   139,
+   142
+  ],
+  "quercetin dihydrate": [
+   30
+  ],
+  "quercetin-3'-o-phosphate": [
+   139
+  ],
+  "quercetin-3-o-rhamnoside": [
+   31
+  ],
+  "rheumatoid arthritis": [
+   67,
+   72,
+   93,
+   107,
+   108
+  ],
+  "rheumatoid arthritis-associated interstitial lung disease": [
+   108
+  ],
+  "rubia cordifolia": [
+   160
+  ],
+  "saussurea lappa": [
+   153
+  ],
+  "sulfate of piperine metabolite c18h21no3 (1) measurement": [
+   109
+  ],
+  "sulfate of piperine metabolite c18h21no3 (3) measurement": [
+   110
+  ],
+  "terminalia bellirica": [
+   161
+  ],
+  "terminalia chebula": [
+   162
+  ],
+  "tinospora cordifolia": [
+   163
+  ],
+  "transient neonatal diabetes mellitus": [
+   111
+  ],
+  "trichostachine": [
+   32
+  ],
+  "trigonella foenum-graecum": [
+   164
+  ],
+  "type 1 diabetes mellitus 1": [
+   112
+  ],
+  "type 2 diabetes mellitus": [
+   113
+  ],
+  "vascular endothelial growth factor d measurement": [
+   114
+  ],
   "withaferin a": [
-   7,
-   42,
-   43,
-   118
+   33,
+   64,
+   65,
+   140
   ],
   "withania somnifera": [
-   119,
-   143
+   141,
+   165
   ],
   "withanolide d": [
-   119
+   141
   ],
   "zingiber officinale": [
-   102,
-   108,
-   144
+   124,
+   130,
+   166
   ]
  },
  "about": {
   "acorus calamus": [
-   121
-  ],
-  "acute pain": [
-   156
-  ],
-  "allergic rhinitis (ar)": [
-   153
-  ],
-  "aloe vera": [
-   122
-  ],
-  "anxiety": [
-   154
-  ],
-  "asparagus racemosus": [
-   123
-  ],
-  "azadirachta indica": [
-   124
-  ],
-  "bacopa monnieri": [
-   125
-  ],
-  "boerhavia diffusa": [
-   126
-  ],
-  "centella asiatica": [
-   127
-  ],
-  "commiphora wightii": [
-   128
-  ],
-  "coronary artery disease": [
-   147
-  ],
-  "covid-19": [
-   150
-  ],
-  "covid19": [
-   155
-  ],
-  "curcuma longa": [
-   129
-  ],
-  "cyperus rotundus": [
-   130
-  ],
-  "depression": [
-   154
-  ],
-  "diabetic nephropathy": [
-   152
-  ],
-  "dolomiaea costus": [
-   131
-  ],
-  "emblica officinalis": [
-   132
-  ],
-  "flu like illness": [
-   149,
-   151
-  ],
-  "flu like symptom": [
-   149
-  ],
-  "gastric ulcer": [
-   157
-  ],
-  "glycyrrhiza glabra": [
-   133
-  ],
-  "hypertensive nephropathy": [
-   152
-  ],
-  "neurodegenerative diseases": [
-   157
-  ],
-  "ocimum tenuiflorum": [
-   134
-  ],
-  "osteo arthritis knee": [
-   157
-  ],
-  "phyllanthus niruri": [
-   135
-  ],
-  "picrorhiza kurroa": [
-   136
-  ],
-  "picrorhiza kurrooa": [
-   136
-  ],
-  "piper longum": [
-   137
-  ],
-  "rheumatoid arthritis": [
-   157
-  ],
-  "rubia cordifolia": [
-   138
-  ],
-  "saussurea lappa": [
-   131
-  ],
-  "skin diseases": [
-   157
-  ],
-  "sports injury": [
-   156
-  ],
-  "terminalia bellirica": [
-   139
-  ],
-  "terminalia chebula": [
-   140
-  ],
-  "tinospora cordifolia": [
-   141
-  ],
-  "trigonella foenum-graecum": [
-   142
-  ],
-  "type 2 diabetes mellitus (t2dm)": [
-   148
-  ],
-  "type2diabetes": [
-   157
-  ],
-  "withania somnifera": [
    143
   ],
-  "zingiber officinale": [
+  "acute pain": [
+   178
+  ],
+  "allergic rhinitis (ar)": [
+   175
+  ],
+  "aloe vera": [
    144
+  ],
+  "anxiety": [
+   176
+  ],
+  "asparagus racemosus": [
+   145
+  ],
+  "azadirachta indica": [
+   146
+  ],
+  "bacopa monnieri": [
+   147
+  ],
+  "boerhavia diffusa": [
+   148
+  ],
+  "centella asiatica": [
+   149
+  ],
+  "commiphora wightii": [
+   150
+  ],
+  "coronary artery disease": [
+   169
+  ],
+  "covid-19": [
+   172
+  ],
+  "covid19": [
+   177
+  ],
+  "curcuma longa": [
+   151
+  ],
+  "cyperus rotundus": [
+   152
+  ],
+  "depression": [
+   176
+  ],
+  "diabetic nephropathy": [
+   174
+  ],
+  "dolomiaea costus": [
+   153
+  ],
+  "emblica officinalis": [
+   154
+  ],
+  "flu like illness": [
+   171,
+   173
+  ],
+  "flu like symptom": [
+   171
+  ],
+  "gastric ulcer": [
+   179
+  ],
+  "glycyrrhiza glabra": [
+   155
+  ],
+  "hypertensive nephropathy": [
+   174
+  ],
+  "neurodegenerative diseases": [
+   179
+  ],
+  "ocimum tenuiflorum": [
+   156
+  ],
+  "osteo arthritis knee": [
+   179
+  ],
+  "phyllanthus niruri": [
+   157
+  ],
+  "picrorhiza kurroa": [
+   158
+  ],
+  "picrorhiza kurrooa": [
+   158
+  ],
+  "piper longum": [
+   159
+  ],
+  "rheumatoid arthritis": [
+   179
+  ],
+  "rubia cordifolia": [
+   160
+  ],
+  "saussurea lappa": [
+   153
+  ],
+  "skin diseases": [
+   179
+  ],
+  "sports injury": [
+   178
+  ],
+  "terminalia bellirica": [
+   161
+  ],
+  "terminalia chebula": [
+   162
+  ],
+  "tinospora cordifolia": [
+   163
+  ],
+  "trigonella foenum-graecum": [
+   164
+  ],
+  "type 2 diabetes mellitus (t2dm)": [
+   170
+  ],
+  "type2diabetes": [
+   179
+  ],
+  "withania somnifera": [
+   165
+  ],
+  "zingiber officinale": [
+   166
   ]
  },
  "facts": [
+  {
+   "kind": "compound",
+   "id": "CHEMBL437964",
+   "name": "11-KETO BOSWELLIC ACID",
+   "formula": "C30H46O4",
+   "inchikey": "YIMHGPSYDOGBPI-YZCVQEKWSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL437964"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL186141",
+   "name": "ANDROGRAPHOLIDE",
+   "detail": "Max phase 3.0",
+   "formula": "C20H30O5",
+   "inchikey": "BOJKULTULYSRAS-OTESTREVSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL186141"
+    },
+    {
+     "source": "lotus",
+     "record": "BOJKULTULYSRAS-OTESTREVSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "5318517"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL1789965",
+   "name": "ASIATICOSIDE",
+   "formula": "C48H78O19",
+   "inchikey": "WYQVAPGDARQUBT-JVGKFWCXSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1789965"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL1684591",
+   "name": "ASIATICOSIDE F",
+   "formula": "C48H78O18",
+   "inchikey": "KJNOFQIXRNJCSC-MYKCRJTGSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1684591"
+    }
+   ]
+  },
   {
    "kind": "compound",
    "id": "CHEMBL506084",
@@ -730,6 +855,82 @@
   },
   {
    "kind": "compound",
+   "id": "CHEMBL295124",
+   "name": "BERBERINE",
+   "detail": "Max phase 4.0",
+   "formula": "C20H18NO4+",
+   "inchikey": "YBHILYKTIRIUTE-UHFFFAOYSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL295124"
+    },
+    {
+     "source": "lotus",
+     "record": "YBHILYKTIRIUTE-UHFFFAOYSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "2353"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL12089",
+   "name": "BERBERINE CHLORIDE",
+   "detail": "Max phase 1.0",
+   "formula": "C20H18ClNO4",
+   "inchikey": "VKJGBAJNNALVAV-UHFFFAOYSA-M",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL12089"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL492613",
+   "name": "BERBERINE SULFATE",
+   "detail": "Max phase -1.0",
+   "formula": "C20H19NO8S",
+   "inchikey": "JISRTQBQFQMSLG-UHFFFAOYSA-M",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL492613"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL267225",
+   "name": "BOSWELLIC ACID",
+   "detail": "Max phase 2.0",
+   "formula": "C30H48O3",
+   "inchikey": "NBGQZFQREPIKMG-PONOSELZSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL267225"
+    },
+    {
+     "source": "lotus",
+     "record": "NBGQZFQREPIKMG-PONOSELZSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "168928"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
    "id": "CHEMBL140",
    "name": "CURCUMIN",
    "detail": "Max phase 3.0",
@@ -753,6 +954,38 @@
   },
   {
    "kind": "compound",
+   "id": "CHEMBL366356",
+   "name": "DIGALLIC ACID",
+   "formula": "C14H10O9",
+   "inchikey": "COVFEVWNJUOYRL-UHFFFAOYSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL366356"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL402063",
+   "name": "E-GUGGULSTERONE",
+   "formula": "C21H28O2",
+   "inchikey": "WDXRGPWQVHZTQJ-AUKWTSKRSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL402063"
+    },
+    {
+     "source": "lotus",
+     "record": "WDXRGPWQVHZTQJ-AUKWTSKRSA-N"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
    "id": "CHEMBL4297945",
    "name": "EFMOROCTOCOG ALFA",
    "detail": "Max phase 4.0",
@@ -761,6 +994,294 @@
     {
      "source": "chembl",
      "record": "CHEMBL4297945"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL6246",
+   "name": "ELLAGIC ACID",
+   "detail": "Max phase 2.0",
+   "formula": "C14H6O8",
+   "inchikey": "AFSDNFLWKVMVRB-UHFFFAOYSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL6246"
+    },
+    {
+     "source": "lotus",
+     "record": "AFSDNFLWKVMVRB-UHFFFAOYSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "5281855"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL1939391",
+   "name": "ELLAGIC ACID 4-O-XYLOPYRANOSIDE",
+   "formula": "C19H14O12",
+   "inchikey": "KNURQRIPZJJYQO-PJIMMEPBSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1939391"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL516559",
+   "name": "ESCHWEILENOL C",
+   "formula": "C20H16O12",
+   "inchikey": "NLOYJHDXNPMFKW-RGYXEVLJSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL516559"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL288114",
+   "name": "GALLIC ACID",
+   "detail": "Max phase 2.0",
+   "formula": "C7H6O5",
+   "inchikey": "LNTHITQWFMADLM-UHFFFAOYSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL288114"
+    },
+    {
+     "source": "pubchem",
+     "record": "370"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL402978",
+   "name": "GINGEROL",
+   "detail": "Max phase -1.0",
+   "formula": "C17H26O4",
+   "inchikey": "NLDDIKRKFXEWBK-AWEZNQCLSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL402978"
+    },
+    {
+     "source": "lotus",
+     "record": "NLDDIKRKFXEWBK-AWEZNQCLSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "442793"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL441687",
+   "name": "GLYCYRRHIZIN",
+   "detail": "Max phase 2.0",
+   "formula": "C42H62O16",
+   "inchikey": "LPLVUJXQOOQHMX-QWBHMCJMSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL441687"
+    },
+    {
+     "source": "lotus",
+     "record": "LPLVUJXQOOQHMX-QWBHMCJMSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "14982"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL1923952",
+   "name": "GLYCYRRHIZINATE DIPOTASSIUM",
+   "detail": "Max phase -1.0",
+   "formula": "C42H60K2O16",
+   "inchikey": "BIVBRWYINDPWKA-VLQRKCJKSA-L",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1923952"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL410683",
+   "name": "GUGGULSTERONE",
+   "detail": "Molecular weight 312.400",
+   "formula": "C21H28O2",
+   "inchikey": "WDXRGPWQVHZTQJ-OSJVMJFVSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL410683"
+    },
+    {
+     "source": "lotus",
+     "record": "WDXRGPWQVHZTQJ-OSJVMJFVSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "6450278"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL1201595",
+   "name": "LARONIDASE",
+   "detail": "Max phase 4.0",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1201595"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL454577",
+   "name": "PICROSIDE I",
+   "detail": "Molecular weight 492.500",
+   "formula": "C24H28O11",
+   "inchikey": "XZGPUOQGERGURE-LUVHZPKESA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL454577"
+    },
+    {
+     "source": "pubchem",
+     "record": "6440892"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL510404",
+   "name": "PICROSIDE II",
+   "formula": "C23H28O13",
+   "inchikey": "AKNILCMFRRDTEY-NUGKWEEESA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL510404"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL43185",
+   "name": "PIPERINE",
+   "detail": "Max phase 2.0",
+   "formula": "C17H19NO3",
+   "inchikey": "MXXWOMGUGJBKIW-YPCIICBESA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL43185"
+    },
+    {
+     "source": "lotus",
+     "record": "MXXWOMGUGJBKIW-YPCIICBESA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "638024"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL50",
+   "name": "QUERCETIN",
+   "detail": "Max phase 3.0",
+   "formula": "C15H10O7",
+   "inchikey": "REFJWTPEDVJJIY-UHFFFAOYSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL50"
+    },
+    {
+     "source": "lotus",
+     "record": "REFJWTPEDVJJIY-UHFFFAOYSA-N"
+    },
+    {
+     "source": "pubchem",
+     "record": "5280343"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL1173475",
+   "name": "QUERCETIN DIHYDRATE",
+   "formula": "C15H12O8",
+   "inchikey": "OKXFBEYCJRMINR-UHFFFAOYSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1173475"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL2262641",
+   "name": "QUERCETIN-3-O-RHAMNOSIDE",
+   "formula": "C21H20O11",
+   "inchikey": "OXGUCUVFOIWWQJ-JHPRLSDPSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL2262641"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL1087296",
+   "name": "TRICHOSTACHINE",
+   "formula": "C16H17NO3",
+   "inchikey": "GQIJYUMTOUBHSH-IJIVKGSJSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1087296"
     }
    ]
   },
@@ -789,6 +1310,34 @@
   },
   {
    "kind": "compound",
+   "id": "CHEMBL185285",
+   "name": "andrographolide",
+   "formula": "C27H41NO9",
+   "inchikey": "ZZIUQYUBUOBKRL-QVTDAQMVSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL185285"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
+   "id": "CHEMBL360827",
+   "name": "andrographolide",
+   "formula": "C31H45NO11",
+   "inchikey": "IPCGFCYEAKGXRV-DSYYHZETSA-N",
+   "licence": "CC BY-SA 3.0",
+   "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL360827"
+    }
+   ]
+  },
+  {
+   "kind": "compound",
    "id": "BOJKULTULYSRAS-UHFFFAOYSA-N",
    "name": "andrographolide",
    "formula": "C20H30O5",
@@ -803,32 +1352,17 @@
   },
   {
    "kind": "compound",
-   "id": "BOJKULTULYSRAS-OTESTREVSA-N",
-   "name": "andrographolide",
-   "detail": "Molecular weight 350.400",
-   "formula": "C20H30O5",
-   "inchikey": "BOJKULTULYSRAS-OTESTREVSA-N",
-   "licence": "CC0 1.0",
-   "sources": [
-    {
-     "source": "lotus",
-     "record": "BOJKULTULYSRAS-OTESTREVSA-N"
-    },
-    {
-     "source": "pubchem",
-     "record": "5318517"
-    }
-   ]
-  },
-  {
-   "kind": "compound",
-   "id": "WYQVAPGDARQUBT-FGWHUCSPSA-N",
+   "id": "CHEMBL1684590",
    "name": "asiaticoside",
    "detail": "Molecular weight 959.100",
    "formula": "C48H78O19",
    "inchikey": "WYQVAPGDARQUBT-FGWHUCSPSA-N",
-   "licence": "CC0 1.0",
+   "licence": "CC BY-SA 3.0",
    "sources": [
+    {
+     "source": "chembl",
+     "record": "CHEMBL1684590"
+    },
     {
      "source": "lotus",
      "record": "WYQVAPGDARQUBT-FGWHUCSPSA-N"
@@ -917,25 +1451,6 @@
   },
   {
    "kind": "compound",
-   "id": "YBHILYKTIRIUTE-UHFFFAOYSA-N",
-   "name": "berberine",
-   "detail": "Molecular weight 336.400",
-   "formula": "[C20H18NO4]+",
-   "inchikey": "YBHILYKTIRIUTE-UHFFFAOYSA-N",
-   "licence": "CC0 1.0",
-   "sources": [
-    {
-     "source": "lotus",
-     "record": "YBHILYKTIRIUTE-UHFFFAOYSA-N"
-    },
-    {
-     "source": "pubchem",
-     "record": "2353"
-    }
-   ]
-  },
-  {
-   "kind": "compound",
    "id": "RMQDOUJEWBRXRA-UHFFFAOYSA-N",
    "name": "berberine",
    "formula": "[C40H36N2O8]2+",
@@ -950,20 +1465,15 @@
   },
   {
    "kind": "compound",
-   "id": "NBGQZFQREPIKMG-PONOSELZSA-N",
+   "id": "CHEMBL4303252",
    "name": "boswellic acid",
-   "detail": "Molecular weight 456.700",
-   "formula": "C30H48O3",
-   "inchikey": "NBGQZFQREPIKMG-PONOSELZSA-N",
-   "licence": "CC0 1.0",
+   "formula": "C32H48O5",
+   "inchikey": "HMMGKOVEOFBCAU-MFIYSICPSA-N",
+   "licence": "CC BY-SA 3.0",
    "sources": [
     {
-     "source": "lotus",
-     "record": "NBGQZFQREPIKMG-PONOSELZSA-N"
-    },
-    {
-     "source": "pubchem",
-     "record": "168928"
+     "source": "chembl",
+     "record": "CHEMBL4303252"
     }
    ]
   },
@@ -1053,20 +1563,15 @@
   },
   {
    "kind": "compound",
-   "id": "AFSDNFLWKVMVRB-UHFFFAOYSA-N",
-   "name": "ellagic acid",
-   "detail": "Molecular weight 302.190",
-   "formula": "C14H6O8",
-   "inchikey": "AFSDNFLWKVMVRB-UHFFFAOYSA-N",
-   "licence": "CC0 1.0",
+   "id": "CHEMBL3634562",
+   "name": "gallic acid",
+   "formula": "C7H8O6",
+   "inchikey": "IUTKPPDDLYYMBE-UHFFFAOYSA-N",
+   "licence": "CC BY-SA 3.0",
    "sources": [
     {
-     "source": "lotus",
-     "record": "AFSDNFLWKVMVRB-UHFFFAOYSA-N"
-    },
-    {
-     "source": "pubchem",
-     "record": "5281855"
+     "source": "chembl",
+     "record": "CHEMBL3634562"
     }
    ]
   },
@@ -1114,35 +1619,33 @@
   },
   {
    "kind": "compound",
-   "id": "CID370",
-   "name": "gallic acid",
-   "detail": "Molecular weight 170.120",
-   "formula": "C7H6O5",
-   "inchikey": "LNTHITQWFMADLM-UHFFFAOYSA-N",
-   "licence": "PubChem data is in the public domain; depositor-supplied data may differ",
+   "id": "CHEMBL549472",
+   "name": "gingerol",
+   "formula": "C21H34O4",
+   "inchikey": "AIULWNKTYPZYAN-SFHVURJKSA-N",
+   "licence": "CC BY-SA 3.0",
    "sources": [
     {
-     "source": "pubchem",
-     "record": "370"
+     "source": "chembl",
+     "record": "CHEMBL549472"
     }
    ]
   },
   {
    "kind": "compound",
-   "id": "NLDDIKRKFXEWBK-AWEZNQCLSA-N",
+   "id": "CHEMBL1095671",
    "name": "gingerol",
-   "detail": "Molecular weight 294.400",
-   "formula": "C17H26O4",
-   "inchikey": "NLDDIKRKFXEWBK-AWEZNQCLSA-N",
-   "licence": "CC0 1.0",
+   "formula": "C19H30O4",
+   "inchikey": "BCIWKKMTBRYQJU-INIZCTEOSA-N",
+   "licence": "CC BY-SA 3.0",
    "sources": [
     {
-     "source": "lotus",
-     "record": "NLDDIKRKFXEWBK-AWEZNQCLSA-N"
+     "source": "chembl",
+     "record": "CHEMBL1095671"
     },
     {
-     "source": "pubchem",
-     "record": "442793"
+     "source": "lotus",
+     "record": "BCIWKKMTBRYQJU-INIZCTEOSA-N"
     }
    ]
   },
@@ -1162,67 +1665,29 @@
   },
   {
    "kind": "compound",
-   "id": "BCIWKKMTBRYQJU-INIZCTEOSA-N",
-   "name": "gingerol",
-   "formula": "C19H30O4",
-   "inchikey": "BCIWKKMTBRYQJU-INIZCTEOSA-N",
-   "licence": "CC0 1.0",
-   "sources": [
-    {
-     "source": "lotus",
-     "record": "BCIWKKMTBRYQJU-INIZCTEOSA-N"
-    }
-   ]
-  },
-  {
-   "kind": "compound",
-   "id": "LPLVUJXQOOQHMX-QWBHMCJMSA-N",
+   "id": "CHEMBL4280362",
    "name": "glycyrrhizin",
-   "detail": "Molecular weight 822.900",
    "formula": "C42H62O16",
-   "inchikey": "LPLVUJXQOOQHMX-QWBHMCJMSA-N",
-   "licence": "CC0 1.0",
+   "inchikey": "LPLVUJXQOOQHMX-IOHDZAKGSA-N",
+   "licence": "CC BY-SA 3.0",
    "sources": [
     {
-     "source": "lotus",
-     "record": "LPLVUJXQOOQHMX-QWBHMCJMSA-N"
-    },
-    {
-     "source": "pubchem",
-     "record": "14982"
+     "source": "chembl",
+     "record": "CHEMBL4280362"
     }
    ]
   },
   {
    "kind": "compound",
-   "id": "WDXRGPWQVHZTQJ-AUKWTSKRSA-N",
+   "id": "CHEMBL372106",
    "name": "guggulsterone",
    "formula": "C21H28O2",
-   "inchikey": "WDXRGPWQVHZTQJ-AUKWTSKRSA-N",
-   "licence": "CC0 1.0",
+   "inchikey": "WDXRGPWQVHZTQJ-XCTJHIRPSA-N",
+   "licence": "CC BY-SA 3.0",
    "sources": [
     {
-     "source": "lotus",
-     "record": "WDXRGPWQVHZTQJ-AUKWTSKRSA-N"
-    }
-   ]
-  },
-  {
-   "kind": "compound",
-   "id": "WDXRGPWQVHZTQJ-OSJVMJFVSA-N",
-   "name": "guggulsterone",
-   "detail": "Molecular weight 312.400",
-   "formula": "C21H28O2",
-   "inchikey": "WDXRGPWQVHZTQJ-OSJVMJFVSA-N",
-   "licence": "CC0 1.0",
-   "sources": [
-    {
-     "source": "lotus",
-     "record": "WDXRGPWQVHZTQJ-OSJVMJFVSA-N"
-    },
-    {
-     "source": "pubchem",
-     "record": "6450278"
+     "source": "chembl",
+     "record": "CHEMBL372106"
     }
    ]
   },
@@ -1242,35 +1707,15 @@
   },
   {
    "kind": "compound",
-   "id": "CID6440892",
-   "name": "picroside I",
-   "detail": "Molecular weight 492.500",
-   "formula": "C24H28O11",
-   "inchikey": "XZGPUOQGERGURE-LUVHZPKESA-N",
-   "licence": "PubChem data is in the public domain; depositor-supplied data may differ",
-   "sources": [
-    {
-     "source": "pubchem",
-     "record": "6440892"
-    }
-   ]
-  },
-  {
-   "kind": "compound",
-   "id": "MXXWOMGUGJBKIW-YPCIICBESA-N",
+   "id": "CHEMBL3889591",
    "name": "piperine",
-   "detail": "Molecular weight 285.340",
-   "formula": "C17H19NO3",
-   "inchikey": "MXXWOMGUGJBKIW-YPCIICBESA-N",
-   "licence": "CC0 1.0",
+   "formula": "C17H21NO3",
+   "inchikey": "DDBOJLPOXHBCQG-KQQUZDAGSA-N",
+   "licence": "CC BY-SA 3.0",
    "sources": [
     {
-     "source": "lotus",
-     "record": "MXXWOMGUGJBKIW-YPCIICBESA-N"
-    },
-    {
-     "source": "pubchem",
-     "record": "638024"
+     "source": "chembl",
+     "record": "CHEMBL3889591"
     }
    ]
   },
@@ -1285,25 +1730,6 @@
     {
      "source": "lotus",
      "record": "IQBMWEYFKNVACH-MEBVLIOMSA-N"
-    }
-   ]
-  },
-  {
-   "kind": "compound",
-   "id": "REFJWTPEDVJJIY-UHFFFAOYSA-N",
-   "name": "quercetin",
-   "detail": "Molecular weight 302.230",
-   "formula": "C15H10O7",
-   "inchikey": "REFJWTPEDVJJIY-UHFFFAOYSA-N",
-   "licence": "CC0 1.0",
-   "sources": [
-    {
-     "source": "lotus",
-     "record": "REFJWTPEDVJJIY-UHFFFAOYSA-N"
-    },
-    {
-     "source": "pubchem",
-     "record": "5280343"
     }
    ]
   },
